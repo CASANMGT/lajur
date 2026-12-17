@@ -1745,7 +1745,7 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.match(historyHtml, /data-act="stock-more"/);
 });
 
-test('Penjualan has Daftar, Buat, Picking, Retur and Buku Sample tabs; Buku Sample and Pesanan are removed from the sidebar and settings toggle', () => {
+test('Penjualan has Daftar, Picking, Retur and Buku Sample tabs with Buat faktur as a header button', () => {
   const db = buildSeed({ dataset: 'main' });
   const manager = db.users.find((u) => u.role === 'manager');
   const ctx = {
@@ -1754,26 +1754,30 @@ test('Penjualan has Daftar, Buat, Picking, Retur and Buku Sample tabs; Buku Samp
   };
   const invoices = salesView.render(ctx);
   const tabKeys = [...invoices.matchAll(/data-sales-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabKeys, ['daftar', 'buat', 'picking', 'retur', 'sample']);
-  for (const label of ['Daftar Penjualan', 'Buat Penjualan', 'Pengambilan Barang', 'Retur Penjualan', 'Buku Sample']) {
+  assert.deepEqual(tabKeys, ['daftar', 'picking', 'retur', 'sample']);
+  for (const label of ['Daftar Penjualan', 'Pengambilan Barang', 'Retur Penjualan', 'Buku Sample']) {
     assert.ok(invoices.includes(label), `tab ${label} missing`);
   }
+  assert.ok(!invoices.includes('Buat Penjualan'));
+  assert.match(invoices, /data-act="new-invoice"/);
+  assert.doesNotMatch(invoices, /data-invoice-inline-form/);
   assert.doesNotMatch(invoices, /href="#\/pesanan"/);
 
-  const createTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'buat', roll: 'RL-0007' } } });
-  assert.match(createTab, /data-invoice-inline-form/);
-  assert.match(createTab, /name="customer"/);
-  assert.match(createTab, /data-draft/);
-  assert.match(createTab, /RL-0007/);
+  const legacyCreate = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'buat', roll: 'RL-0007' } } });
+  assert.match(legacyCreate, /<h1>Daftar penjualan<\/h1>/);
+  assert.doesNotMatch(legacyCreate, /data-invoice-inline-form/);
+  assert.match(legacyCreate, /data-act="new-invoice"/);
 
   const pickingTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'picking' } } });
   assert.match(pickingTab, /Pengambilan barang/);
   assert.match(pickingTab, /Belum diambil|Sudah diambil/);
   assert.match(pickingTab, /href="#\/tugas\?type=picking"/);
+  assert.match(pickingTab, /data-act="new-invoice"/);
 
   const returnTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'retur' } } });
   assert.match(returnTab, /Retur penjualan/);
   assert.match(returnTab, /data-act="new-customer-return"/);
+  assert.match(returnTab, /data-act="new-invoice"/);
   assert.match(returnTab, /RET-0001/);
 
   const sampleTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'sampel' } } });
@@ -1781,12 +1785,13 @@ test('Penjualan has Daftar, Buat, Picking, Retur and Buku Sample tabs; Buku Samp
   assert.match(sampleTab, /Buku sample pabrik/);
   assert.match(sampleTab, /Katalog &amp; stok buku sample|Katalog & stok buku sample/);
   assert.match(sampleTab, /data-act="procure-sample"/);
+  assert.match(sampleTab, /data-act="new-invoice"/);
   const settings = settingsView.render({ ...ctx, route: { name: 'pengaturan', id: null, query: { tab: 'preferensi' } } });
   assert.doesNotMatch(settings, /name="salesOrder"/);
   assert.doesNotMatch(settings, /pesanan penjualan/i);
 });
 
-test('Pembelian has Daftar, Buat, Penerimaan, Retur and legacy tabs with inline PO form', () => {
+test('Pembelian keeps only Daftar, Penerimaan, Retur and Tagihan tabs; Buat PO is a header button', () => {
   const db = buildSeed({ dataset: 'main' });
   db.settings = { ...(db.settings ?? {}), uiMode: 'advanced' };
   const manager = db.users.find((u) => u.role === 'manager');
@@ -1796,25 +1801,32 @@ test('Pembelian has Daftar, Buat, Penerimaan, Retur and legacy tabs with inline 
   };
   const list = purchasingView.render(ctx);
   const tabs = [...list.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['daftar', 'buat', 'penerimaan', 'retur', 'internal', 'pengiriman', 'tagihan']);
-  assert.match(list, /Daftar Pembelian/);
-  assert.match(list, /Retur Pembelian/);
+  assert.deepEqual(tabs, ['daftar', 'penerimaan', 'retur', 'tagihan']);
+  for (const label of ['Daftar Pembelian', 'Penerimaan Barang', 'Retur Pembelian', 'Tagihan &amp; Pembayaran']) {
+    assert.ok(list.includes(label), `tab ${label} missing`);
+  }
+  for (const removed of ['Buat Pembelian', 'Pembelian Internal', 'Pengiriman Impor']) {
+    assert.ok(!list.includes(removed), `removed tab ${removed} still present`);
+  }
+  assert.match(list, /data-act="new-po"/);
+  assert.doesNotMatch(list, /data-po-inline-form/);
 
-  const createTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'buat' } } });
-  assert.match(createTab, /data-po-inline-form/);
-  assert.match(createTab, /name="supplier"/);
-  assert.match(createTab, /Simpan PO/);
+  for (const legacy of ['po', 'buat', 'internal', 'pengiriman']) {
+    const legacyHtml = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: legacy } } });
+    assert.match(legacyHtml, /Daftar pembelian/);
+    assert.doesNotMatch(legacyHtml, /data-po-inline-form/);
+    assert.match(legacyHtml, /data-act="new-po"/);
+  }
 
   const receiptTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'penerimaan' } } });
   assert.match(receiptTab, /PO menunggu penerimaan|Semua penerimaan barang/);
   assert.match(receiptTab, /data-receive-po=/);
+  assert.match(receiptTab, /data-act="new-po"/);
 
   const returnTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'retur' } } });
   assert.match(returnTab, /Retur pembelian/);
   assert.match(returnTab, /data-act="new-supplier-return"/);
-
-  const legacyPoTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'po' } } });
-  assert.match(legacyPoTab, /Daftar pembelian/);
+  assert.match(returnTab, /data-act="new-po"/);
 });
 
 test('supplier return credits the linked bill, reduces stock and customer return restores stock', () => {

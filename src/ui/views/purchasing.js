@@ -25,7 +25,7 @@ import {
 import { printPoHtml } from './print.js';
 
 let tab = 'daftar';
-const TAB_ALIASES = { po: 'daftar' };
+const TAB_ALIASES = { po: 'daftar', buat: 'daftar', internal: 'daftar', pengiriman: 'daftar' };
 
 export function render(ctx) {
   if (ctx.route.id) return renderPoDetail(ctx);
@@ -35,16 +35,11 @@ export function render(ctx) {
   const ap = payablesAging(db);
   const open = ap.items.length;
   const late = ap.items.filter((i) => i.daysLate > 0).length;
-  const ship = shipmentStats(db);
   const showFinance = role === 'manager';
-  const hasOtherCompany = (db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false);
   const tabs = [
     ['daftar', 'Daftar Pembelian'],
-    ...(can(role, 'po.create') ? [['buat', 'Buat Pembelian']] : []),
     ['penerimaan', 'Penerimaan Barang'],
     ['retur', 'Retur Pembelian'],
-    ...(hasOtherCompany ? [['internal', 'Pembelian Internal']] : []),
-    ...(advanced ? [['pengiriman', 'Pengiriman Impor']] : []),
     ...(showFinance && advanced ? [['tagihan', 'Tagihan & Pembayaran']] : []),
   ];
   let requestedTab = ctx.route.query?.tab;
@@ -54,19 +49,15 @@ export function render(ctx) {
 
   const headByTab = {
     daftar: ['Daftar pembelian', 'PO eksternal ke pemasok, status penerimaan, dan sisa barang.'],
-    buat: ['Buat pembelian', 'Buat purchase order langsung di halaman ini. Harga pemasok terbaru ditampilkan sebelum disimpan.'],
     penerimaan: ['Penerimaan barang', 'Catat barang datang dari PO atau lihat semua dokumen penerimaan.'],
     retur: ['Retur pembelian', 'Retur sebagian atau penuh ke pemasok. Stok berkurang dan tagihan pemasok ikut disesuaikan.'],
-    internal: ['Pembelian internal', 'PO internal antar-PT dengan harga khusus internal.'],
-    pengiriman: ['Pengiriman impor', 'Lacak BL/container, ETA, bea cukai, dan landed cost.'],
     tagihan: ['Tagihan & pembayaran', 'Tagihan pemasok dan pembayaran utang.'],
   };
   const [headTitle, headSub] = headByTab[tab] ?? headByTab.daftar;
-  const actions = tab === 'daftar' && can(role, 'po.create')
-    ? `<a class="btn btn-primary" href="#/pembelian?tab=buat">${icon('plus')} Buat PO</a>`
-    : tab === 'retur' && can(role, 'po.receive')
-      ? `<button class="btn btn-primary" type="button" data-act="new-supplier-return">${icon('plus')} Buat retur</button>`
-      : '';
+  const actions = [
+    ...(can(role, 'po.create') ? [`<button class="btn ${tab === 'retur' ? '' : 'btn-primary'}" type="button" data-act="new-po">${icon('plus')} Buat PO</button>`] : []),
+    ...(tab === 'retur' && can(role, 'po.receive') ? [`<button class="btn btn-primary" type="button" data-act="new-supplier-return">${icon('plus')} Buat retur</button>`] : []),
+  ].join('');
 
   return `
     ${pageHead({
@@ -82,16 +73,12 @@ export function render(ctx) {
       ${showFinance ? statCard({ label: 'Utang pemasok', value: fmt.money(ap.total), meta: `${open} tagihan terbuka`, tone: 'warn', iconName: 'truck' }) : ''}
       ${showFinance ? statCard({ label: 'Lewat jatuh tempo', value: String(late), meta: 'Tagihan perlu dibayar', tone: 'warn' }) : ''}
       ${statCard({ label: 'PO berjalan', value: String(db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length), meta: 'Belum diterima lengkap' })}
-      ${advanced ? statCard({ label: 'Pengiriman aktif', value: String(ship.active), meta: `${ship.late} lewat ETA · ${ship.customs} di bea cukai`, tone: ship.late ? 'warn' : '' }) : ''}
       ${showFinance ? '' : statCard({ label: 'Penerimaan', value: String(db.goodsReceipts.length), meta: 'Dokumen GR tersimpan' })}
     </div>` : ''}
     ${tab === 'daftar' ? renderPoTab(ctx)
-      : tab === 'buat' ? renderCreatePoTab(ctx)
-        : tab === 'penerimaan' ? renderReceiptTab(ctx)
-          : tab === 'retur' ? renderReturnTab(ctx)
-            : tab === 'internal' ? renderInternalPurchases(ctx)
-              : tab === 'pengiriman' ? renderShipmentTab(ctx)
-                : tab === 'tagihan' ? renderBillTab(ctx) : renderPoTab(ctx)}`;
+      : tab === 'penerimaan' ? renderReceiptTab(ctx)
+        : tab === 'retur' ? renderReturnTab(ctx)
+          : tab === 'tagihan' ? renderBillTab(ctx) : renderPoTab(ctx)}`;
 }
 
 function renderPoTab(ctx) {
@@ -198,24 +185,6 @@ function renderReturnTab(ctx) {
         }).join('') || `<tr><td colspan="7"><div class="empty">${icon('refresh')}<strong>Belum ada retur pembelian</strong><p>Pilih Buat retur untuk mengembalikan barang dari dokumen penerimaan.</p></div></td></tr>`}</tbody>
       </table></div>
     </section>`;
-}
-
-function renderCreatePoTab(ctx) {
-  const { db, role } = ctx;
-  if (!can(role, 'po.create')) return roleHint(role, 'po.create', 'Membuat purchase order adalah wewenang manajer.');
-  if (!(db.suppliers ?? []).some(isSupplierActive)) {
-    return `<div class="notice notice-warn">${icon('alert')}<div><strong>Tidak ada pemasok aktif.</strong> Aktifkan pemasok di Master Supplier terlebih dahulu.</div></div>`;
-  }
-  return `<section class="card card-pad">
-    <form novalidate data-po-inline-form>
-      <div data-form-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
-      ${poFormHtml(ctx)}
-      <div class="row" style="margin-top:16px;justify-content:flex-end">
-        <a class="btn btn-ghost" href="#/pembelian?tab=daftar">Batal</a>
-        <button class="btn btn-primary" type="submit">${icon('check')} Simpan PO</button>
-      </div>
-    </form>
-  </section>`;
 }
 
 function renderInternalPurchases(ctx) {
@@ -1160,25 +1129,6 @@ export function mount(ctx) {
   }));
   document.querySelector('[data-act="new-po"]')?.addEventListener('click', () => openCreatePo(ctx));
   document.querySelector('[data-act="new-supplier-return"]')?.addEventListener('click', () => openSupplierReturn(ctx));
-  const poInlineForm = document.querySelector('[data-po-inline-form]');
-  if (poInlineForm) {
-    bindPoForm(ctx, poInlineForm);
-    poInlineForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const box = poInlineForm.querySelector('[data-form-error]');
-      if (box) box.hidden = true;
-      try {
-        const po = savePoFromForm(ctx, poInlineForm);
-        finishPoCreate(po);
-      } catch (err) {
-        if (box) {
-          box.innerHTML = `${icon('alert')}<div><strong>${esc(err.message)}</strong></div>`;
-          box.hidden = false;
-          box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-      }
-    });
-  }
   document.querySelectorAll('[data-receive-po]').forEach((btn) => btn.addEventListener('click', () => {
     const po = ctx.db.purchaseOrders.find((p) => p.id === btn.dataset.receivePo);
     if (po) openReceive(ctx, po);

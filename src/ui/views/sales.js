@@ -35,12 +35,11 @@ let pickFilter = 'all';
 
 const SALES_TAB_LIST = [
   ['daftar', 'Daftar Penjualan'],
-  ['buat', 'Buat Penjualan'],
   ['picking', 'Pengambilan Barang'],
   ['retur', 'Retur Penjualan'],
   ['sample', 'Buku Sample'],
 ];
-const SALES_TAB_ALIASES = { faktur: 'daftar', sampel: 'sample', 'buku-sample': 'sample' };
+const SALES_TAB_ALIASES = { faktur: 'daftar', buat: 'daftar', sampel: 'sample', 'buku-sample': 'sample' };
 
 function salesTabsHtml(active) {
   return `<div class="tabs" role="tablist" aria-label="Penjualan">
@@ -58,10 +57,8 @@ export function render(ctx) {
   const query = ctx.route.query ?? {};
   let requestedTab = query.tab;
   if (requestedTab && SALES_TAB_ALIASES[requestedTab]) requestedTab = SALES_TAB_ALIASES[requestedTab];
-  if (query.new && !requestedTab) requestedTab = 'buat';
   if (requestedTab && SALES_TAB_LIST.some(([k]) => k === requestedTab)) salesTab = requestedTab;
   if (!SALES_TAB_LIST.some(([k]) => k === salesTab)) salesTab = 'daftar';
-  if (salesTab === 'buat' && !can(role, 'invoice.create')) salesTab = 'daftar';
 
   if (salesTab === 'sample') {
     return `
@@ -69,33 +66,11 @@ export function render(ctx) {
         eyebrow: 'Penjualan',
         title: 'Buku Sample',
         sub: 'Buku sample pabrik per koleksi, distribusi ke pelanggan, konversi ke faktur, dan deposit — terhubung dengan Penjualan.',
-        actions: `${can(role, 'sample.create') ? `<button class="btn btn-primary" type="button" data-act="procure-sample">${icon('plus')} Buku sample pabrik</button>` : ''}`,
+        actions: `${can(role, 'sample.create') ? `<button class="btn btn-primary" type="button" data-act="procure-sample">${icon('plus')} Buku sample pabrik</button>` : ''}
+          ${can(role, 'invoice.create') ? `<button class="btn" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
       })}
       ${salesTabsHtml('sample')}
       ${renderSamplesTab(ctx)}`;
-  }
-
-  if (salesTab === 'buat') {
-    const spec = buildInvoiceForm(ctx, query.roll ?? null, 'invoice', {});
-    return `
-      ${pageHead({
-        eyebrow: 'Penjualan',
-        title: 'Buat penjualan',
-        sub: 'Pilih pelanggan dan baris kain atau spare part. Simpan draf atau terbitkan faktur untuk mengeluarkan stok satu kali.',
-      })}
-      ${salesTabsHtml('buat')}
-      ${roleHint(role, 'invoice.create', 'Membuat faktur adalah wewenang sales/CS atau manajer.')}
-      <section class="card card-pad">
-        <form novalidate data-invoice-inline-form>
-          <div data-form-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
-          ${spec.body}
-          <div class="row" style="margin-top:16px;justify-content:flex-end">
-            <a class="btn btn-ghost" href="#/penjualan">Batal</a>
-            ${spec.extraFooter}
-            <button class="btn btn-primary" type="submit">${icon('check')} Terbitkan faktur</button>
-          </div>
-        </form>
-      </section>`;
   }
 
   if (salesTab === 'picking') return renderPickingTab(ctx);
@@ -115,7 +90,6 @@ export function render(ctx) {
   const month = todayJakarta().slice(0, 7);
   const monthTotal = posted.filter((i) => i.date.slice(0, 7) === month).reduce((a, i) => a + i.total, 0);
   const schedule = advanced ? deliverySchedule(db, { limit: 10 }) : [];
-  const incomingPOs = (db.internalPOs ?? []).filter((po) => po.sellerCompanyId === ctx.companyId && po.status === 'requested');
 
   return `
     ${pageHead({
@@ -126,7 +100,7 @@ export function render(ctx) {
         <button class="btn" type="button" data-act="payment-ledger">${icon('wallet')} Riwayat pembayaran</button>
         ${can(role, 'invoice.create') && (db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false)
           ? `<button class="btn" type="button" data-act="internal-sale">${icon('transfer')} Jual ke Perusahaan Internal</button>` : ''}
-        ${can(role, 'invoice.create') ? `<a class="btn btn-primary" href="#/penjualan?tab=buat">${icon('plus')} Buat faktur</a>` : ''}`,
+        ${can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
     })}
     ${salesTabsHtml('daftar')}
     ${roleHint(role, 'invoice.create', 'Membuat faktur adalah wewenang sales/CS atau manajer.')}
@@ -143,7 +117,6 @@ export function render(ctx) {
       }</button>`).join('')}
     </div>
 
-    ${incomingPOs.length ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('transfer')}<div><strong>${incomingPOs.length} PO internal dari Perusahaan Internal menunggu.</strong> Bali mengirim permintaan pembelian dari stok Jakarta. <a class="strong" href="#/pembelian?tab=internal">Buka Pembelian internal</a> untuk menyetujui & mengirim.</div></div>` : ''}
     ${schedule.length ? `<div class="section-title"><h2>Jadwal surat jalan</h2><span class="small muted">Driver, tanggal, dan status pengiriman</span></div>
     <section class="card" style="margin-bottom:16px">
       <div class="table-wrap"><table class="data">
@@ -213,7 +186,8 @@ function renderPickingTab(ctx) {
     eyebrow: 'Penjualan',
     title: 'Pengambilan barang',
     sub: 'Daftar roll, lot, dan lokasi yang harus diambil per faktur terbit. Stok sudah keluar saat faktur diterbitkan; tab ini hanya memonitor kesiapan barang.',
-    actions: `<a class="btn" href="#/tugas?type=picking">${icon('listCheck')} Tugas Operasi</a>`,
+    actions: `<a class="btn" href="#/tugas?type=picking">${icon('listCheck')} Tugas Operasi</a>
+      ${can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
   })}
   ${salesTabsHtml('picking')}
   <div class="kpi-strip" style="margin-bottom:16px">
@@ -263,7 +237,8 @@ function renderReturnsTab(ctx) {
     eyebrow: 'Penjualan',
     title: 'Retur penjualan',
     sub: 'Retur sebagian atau penuh dari faktur terbit. Kredit mengurangi piutang faktur dan barang kembali ke stok sesuai kondisi.',
-    actions: `${can(role, 'return.create') ? `<button class="btn btn-primary" type="button" data-act="new-customer-return">${icon('plus')} Buat retur</button>` : ''}`,
+    actions: `${can(role, 'return.create') ? `<button class="btn btn-primary" type="button" data-act="new-customer-return">${icon('plus')} Buat retur</button>` : ''}
+      ${can(role, 'invoice.create') ? `<button class="btn" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
   })}
   ${salesTabsHtml('retur')}
   <div class="notice notice-info" style="margin-bottom:12px">${icon('refresh')}<div>Retur boleh sebagian per baris dan tidak boleh melebihi jumlah terjual. Barang kondisi baik dapat langsung tersedia atau masuk karantina; barang rusak selalu masuk karantina.</div></div>
@@ -1655,24 +1630,16 @@ export function mount(ctx) {
   document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
     window.location.hash = tr.dataset.href.replace('#', '');
   }));
+  document.querySelectorAll('[data-act="new-invoice"]').forEach((btn) => btn.addEventListener('click', () => openInvoice(ctx)));
+  document.querySelectorAll('[data-act="payment-ledger"]').forEach((btn) => btn.addEventListener('click', () => openPaymentLedger(ctx)));
+  document.querySelectorAll('[data-act="internal-sale"]').forEach((btn) => btn.addEventListener('click', () => {
+    const other = (ctx.db.companies ?? []).find((c) => c.id !== ctx.companyId && c.active !== false);
+    if (!other) return;
+    openInvoice(ctx, null, 'invoice', { internalCompanyId: other.id, sellerCompanyId: ctx.companyId });
+  }));
 
   if (salesTab === 'sample') {
     mountSamplesTab(ctx);
-    return;
-  }
-  if (salesTab === 'buat') {
-    const form = document.querySelector('[data-invoice-inline-form]');
-    if (form) {
-      const spec = buildInvoiceForm(ctx, ctx.route.query?.roll ?? null, 'invoice', {});
-      spec.bind(form, () => {}, (err) => {
-        const box = form.querySelector('[data-form-error]');
-        if (box) {
-          box.innerHTML = `${icon('alert')}<div><strong>${esc(err.message)}</strong></div>`;
-          box.hidden = false;
-          box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-      });
-    }
     return;
   }
   if (salesTab === 'picking') {
@@ -1698,11 +1665,9 @@ export function mount(ctx) {
     statusFilter = btn.dataset.status;
     ctx.store.emit();
   }));
-  document.querySelector('[data-act="new-invoice"]')?.addEventListener('click', () => openInvoice(ctx));
-  document.querySelector('[data-act="payment-ledger"]')?.addEventListener('click', () => openPaymentLedger(ctx));
-  document.querySelector('[data-act="internal-sale"]')?.addEventListener('click', () => {
-    const other = (ctx.db.companies ?? []).find((c) => c.id !== ctx.companyId && c.active !== false);
-    if (!other) return;
-    openInvoice(ctx, null, 'invoice', { internalCompanyId: other.id, sellerCompanyId: ctx.companyId });
-  });
+  if (ctx.route.query?.new || ctx.route.query?.tab === 'buat') {
+    const roll = ctx.route.query.roll ?? null;
+    history.replaceState(null, '', '#/penjualan');
+    openInvoice(ctx, roll);
+  }
 }

@@ -45,7 +45,7 @@ const steps = [
     title: 'Pembelian lokal dan impor',
     body: `
       <ol>
-        <li>Buka <a href="#/pembelian?tab=buat">Pembelian → Buat Pembelian</a>, lalu isi form PO langsung di tab.</li>
+        <li>Buka <a href="#/pembelian">Pembelian</a> lalu klik tombol <strong>Buat PO</strong> di kanan atas halaman.</li>
         <li>Pilih pemasok. Harga baris diisi dari harga pemasok terbaru; Anda tetap bisa mengubahnya.</li>
         <li>Untuk CNY, <strong>kurs wajib diisi pengguna</strong>. Tidak ada default; angka terbaru hanya referensi.</li>
         <li>Simpan PO → Setujui. Buka tab <strong>Penerimaan Barang</strong> untuk mencatat barang datang; lot dan panjang setiap roll dicatat per baris dan kelebihan terima ditolak.</li>
@@ -58,7 +58,7 @@ const steps = [
     title: 'Faktur penjualan dan diskon',
     body: `
       <ol>
-        <li>Buka <a href="#/penjualan?tab=buat">Penjualan → Buat Penjualan</a>; form faktur tampil langsung di tab.</li>
+        <li>Buka <a href="#/penjualan">Penjualan</a> lalu klik tombol <strong>Buat faktur</strong> di kanan atas halaman.</li>
         <li>Pilih pelanggan, lalu kain (roll tertentu) atau spare part. Harga otomatis terisi dari master.</li>
         <li>Pilih diskon <strong>nominal Rp</strong> atau <strong>persentase %</strong>; total dihitung langsung.</li>
         <li>Terbitkan faktur: stok keluar satu kali. Simpan draf jika belum ingin mengeluarkan stok.</li>

@@ -2,6 +2,26 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.54.0] – 2026-12-17
+
+**Release name: Menu Pembelian & Penjualan Lebih Ringkas.** Removes import/internal purchasing tabs and moves PO/invoice creation back to page-header buttons.
+
+### Changed
+
+- **Pembelian tabs** are now **Daftar Pembelian**, **Penerimaan Barang**, **Retur Pembelian**, and **Tagihan & Pembayaran** (manager + advanced mode). **Buat Pembelian**, **Pembelian Internal**, and **Pengiriman Impor** tabs are removed from the tab bar. Legacy `?tab=po`, `?tab=buat`, `?tab=internal`, and `?tab=pengiriman` resolve to Daftar Pembelian. Internal/import domain code and existing data remain stored for compatibility.
+- **Buat PO** is now a page-header button (outside the tab menu) on Pembelian, opening the PO form modal for managers (`po.create`).
+- **Penjualan tabs** are now **Daftar Penjualan**, **Pengambilan Barang**, **Retur Penjualan**, and **Buku Sample**. The **Buat Penjualan** tab is removed.
+- **Buat faktur** is now a page-header button (outside the tab menu) on every Penjualan tab, opening the invoice form modal. Legacy `?tab=buat` and `?new=1&roll=...` still open the invoice modal (with the roll preselected) and normalize the URL to `#/penjualan`.
+- Removed the obsolete internal-PO notice/link from Daftar Penjualan since the internal purchasing tab is hidden.
+- Guide text updated for the new header-button flow.
+
+### Verification
+
+- `node --test`: **123 passed**; module check **68/68**; render check passes.
+- Browser QA: Pembelian shows 3/4 tabs and Buat PO modal; Penjualan shows 4 tabs and Buat faktur modal; inventory deep link `#/penjualan?new=1&roll=...` opens the invoice modal with the roll selected.
+
+---
+
 ## [2.53.0] – 2026-12-17
 
 **Release name: Tab Pembelian & Penjualan, Retur Lengkap.** Reorders the Business Transactions menu, turns purchasing/sales derivatives into tabs with inline forms, adds picking monitoring, and completes supplier and customer returns.

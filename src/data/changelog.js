@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.54.0',
+    date: '2026-12-17',
+    name: 'Menu Pembelian & Penjualan Lebih Ringkas',
+    items: [
+      'Tab Pembelian kini: Daftar Pembelian, Penerimaan Barang, Retur Pembelian, dan Tagihan & Pembayaran. Tab Buat Pembelian, Pembelian Internal, dan Pengiriman Impor dihapus dari menu tab.',
+      'Tombol Buat PO sekarang berada di header halaman (di luar menu tab) dan membuka form PO.',
+      'Tab Penjualan kini: Daftar Penjualan, Pengambilan Barang, Retur Penjualan, dan Buku Sample. Tab Buat Penjualan dihapus.',
+      'Tombol Buat faktur ada di header halaman (di luar menu tab) dan membuka form faktur; tautan lama ?tab=buat dan ?new=1&roll=... tetap membuka form faktur dengan roll terpilih.',
+      'Data dan fungsi pembelian internal/impor tetap tersimpan; hanya tabnya disembunyikan dari tampilan.',
+    ],
+  },
+  {
     version: '2.53.0',
     date: '2026-12-17',
     name: 'Tab Pembelian & Penjualan, Retur Lengkap',
