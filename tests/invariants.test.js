@@ -1606,13 +1606,16 @@ test('parent product stays one per collection and syncs variants on collection e
   assert.equal(db.skus.find((s) => s.id === variant.id).clothType, 'Dimout');
 });
 
-test('Produk & Barang renders minimal tabs, parent/variant lists and embedded catalog', () => {
+test('Produk & Barang renders minimal tabs and parent/variant lists without spare parts and catalog', () => {
   const db = buildSeed({ dataset: 'main' });
   const base = { db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' }, dataset: 'main' };
   const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
   assert.match(produk, /<h1>Produk &amp; Barang<\/h1>|Produk & Barang/);
-  assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'varian', 'part', 'sampel', 'katalog']);
+  assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'varian', 'sampel']);
   assert.match(produk, /Daftar Produk/);
+  assert.match(produk, /Daftar Varian/);
+  assert.match(produk, /Buku Sample/);
+  assert.doesNotMatch(produk, /Spare Part|Katalog/);
   assert.match(produk, /Kode Produk Induk/);
   assert.match(produk, /Jumlah Varian/);
   assert.match(produk, /PRD-001/);
@@ -1622,17 +1625,16 @@ test('Produk & Barang renders minimal tabs, parent/variant lists and embedded ca
   assert.match(varian, /Daftar Varian/);
   assert.match(varian, /Aria-01/);
   assert.match(varian, /ARIA/);
-  const part = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'part' } } });
-  assert.match(part, /Spare Part/);
-  assert.match(part, /Detail gudang/);
-  assert.match(part, /JKT:/);
-  assert.match(part, /↳ Red|Remote motor/);
   const sampel = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'sampel' } } });
-  assert.match(sampel, /Stok Sample \(Buku Sample\)/);
+  assert.match(sampel, /<h2>Buku Sample<\/h2>/);
   assert.match(sampel, /Luna/);
-  const katalog = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'katalog' } } });
-  assert.match(katalog, /data-act="print-catalog"/);
-  assert.match(katalog, /Katalog/);
+  assert.match(sampel, /Buka Buku Sample/);
+  const fallbackPart = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'part' } } });
+  assert.match(fallbackPart, /Daftar Produk/);
+  assert.doesNotMatch(fallbackPart, /data-tab="part"/);
+  const fallbackCatalog = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'katalog' } } });
+  assert.match(fallbackCatalog, /Daftar Produk/);
+  assert.doesNotMatch(fallbackCatalog, /data-act="print-catalog"/);
 
   const settings = settingsView.render({ ...base, route: { name: 'pengaturan', id: null, query: { tab: 'operasional' } } });
   assert.match(settings, /Driver &amp; armada|Driver & armada/);

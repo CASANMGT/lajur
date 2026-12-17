@@ -77,7 +77,7 @@ try {
   const inactiveHtml = suppliers.render(ctxFor({ name: 'pemasok', id: 'SUP-007', query: {} }, 'manager'));
   if (!inactiveHtml.includes('Supplier nonaktif')) throw new Error('detail supplier nonaktif tidak menampilkan peringatan');
   console.log('ok   pemasok detail nonaktif', `${inactiveHtml.length}b`);
-  for (const tab of ['produk', 'varian', 'part', 'sampel', 'katalog']) {
+  for (const tab of ['produk', 'varian', 'sampel']) {
     const html = master.render(ctxFor({ name: 'master', id: null, query: { tab } }, 'manager'));
     if (!html || html.length < 300) throw new Error(`tab master ${tab} render terlalu pendek`);
     console.log('ok   master tab', tab, `${html.length}b`);

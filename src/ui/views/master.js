@@ -17,13 +17,14 @@ import { procureSampleStock } from '../../domain/crm.js';
 import { isSupplierActive } from '../../domain/purchasing.js';
 import { APP_VERSION, SCHEMA_VERSION } from '../../version.js';
 import { pageHead, statCard, can, warehouseOf, warehouseOptions } from './common.js';
-import { renderTab as renderCatalogTab, mountTab as mountCatalogTab } from './catalog.js';
 
 const MASTER_TABS = [
-  ['produk', 'Daftar Produk'], ['varian', 'Daftar Varian'], ['part', 'Spare Part'],
-  ['sampel', 'Stok Sample'], ['katalog', 'Katalog'],
+  ['produk', 'Daftar Produk'], ['varian', 'Daftar Varian'], ['sampel', 'Buku Sample'],
 ];
-const LEGACY_TABS = { kategori: 'produk', produk: 'produk', varian: 'varian', part: 'part', sampel: 'sampel', katalog: 'katalog' };
+const LEGACY_TABS = {
+  kategori: 'produk', produk: 'produk', varian: 'varian',
+  sampel: 'sampel', 'buku-sample': 'sampel', buku: 'sampel',
+};
 
 let tab = 'produk';
 
@@ -32,25 +33,22 @@ export function render(ctx) {
   const requested = ctx.route.query?.tab;
   if (requested) {
     const mapped = LEGACY_TABS[requested];
-    if (mapped && MASTER_TABS.some(([k]) => k === mapped)) tab = mapped;
+    tab = mapped && MASTER_TABS.some(([k]) => k === mapped) ? mapped : 'produk';
   } else {
     tab = 'produk';
   }
-  if (!MASTER_TABS.some(([k]) => k === tab)) tab = 'produk';
   return `
     ${pageHead({
       eyebrow: 'Master Data',
       title: 'Produk & Barang',
-      sub: 'Identitas produk induk, varian/warna, spare part, stok sample per koleksi, dan katalog. Stok fisik roll ada di Stok & Roll.',
+      sub: 'Identitas produk induk, varian/warna, dan buku sample per koleksi. Stok fisik roll ada di Stok & Roll.',
     })}
     <div class="tabs" role="tablist" aria-label="Produk & Barang">
       ${MASTER_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
     ${tab === 'produk' ? renderProducts(ctx) : ''}
     ${tab === 'varian' ? renderVariants(ctx) : ''}
-    ${tab === 'part' ? renderParts(ctx) : ''}
-    ${tab === 'sampel' ? renderSampleStock(ctx) : ''}
-    ${tab === 'katalog' ? renderCatalogTab(ctx) : ''}`;
+    ${tab === 'sampel' ? renderSampleStock(ctx) : ''}`;
 }
 
 function supplierNames(db, item) {
@@ -94,7 +92,7 @@ function renderProducts(ctx) {
       ${statCard({ label: 'Produk Induk', value: String(products.length), meta: `${products.filter((p) => p.active !== false).length} aktif`, iconName: 'layers' })}
       ${statCard({ label: 'Total Varian', value: String(totalVariants), meta: 'SKU warna di bawah produk' })}
       ${statCard({ label: 'Tipe Satuan', value: String(unitTypes.size), meta: [...unitTypes].join(', ') || '—' })}
-      ${statCard({ label: 'Stok Sample', value: fmt.pcs(sampleTotal), meta: 'Buku sample per koleksi', iconName: 'book' })}
+      ${statCard({ label: 'Buku Sample', value: fmt.pcs(sampleTotal), meta: 'Buku sample per koleksi', iconName: 'book' })}
     </div>
     <section class="card">
       <div class="table-wrap"><table class="data">
@@ -238,7 +236,7 @@ function renderSampleStock(ctx) {
   const totalQty = rows.reduce((a, r) => a + r.qty, 0);
   const totalValue = rows.reduce((a, r) => a + r.qty * (r.stock?.samplePrice ?? r.collection.samplePrice ?? 0), 0);
   return `<div class="row-between" style="margin-bottom:12px">
-      <div><h2>Stok Sample (Buku Sample)</h2><p class="xs muted">Dikelola per koleksi. Buku sample dari pabrik; tidak memotong roll. Distribusi tetap di halaman Buku Sample.</p></div>
+      <div><h2>Buku Sample</h2><p class="xs muted">Dikelola per koleksi. Buku sample dari pabrik; tidak memotong roll. Distribusi tetap di halaman Buku Sample.</p></div>
       <div class="row">
         <a class="btn" href="#/sampel">${icon('book')} Buka Buku Sample</a>
         ${role === 'manager' ? `<button class="btn btn-primary" type="button" data-act="new-collection">${icon('plus')} Tambah Koleksi</button>` : ''}
@@ -1224,5 +1222,4 @@ export function mount(ctx) {
     ctx.store.resetSimulation();
     toast('Simulasi direset.', { tone: 'success' });
   });
-  if (tab === 'katalog') mountCatalogTab(ctx);
 }

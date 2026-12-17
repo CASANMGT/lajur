@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.48.0',
+    date: '2026-12-17',
+    name: 'Produk & Barang: Produk Induk, Varian & Buku Sample',
+    items: [
+      'Tab Produk & Barang kini: Daftar Produk, Daftar Varian, dan Buku Sample.',
+      'Tab Spare Part dan Katalog disembunyikan dari Produk & Barang untuk sementara.',
+      'Tab Stok Sample diganti namanya menjadi Buku Sample; pengelolaan tetap per koleksi.',
+      'Tautan lama ke tab Spare Part/Katalog diarahkan ke Daftar Produk.',
+    ],
+  },
+  {
     version: '2.47.0',
     date: '2026-12-17',
     name: 'Produk Induk, Varian & Rekap Stok per Roll',

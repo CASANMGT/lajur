@@ -2,6 +2,23 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.48.0] – 2026-12-17
+
+**Release name: Produk & Barang: Produk Induk, Varian & Buku Sample.** Trims Produk & Barang to the current focus.
+
+### Changed
+
+- **Produk & Barang** tabs reduced to **Daftar Produk**, **Daftar Varian**, and **Buku Sample**.
+- **Spare Part** and **Katalog** tabs are hidden from Produk & Barang for now; spare-part stock remains visible in Stok & Roll and catalog data remains sourced from products/stock.
+- **Stok Sample** tab renamed to **Buku Sample** (both tab label and page heading); data and per-collection management unchanged.
+- Legacy `#/master?tab=part`, `#/master?tab=katalog`, and `#/katalog` (manager) redirect/fall back to Daftar Produk.
+
+### Verification
+
+- `node --test`: **118 passed**; module check **66/66**; render check passes.
+
+---
+
 ## [2.47.0] – 2026-12-17
 
 **Release name: Produk Induk, Varian & Rekap Stok per Roll.** Splits product identity from physical stock: Produk & Barang manages parent products, variants, spare parts, sample stock per collection and the merged catalog; Stok & Roll is the single place for real roll stock.

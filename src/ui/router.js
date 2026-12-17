@@ -145,7 +145,7 @@ export function renderApp() {
   const route = parseHash();
   // Legacy route redirects.
   if (window.location.hash.startsWith('#/katalog') && canAccess(user.role, 'master')) {
-    window.location.hash = '#/master?tab=katalog';
+    window.location.hash = '#/master?tab=produk';
     return;
   }
   if (route.name === 'pembelian' && route.query?.tab === 'pemasok') {
