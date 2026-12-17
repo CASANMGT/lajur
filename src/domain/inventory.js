@@ -40,18 +40,21 @@ export function requireRoll(db, rollId) {
 /* Warehouse freeze (stock opname)                                            */
 /* -------------------------------------------------------------------------- */
 
+export const OPNAME_FREEZE_STATUSES = ['counting', 'review', 'investigation'];
+
 export function activeOpname(db, warehouseId) {
   return db.opnameSessions.find(
-    (s) => s.warehouseId === warehouseId && (s.status === 'counting' || s.status === 'review'),
+    (s) => s.warehouseId === warehouseId && OPNAME_FREEZE_STATUSES.includes(s.status),
   ) ?? null;
 }
 
 export function assertWarehouseOpen(db, warehouseId, action = 'transaksi') {
   const session = activeOpname(db, warehouseId);
   if (session) {
+    const label = session.status === 'counting' ? 'penghitungan' : session.status === 'review' ? 'review' : 'investigasi';
     throw new DomainError(
       'WAREHOUSE_FROZEN',
-      `Gudang dibekukan oleh opname ${session.id} (${session.status === 'counting' ? 'penghitungan' : 'review'}). ${action} diblokir.`,
+      `Gudang dibekukan oleh opname ${session.id} (${label}). ${action} diblokir.`,
       { opnameId: session.id },
     );
   }

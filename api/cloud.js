@@ -59,6 +59,11 @@ const SCHEMA_SQL = `
   );
   create index if not exists lajur_cloud_revisions_idx
     on lajur_cloud_revisions (workspace, revision desc);
+  insert into lajur_cloud_revisions (workspace, revision, data, updated_at, updated_by)
+  select workspace, revision, data, updated_at, updated_by
+    from lajur_cloud
+   where revision > 0 and data is not null
+  on conflict (workspace, revision) do nothing;
 `;
 
 export function createPgDb(pool) {

@@ -24,7 +24,7 @@ export function warehouseUsage(db, warehouseId) {
       (t.fromWarehouseId === warehouseId || t.toWarehouseId === warehouseId),
   );
   const opnames = db.opnameSessions.filter(
-    (s) => s.warehouseId === warehouseId && ['counting', 'review'].includes(s.status),
+    (s) => s.warehouseId === warehouseId && ['counting', 'review', 'investigation'].includes(s.status),
   );
   return { physicalRolls, transit, parts, transfers, opnames };
 }

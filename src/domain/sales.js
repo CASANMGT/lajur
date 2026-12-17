@@ -10,7 +10,7 @@
  */
 
 import {
-  DomainError, MM_PER_M, assert, audit, byId, daysBetween, isoNow, money, nextId, normalizeNpwp,
+  DomainError, MM_PER_M, addDays, assert, audit, byId, daysBetween, isoNow, money, nextId, normalizeNpwp,
   todayJakarta,
 } from './core.js';
 import {
@@ -135,13 +135,13 @@ function buildFabricLine(db, input, reservationRef = null) {
     `${sku.code} dormant/tidak aktif. Penjualan baru diblokir; aktifkan produk terlebih dahulu.`);
   const whole = input.mode === 'whole';
   let qtyMm;
+  const held = reservedFor(roll, reservationRef);
   if (whole) {
-    assert((roll.reservedMm || 0) === 0, 'ROLL_RESERVED', `Roll ${roll.id} memiliki reservasi aktif dan tidak dapat dijual utuh.`);
+    assert((roll.reservedMm || 0) - held === 0, 'ROLL_RESERVED', `Roll ${roll.id} memiliki reservasi aktif dan tidak dapat dijual utuh.`);
     qtyMm = roll.currentMm;
   } else {
     qtyMm = Math.round(Number(input.qtyMm));
     assert(qtyMm > 0, 'INVALID_LENGTH', 'Panjang potong harus lebih dari 0 m.');
-    const held = reservedFor(roll, reservationRef);
     assert(qtyMm <= availableMm(roll) + held, 'INSUFFICIENT_AVAILABLE',
       `Tersedia hanya ${availableMm(roll) / MM_PER_M} m pada ${roll.id}.`);
   }
@@ -207,6 +207,13 @@ function buildServiceLine(db, input) {
   };
 }
 
+function creditExposure(db, customerId, excludeId = null) {
+  return (db.invoices ?? [])
+    .filter((row) => row.customerId === customerId && row.id !== excludeId
+      && (row.status === 'posted' || row.status === 'draft'))
+    .reduce((acc, row) => acc + (row.status === 'posted' ? invoiceOutstanding(row) : Number(row.total || 0)), 0);
+}
+
 export function createInvoice(db, {
   customerId, projectId = null, lines, discount = 0, discountType = 'amount', discountValue = null,
   date = todayJakarta(), dueDays = 14, notes = '', user, salespersonId = null, reservationRef = null,
@@ -262,11 +269,9 @@ export function createInvoice(db, {
   };
   const creditLimit = Math.max(0, Number(customer.creditLimit) || 0);
   if (creditLimit > 0 && !internalCompanyId) {
-    const used = (db.invoices ?? [])
-      .filter((row) => row.customerId === customerId && row.status === 'posted')
-      .reduce((acc, row) => acc + invoiceOutstanding(row), 0);
+    const used = creditExposure(db, customerId);
     assert(used + invoice.total <= creditLimit, 'CREDIT_LIMIT_EXCEEDED',
-      `Limit kredit ${customer.name} Rp ${creditLimit.toLocaleString('id-ID')}. Sisa piutang Rp ${used.toLocaleString('id-ID')}; transaksi Rp ${invoice.total.toLocaleString('id-ID')} melebihi plafon.`);
+      `Limit kredit ${customer.name} Rp ${creditLimit.toLocaleString('id-ID')}. Piutang + draf terbuka Rp ${used.toLocaleString('id-ID')}; transaksi Rp ${invoice.total.toLocaleString('id-ID')} melebihi plafon.`);
   }
   db.invoices.unshift(invoice);
   audit(db, user, 'buat_faktur_draf', 'invoice', invoice.id, `total ${invoice.total}`);
@@ -274,9 +279,7 @@ export function createInvoice(db, {
 }
 
 export function addBusinessDays(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00+07:00`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  return addDays(dateStr, days);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -409,6 +412,13 @@ export function postInvoice(db, { id, user, warehouseId = null, reservationRef =
   assert(inv.lines.length > 0, 'EMPTY_LINES', 'Faktur tanpa baris.');
   assert(new Set(inv.lines.map((l) => l.id)).size === inv.lines.length, 'DUPLICATE_LINE', 'Baris faktur duplikat.');
   if (inv.internalCompanyId) return postInternalInvoice(db, inv, { user });
+  const customer = byId(db.customers, inv.customerId);
+  const creditLimit = Math.max(0, Number(customer?.creditLimit) || 0);
+  if (creditLimit > 0 && customer) {
+    const used = creditExposure(db, inv.customerId, inv.id);
+    assert(used + inv.total <= creditLimit, 'CREDIT_LIMIT_EXCEEDED',
+      `Limit kredit ${customer.name} Rp ${creditLimit.toLocaleString('id-ID')}. Piutang + draf terbuka Rp ${used.toLocaleString('id-ID')}; transaksi Rp ${inv.total.toLocaleString('id-ID')} melebihi plafon.`);
+  }
 
   // Validate before mutating anything.
   for (const line of inv.lines) {

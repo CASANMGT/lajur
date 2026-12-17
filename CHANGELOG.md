@@ -23,9 +23,18 @@ All notable changes to Lajur. Dates use Asia/Jakarta.
 - **Storage quota guard**: failed localStorage writes fire `lajur:storage-error`, show an immediate persistent banner + toast, and never silently pass; no more boot-only warning.
 - **Backup reminder**: manager sees a weekly reminder toast; Settings Data records “Backup terakhir” timestamp when JSON backup is downloaded.
 
+### Data-integrity fixes included
+
+- **Opname freeze**: `investigation` status now freezes the warehouse (inventory, warehouse usage, internal transactions); approval aborts with `OPNAME_STOCK_CHANGED` if live roll length differs from the counted snapshot.
+- **Transfer dispatch**: duplicate roll allocations are aggregated and must be positive; cannot overdraw/reserve-negative a roll.
+- **Sales order conversion**: passes `reservationRef: order.id` so whole-roll/full-reservation orders convert; whole-roll check allows the order's own reservation.
+- **Due dates**: invoice and supplier bill due dates now use `core.addDays` (fixes one-day-early Jakarta/UTC bug).
+- **Credit limit**: exposure includes open drafts and is rechecked at posting.
+- **Internal PO price**: list price comes from SKU/part master and internal price is always master × (1 − discount%), ignoring caller-supplied lower prices; cancel is restricted to buyer/seller PT.
+
 ### Verification
 
-- `node --test`: **132 passed** (cloud/auth/role/restore tests rewritten); module check 70/70; render check passes; `npm audit --omit=dev` → 0 vulnerabilities.
+- `node --test`: **133 passed** (cloud/auth/role/restore + P0 data-integrity regression tests); module check 70/70; render check passes; `npm audit --omit=dev` → 0 vulnerabilities.
 - Live checks: auth endpoints + server session flow, cloud sync conflict/restore, security headers/CSP.
 
 ---

@@ -13,7 +13,7 @@ import {
   createCollection, deleteCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse, setCollectionArchived,
 } from '../src/domain/master.js';
 import { importVariants } from '../src/domain/variant-import.js';
-import { createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
+import { addBusinessDays, createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
 import { buildPaymentReminderMessage, normalizeWhatsapp, paymentReminders, whatsappReminderUrl } from '../src/domain/notifications.js';
 import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } from '../src/domain/internal-po.js';
 import { createDelivery } from '../src/domain/deliveries.js';
@@ -39,7 +39,7 @@ import {
   customersForCompany, decideSampleRequest, giveSampleBook, isCustomerActive, logActivity, procureSampleStock, refundDeposit,
   sampleCollectionStats, sampleCustomerStats, updateCustomer, updateSampleStock,
 } from '../src/domain/crm.js';
-import { createSalesOrder } from '../src/domain/orders.js';
+import { convertOrderToInvoice, createSalesOrder } from '../src/domain/orders.js';
 import * as customersView from '../src/ui/views/customers.js';
 import { changeSellPrice, sellPriceHistory } from '../src/domain/pricing.js';
 import { invoicesWithoutDelivery } from '../src/domain/deliveries.js';
@@ -2118,6 +2118,93 @@ test('supplier return credits the linked bill, reduces stock and customer return
     assert.ok(inv.pickedAt);
     assert.equal(inv.pickedBy, manager.name);
   });
+});
+
+test('P0 data-integrity fixes: due dates, freeze, transfer allocation, order conversion, credit limit, internal price', () => {
+  assert.equal(addBusinessDays('2026-01-01', 14), '2026-01-15');
+  assert.equal(addBusinessDays('2026-01-01', 0), '2026-01-01');
+
+  // Opname investigation keeps the warehouse frozen.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const session = startOpname(db, { warehouseId: 'wh-bali', user: OP });
+    saveCounts(db, { sessionId: session.id, counts: session.lines.map((l) => ({ rollId: l.rollId, countedMm: l.expectedMm })), user: OP });
+    submitOpname(db, { sessionId: session.id, user: OP });
+    startOpnameInvestigation(db, { sessionId: session.id, user: { ...BALI, name: 'Nicolas' }, note: 'cek selisih' });
+    const line = session.lines.find((l) => l.expectedMm > 2000);
+    const customer = db.customers.find((c) => c.companyId === 'co-bali' && c.status !== 'inactive');
+    const invoice = createInvoice(db, {
+      customerId: customer.id,
+      lines: [{ kind: 'fabric', rollId: line.rollId, qtyMm: 1000 }],
+      user: BALI,
+    });
+    assert.throws(() => postInvoice(db, { id: invoice.id, user: BALI }), (err) => err.code === 'WAREHOUSE_FROZEN');
+  }
+
+  // Duplicate transfer allocations are aggregated and cannot overdraw a roll.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const roll = db.rolls.find((r) => r.warehouseId === 'wh-jkt' && r.status === 'available' && (r.reservedMm || 0) === 0 && r.currentMm >= 30000);
+    const transfer = createTransfer(db, {
+      fromWarehouseId: 'wh-jkt', toWarehouseId: 'wh-bali',
+      lines: [{ skuId: roll.skuId, requestedMm: roll.currentMm + 12000 }], user: SALES,
+    });
+    submitTransfer(db, { id: transfer.id, user: SALES });
+    approveTransfer(db, { id: transfer.id, user: MGR });
+    const half = Math.floor(roll.currentMm * 0.6);
+    const before = roll.currentMm;
+    assert.throws(
+      () => dispatchLine(db, {
+        transferId: transfer.id, lineId: transfer.lines[0].id,
+        allocations: [{ rollId: roll.id, qtyMm: half }, { rollId: roll.id, qtyMm: half }], user: OP,
+      }),
+      (err) => err.code === 'INSUFFICIENT_AVAILABLE',
+    );
+    assert.equal(roll.currentMm, before);
+  }
+
+  // Whole-roll sales order conversion uses its own reservation.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const roll = db.rolls.find((r) => r.warehouseId === 'wh-jkt' && r.status === 'available' && (r.reservedMm || 0) === 0 && (r.reservations || []).length === 0);
+    const customer = db.customers.find((c) => c.companyId === 'co-jkt' && !Number(c.creditLimit) && c.status !== 'inactive');
+    const order = createSalesOrder(db, {
+      customerId: customer.id,
+      lines: [{ kind: 'fabric', rollId: roll.id, mode: 'whole' }],
+      user: SALES,
+    });
+    const converted = convertOrderToInvoice(db, { id: order.id, user: SALES });
+    assert.equal(converted.order.status, 'converted');
+    assert.equal(converted.invoice.status, 'posted');
+  }
+
+  // Credit limit counts open drafts and is rechecked at posting.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const customer = db.customers.find((c) => c.companyId === 'co-jkt' && c.status !== 'inactive');
+    customer.creditLimit = 1_000_000;
+    const makeDraft = () => createInvoice(db, {
+      customerId: customer.id,
+      lines: [{ kind: 'service', description: 'Jasa pasang', unitPrice: 600_000 }],
+      user: SALES,
+    });
+    makeDraft();
+    assert.throws(() => makeDraft(), (err) => err.code === 'CREDIT_LIMIT_EXCEEDED');
+  }
+
+  // Internal PO ignores caller-controlled lower prices and uses master price -10%.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const roll = db.rolls.find((r) => r.warehouseId === 'wh-jkt' && r.status === 'available' && (r.reservedMm || 0) === 0 && r.skuId);
+    const sku = db.skus.find((s) => s.id === roll.skuId);
+    const po = createInternalPO(db, {
+      buyerCompanyId: 'co-bali', sellerCompanyId: 'co-jkt',
+      lines: [{ kind: 'fabric', rollId: roll.id, mode: 'cut', qtyMm: 1000, listPrice: 1000, unitPrice: 100 }],
+      user: BALI,
+    });
+    assert.equal(po.lines[0].listPrice, sku.sellPrice);
+    assert.equal(po.lines[0].unitPrice, internalPriceOf(db, sku.sellPrice));
+  }
 });
 
 test('all KPI strips share one unified metric card markup with icon, label and value', () => {

@@ -10,7 +10,7 @@
  */
 
 import {
-  DomainError, MM_PER_M, assert, audit, byId, daysBetween, isoNow, money, nextId, todayJakarta,
+  DomainError, MM_PER_M, addDays, assert, audit, byId, daysBetween, isoNow, money, nextId, todayJakarta,
 } from './core.js';
 import {
   assertWarehouseOpen, createRoll, receiveParts, recordMovement, requireRoll,
@@ -474,9 +474,7 @@ export function receivePO(db, { poId, ref, date = todayJakarta(), warehouseId, l
 }
 
 function addDaysLocal(dateStr, days) {
-  const d = new Date(`${dateStr}T00:00:00+07:00`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  return addDays(dateStr, days);
 }
 
 /* -------------------------------------------------------------------------- */

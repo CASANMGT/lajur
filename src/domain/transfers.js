@@ -187,20 +187,24 @@ export function dispatchLine(db, { transferId, lineId, allocations, user, date =
   assertWarehouseOpen(db, t.fromWarehouseId, 'Pengiriman transfer');
 
   const stats = lineStats(line);
-  const requested = (allocations || []).reduce((acc, a) => acc + Math.round(Number(a.qtyMm) || 0), 0);
+  const grouped = new Map();
+  for (const alloc of allocations || []) {
+    const qty = Math.round(Number(alloc.qtyMm) || 0);
+    assert(qty > 0, 'INVALID_QTY', 'Jumlah kirim per roll harus lebih dari 0 m.');
+    grouped.set(alloc.rollId, (grouped.get(alloc.rollId) || 0) + qty);
+  }
+  const requested = [...grouped.values()].reduce((acc, qty) => acc + qty, 0);
   assert(requested > 0, 'INVALID_QTY', 'Jumlah kirim harus lebih dari 0 m.');
   assert(requested <= stats.outstandingMm, 'OVER_DISPATCH',
     `Jumlah kirim ${requested / MM_PER_M} m melebihi sisa yang belum dikirim ${stats.outstandingMm / MM_PER_M} m.`);
 
   const prepared = [];
-  for (const alloc of allocations) {
-    const qty = Math.round(Number(alloc.qtyMm) || 0);
-    if (!qty) continue;
-    const roll = requireRoll(db, alloc.rollId);
+  for (const [rollId, qty] of grouped.entries()) {
+    const roll = requireRoll(db, rollId);
     assert(roll.skuId === line.skuId, 'SKU_MISMATCH', `Roll ${roll.id} bukan SKU yang diminta.`);
     assert(roll.warehouseId === t.fromWarehouseId && !roll.transit, 'WRONG_WAREHOUSE', `Roll ${roll.id} tidak berada di gudang sumber.`);
     assert(availableMm(roll) >= qty, 'INSUFFICIENT_AVAILABLE',
-      `Roll ${roll.id} hanya tersedia ${availableMm(roll) / MM_PER_M} m (${roll.reservedMm / MM_PER_M} m terpesan).`);
+      `Roll ${roll.id} hanya tersedia ${availableMm(roll) / MM_PER_M} m (${(roll.reservedMm || 0) / MM_PER_M} m terpesan).`);
     prepared.push({ roll, qty });
   }
   assert(prepared.length > 0, 'EMPTY_ALLOCATION', 'Pilih minimal satu roll sumber.');

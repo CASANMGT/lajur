@@ -243,7 +243,18 @@ Tick what should be implemented first; reply with the IDs (e.g. “Approve P0-1,
 
 ---
 
-## 10. Already Done in v2.69.0
+## 10. Implemented — P0 Waves 1 (v2.70.0)
+
+Owner approved **P0-1, P0-2, P0-3, P0-4**; all four are implemented and live in **v2.70.0**:
+
+- **P0-1**: server auth endpoints (`/api/auth/session|login|logout|change-pin|admin`), PBKDF2 PIN hashes + Postgres sessions, HttpOnly/Secure cookie, server-side lockout, no sync key in client build, sync starts only after login, local-only fallback preserved.
+- **P0-2**: 409-only conflict state with explicit modal/Settings resolution, stale/local-only conflict protection, mutation generation + pending-push queue, immutable revision snapshots (50 kept) + manager restore, simulation blocked from sync.
+- **P0-3**: auth-before-body parsing, gzip maxOutputLength, strict dataset guard, role-restricted dataset diffs, sanitized errors/rate limit/TLS verify, CSP + frame-ancestors + HSTS + Permissions-Policy, escaped `statCard`/error panel/tracking URLs, CSV formula neutralization, self-hosted fonts/SheetJS/html2canvas/jsPDF, `npm audit` 0 vulnerabilities.
+- **P0-4**: snapshot on every push, weekly backup reminder + last-backup timestamp, storage quota error toast + persistent banner.
+- **Additional data-function fixes shipped with P0**: opname investigation freeze + snapshot match check, transfer duplicate allocation guard, order conversion reservation, due-date off-by-one fix, credit-limit draft/posting check, internal PO master-price enforcement.
+- Remaining items (P1/P2 and deeper functional audit findings such as sample-stock composite key, project part reservations, supplier/customer return edge cases) are still pending approval as separate waves.
+
+## 11. Already Done in v2.69.0
 
 - Unified metric cards via `statCard` + `.kpi-strip` across Dashboard, Laporan, Produk & Varian, Pelanggan, Pemasok, Pembayaran, Stok & Roll, Transfer, Buku Sample, and related detail strips.
 - Fixed Produk & Varian 4th metric wrapping (now 4 equal icon cards on desktop, responsive 2/1 columns).

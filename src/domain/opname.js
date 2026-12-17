@@ -275,9 +275,17 @@ export function approveOpname(db, { sessionId, user, reason, recount = false }) 
     return session;
   }
 
-  // Validate that no roll would fall below its committed reservations.
+  // Validate that no roll changed while frozen and the effective count does not
+  // fall below committed reservations.
   for (const line of session.lines) {
     const roll = requireRoll(db, line.rollId);
+    if (roll.currentMm !== line.expectedMm) {
+      throw new DomainError(
+        'OPNAME_STOCK_CHANGED',
+        `Roll ${roll.id} berubah dari snapshot opname (${line.expectedMm / MM_PER_M} m → ${roll.currentMm / MM_PER_M} m). Lakukan hitung ulang atau selesaikan transaksi terkait.`,
+        { rollId: roll.id, expectedMm: line.expectedMm, currentMm: roll.currentMm },
+      );
+    }
     const reserved = roll.reservedMm || 0;
     const effective = opnameEffectiveMm(line);
     if (effective < reserved) {

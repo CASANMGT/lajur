@@ -192,6 +192,7 @@ export function convertOrderToInvoice(db, { id, user, dueDays = 14 }) {
     lines,
     dueDays,
     notes: order.notes || `Pesanan ${order.id}`,
+    reservationRef: order.id,
     user,
   });
   postInvoice(db, { id: invoice.id, user, reservationRef: order.id });
