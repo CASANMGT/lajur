@@ -548,28 +548,41 @@ export function payablesAging(db, today = todayJakarta()) {
 /* Supplier returns                                                           */
 /* -------------------------------------------------------------------------- */
 
-export function createSupplierReturn(db, { receiptId, rollIds = [], partLines = [], reason, user, date = todayJakarta() }) {
+export function createSupplierReturn(db, { receiptId, rollIds = [], rollLines = [], partLines = [], reason, user, date = todayJakarta() }) {
   const receipt = db.goodsReceipts.find((r) => r.id === receiptId) ?? db.goodsReceipts.find((r) => r.ref === receiptId);
   assert(receipt, 'RECEIPT_NOT_FOUND', 'Dokumen penerimaan tidak ditemukan.');
   assertWarehouseOpen(db, receipt.warehouseId, 'Retur pemasok');
   assert(reason && reason.trim().length >= 3, 'REASON_REQUIRED', 'Alasan retur pemasok wajib diisi.');
-  assert(rollIds.length > 0 || partLines.length > 0, 'EMPTY_LINES', 'Pilih barang yang diretur.');
+  const rollRequests = [
+    ...rollIds.map((rollId) => ({ rollId, qtyMm: null })),
+    ...rollLines.map((line) => ({
+      rollId: line.rollId,
+      qtyMm: line.qtyMm === null || line.qtyMm === undefined ? null : Math.round(Number(line.qtyMm)),
+    })),
+  ];
+  assert(rollRequests.length > 0 || partLines.length > 0, 'EMPTY_LINES', 'Pilih barang yang diretur.');
 
   let credit = 0;
   const lines = [];
-  for (const rollId of rollIds) {
-    const roll = requireRoll(db, rollId);
+  for (const request of rollRequests) {
+    const roll = requireRoll(db, request.rollId);
     assert(roll.receiptRef === receipt.ref, 'NOT_IN_RECEIPT', `Roll ${roll.id} bukan bagian dari ${receipt.ref}.`);
     assert(['available', 'quarantine'].includes(roll.status) && !roll.transit, 'ROLL_NOT_RETURNABLE', `Roll ${roll.id} tidak dapat diretur.`);
     assert((roll.reservedMm || 0) === 0, 'ROLL_RESERVED', `Roll ${roll.id} terpesan.`);
-    roll.status = 'void';
+    const qtyMm = request.qtyMm === null ? roll.currentMm : request.qtyMm;
+    assert(qtyMm > 0 && qtyMm <= roll.currentMm, 'INVALID_QTY',
+      `Qty retur ${roll.id} harus lebih dari 0 dan maksimal ${(roll.currentMm / MM_PER_M).toLocaleString('id-ID')} m.`);
+    const beforeMm = roll.currentMm;
+    if (qtyMm >= beforeMm) roll.status = 'void';
+    else roll.currentMm = beforeMm - qtyMm;
     roll.notes = `${roll.notes} · Retur pemasok ${reason}`.trim();
-    credit += Math.round((roll.currentMm / MM_PER_M) * roll.costPerM);
+    const value = Math.round((qtyMm / MM_PER_M) * roll.costPerM);
+    credit += value;
     recordMovement(db, {
       type: 'supplier_return', ref: `SRET-${receipt.id}`, warehouseId: roll.warehouseId, skuId: roll.skuId,
-      rollId: roll.id, qtyMm: roll.currentMm, unitCost: roll.costPerM, user, note: reason,
+      rollId: roll.id, qtyMm, beforeMm, afterMm: roll.currentMm, unitCost: roll.costPerM, value, user, note: reason,
     });
-    lines.push({ kind: 'fabric', rollId: roll.id, description: roll.id, qtyMm: roll.currentMm, credit: Math.round((roll.currentMm / MM_PER_M) * roll.costPerM) });
+    lines.push({ kind: 'fabric', rollId: roll.id, description: roll.id, qtyMm, credit: value });
   }
   for (const pl of partLines) {
     const part = byId(db.parts, pl.partId);

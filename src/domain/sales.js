@@ -255,6 +255,8 @@ export function createInvoice(db, {
     createdBy: user?.id ?? 'system',
     postedAt: null,
     postedBy: null,
+    pickedAt: null,
+    pickedBy: null,
     taxInvoice: null,
     deliveryId: null,
   };
@@ -591,6 +593,18 @@ export function deletePayment(db, { id, user }) {
   return inv;
 }
 
+/** Picking confirmation. Stock already left when the invoice was posted. */
+export function markInvoicePicked(db, { id, user }) {
+  const inv = requireInvoice(db, id);
+  assert(inv.status === 'posted', 'INVALID_STATUS', 'Hanya faktur terbit yang dapat diambil barangnya.');
+  if (!inv.pickedAt) {
+    inv.pickedAt = isoNow();
+    inv.pickedBy = user?.name ?? 'Sistem';
+    audit(db, user, 'ambil_barang', 'invoice', inv.id, 'Barang disiapkan');
+  }
+  return inv;
+}
+
 export function invoiceMargin(invoice) {
   const cost = invoice.lines.reduce((acc, l) => {
     const qty = l.kind === 'fabric' ? l.qtyMm / MM_PER_M : l.qtyPcs;
@@ -684,7 +698,7 @@ export function postCustomerReturn(db, { id, user, disposition = 'quarantine' })
         currentMm: line.qtyMm,
         warehouseId: wh,
         bin: 'RET-01',
-        status: disposition === 'good' ? 'available' : 'quarantine',
+        status: disposition === 'good' && line.condition !== 'damaged' ? 'available' : 'quarantine',
         condition: line.condition === 'damaged' ? 'damaged' : 'good',
         costPerM: source?.costPerM ?? 0,
         user,
@@ -703,7 +717,7 @@ export function postCustomerReturn(db, { id, user, disposition = 'quarantine' })
         user,
         note: `Retur pelanggan (${disposition})`,
       });
-    } else if (disposition === 'good') {
+    } else if (disposition === 'good' && line.condition !== 'damaged') {
       assertWarehouseOpen(db, ret.warehouseId, 'Retur');
       const row = partStockRow(db, line.partId, ret.warehouseId);
       if (row) row.qty += line.qtyPcs;

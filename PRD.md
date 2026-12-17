@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.52.0
+# PRD - Lavishome v2.53.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.52.0 (schema 25)
+**Version:** 2.53.0 (schema 25)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -69,7 +69,9 @@ Each persona signs in with their own account and PIN; the session determines the
 
 Role scope in v2.44.1: **operator** (Fauzi) can reach Dashboard, tasks, production WIP (Advanced + enabled), stock, stock movements, internal requests, supplier receiving, opname and simulation (Advanced); **sales** (Henny, Sales/Owner) can reach Dashboard, tasks, read-only stock, stock movements, invoices, internal sales, deliveries, catalog, projects, customers, samples and simulation (Advanced); **manager** (Henry admin/owner in Jakarta, Nicolas owner in Bali) can reach everything, with Simple/Advanced switching, reports, master data, drivers/transport/fleet assets and settings. Drivers are master data only and have no login account.
 
-Sidebar navigation (v2.52.0): **Dashboard** followed by four consistent collapsible folders: **Master Data** (Customer, Supplier, Produk & Barang), **Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP), **Business Transactions** (Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek), and **Report & System** (Laporan, Pengaturan, Panduan, Simulasi Data). Buku Sample is a tab inside Penjualan (legacy `#/sampel` redirects to `#/penjualan?tab=sampel`). Pesanan is hidden from menu and preferences; existing order data remains stored. All folders use the same chevron toggle; the folder containing the active route opens automatically. Customer → `#/pelanggan`, Supplier → `#/pemasok` and Produk & Barang → `#/master?tab=produk`. Katalog is hidden from navigation and product tab; `#/katalog` redirects to `#/master?tab=produk` for managers (sales keeps read-only legacy access).
+Sidebar navigation (v2.53.0): **Dashboard** followed by four consistent collapsible folders: **Master Data** (Customer, Supplier, Produk & Barang), **Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP), **Business Transactions** (Pembelian, Penjualan, Pembayaran, Pengiriman, Proyek), and **Report & System** (Laporan, Pengaturan, Panduan, Simulasi Data). Buku Sample is a tab inside Penjualan (legacy `#/sampel` redirects to `#/penjualan?tab=sampel`). Pesanan is hidden from menu and preferences; existing order data remains stored. All folders use the same chevron toggle; the folder containing the active route opens automatically. Customer → `#/pelanggan`, Supplier → `#/pemasok` and Produk & Barang → `#/master?tab=produk`. Katalog is hidden from navigation and product tab; `#/katalog` redirects to `#/master?tab=produk` for managers (sales keeps read-only legacy access).
+
+Tabs Pembelian & Penjualan (v2.53.0): **Pembelian** has tabs **Daftar Pembelian**, **Buat Pembelian** (inline PO form), **Penerimaan Barang** (pending PO list with Terima barang + GR table), **Retur Pembelian** (supplier return wizard and table), **Pembelian Internal**, **Pengiriman Impor**, **Tagihan & Pembayaran**; legacy `?tab=po` resolves to `daftar`. Partial supplier returns accept metres per roll and pcs per part, reduce the linked supplier bill (floor zero), void fully returned rolls, reduce partially returned roll `currentMm`, record `supplier_return` movements and audit. **Penjualan** has tabs **Daftar Penjualan**, **Buat Penjualan** (inline invoice form), **Pengambilan Barang** (picking monitor per posted invoice: roll, lot, bin, warehouse, Belum/Sudah diambil status, audited Tandai sudah diambil, link `#/tugas?type=picking`), **Retur Penjualan** (partial/full customer return wizard, condition/disposition, credit reduces invoice `credited`, stock returns, damaged lines stay quarantine), and **Buku Sample**; legacy `faktur`/`sampel` tabs still resolve. Picking never moves stock again — invoice posting remains the single stock-issue event.
 
 Sheer removal (v2.52.0): the Sheer fabric category, Aria collection, parent product `PRD-002`, variants `Aria-01`/`Aria-02`, related supplier prices, rolls, sample stock and dependent demo records are removed from seed and from existing local/cloud documents by a one-time schema-25 migration. Non-Sheer demo flows that referenced Aria were reassigned to Luna/Nova. Supplier `PT Kilau Sheer` stays. Sheer may be added manually later via Kelola Koleksi & Tipe because the purge runs only when migrating from schema < 25.
 
@@ -815,6 +817,8 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-174 | Stok & Roll renders no Spare part / Rel & Aksesori / Motor & Otomasi section and no spare-part pcs note | Pass |
 | AC-175 | Schema-24 to 25 migration purges Sheer category, Aria collection/product/variants/rolls/prices/sample stock and dependent records while backup validation stays green | Pass |
 | AC-176 | Penjualan has Faktur & Pembayaran and Buku Sample tabs; Buku Sample and Pesanan are absent from the sidebar; Pesanan toggle is absent from Preferences; `#/sampel` redirects to Penjualan → Buku Sample | Pass |
+| AC-177 | Business Transactions order is Pembelian, Penjualan, Pembayaran, Pengiriman, Proyek; Pembelian has tabs Daftar, Buat (inline form), Penerimaan, Retur, Internal, Pengiriman Impor, Tagihan | Pass |
+| AC-178 | Penjualan has tabs Daftar, Buat (inline form), Pengambilan Barang, Retur, Buku Sample; supplier and customer returns support partial quantities, update bills/receivables and stock, and picking status is tracked with link to Tugas Operasi | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |
 | AC-94 | Stock hierarchy/list groups available above sold and sorts colour groups by most available metres | Pass |
 

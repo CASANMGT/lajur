@@ -5,6 +5,20 @@
 
 export const CHANGELOG = [
   {
+    version: '2.53.0',
+    date: '2026-12-17',
+    name: 'Tab Pembelian & Penjualan, Retur Lengkap',
+    items: [
+      'Urutan menu Business Transactions: Pembelian, Penjualan, Pembayaran, Pengiriman, Proyek — tetap dalam satu folder tanpa submenu tambahan.',
+      'Pembelian punya tab Daftar Pembelian, Buat Pembelian (form langsung di tab), Penerimaan Barang, Retur Pembelian, Pembelian Internal, Pengiriman Impor, Tagihan & Pembayaran.',
+      'Penjualan punya tab Daftar Penjualan, Buat Penjualan (form langsung di tab), Pengambilan Barang, Retur Penjualan, Buku Sample.',
+      'Retur Pembelian: pilih dokumen penerimaan, isi qty roll sebagian/penuh atau pcs spare part, alasan, lalu posting. Kredit otomatis mengurangi tagihan pemasok dan stok berkurang.',
+      'Retur Penjualan: pilih faktur terbit, retur sebagian/penuh per baris, kondisi barang, dan disposisi; piutang berkurang dan stok kembali sesuai kondisi.',
+      'Pengambilan Barang memonitor roll, lot, lokasi, dan status Belum/Sudah diambil per faktur terbit, dengan tautan ke Tugas Operasi (filter Picking).',
+      'Form Buat Pembelian dan Buat Penjualan tampil langsung di tab, bukan modal; tautan lama tetap dialihkan ke tab yang sesuai.',
+    ],
+  },
+  {
     version: '2.52.0',
     date: '2026-12-17',
     name: 'Hapus Sheer & Buku Sample di Penjualan',

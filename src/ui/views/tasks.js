@@ -46,6 +46,8 @@ function taskCard(ctx, task) {
 
 export function render(ctx) {
   const { db, role, ui, user } = ctx;
+  const queryType = ctx.route?.query?.type;
+  if (queryType && TASK_TYPE[queryType]) filter.type = queryType;
   const mineDefault = role === 'operator' || role === 'driver';
   if (lastRole !== role) {
     filter.mine = mineDefault;

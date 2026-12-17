@@ -61,8 +61,8 @@ export const NAV = [
         label: 'Business Transactions',
         icon: 'receipt',
         children: [
-          { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
           { id: 'pembelian', label: 'Pembelian', icon: 'receipt' },
+          { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
           { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
           { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
           { id: 'proyek', label: 'Proyek', icon: 'folder' },

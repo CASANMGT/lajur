@@ -45,10 +45,11 @@ const steps = [
     title: 'Pembelian lokal dan impor',
     body: `
       <ol>
-        <li>Buka <a href="#/pembelian">Pembelian</a> → Buat PO.</li>
+        <li>Buka <a href="#/pembelian?tab=buat">Pembelian → Buat Pembelian</a>, lalu isi form PO langsung di tab.</li>
         <li>Pilih pemasok. Harga baris diisi dari harga pemasok terbaru; Anda tetap bisa mengubahnya.</li>
         <li>Untuk CNY, <strong>kurs wajib diisi pengguna</strong>. Tidak ada default; angka terbaru hanya referensi.</li>
-        <li>Simpan PO → Setujui. Penerimaan memilih lot dan panjang setiap roll; kelebihan terima ditolak.</li>
+        <li>Simpan PO → Setujui. Buka tab <strong>Penerimaan Barang</strong> untuk mencatat barang datang; lot dan panjang setiap roll dicatat per baris dan kelebihan terima ditolak.</li>
+        <li>Tab <strong>Retur Pembelian</strong>: pilih dokumen penerimaan, isi qty roll sebagian/penuh atau pcs spare part, lalu posting. Kredit otomatis mengurangi tagihan pemasok.</li>
         <li>PO impor: buat pengiriman, isi BL/container, ETD/ETA, biaya freight/asuransi/bea masuk, lalu terima.</li>
       </ol>`,
   },
@@ -57,11 +58,13 @@ const steps = [
     title: 'Faktur penjualan dan diskon',
     body: `
       <ol>
-        <li>Buka <a href="#/penjualan">Penjualan</a> → Buat faktur.</li>
+        <li>Buka <a href="#/penjualan?tab=buat">Penjualan → Buat Penjualan</a>; form faktur tampil langsung di tab.</li>
         <li>Pilih pelanggan, lalu kain (roll tertentu) atau spare part. Harga otomatis terisi dari master.</li>
         <li>Pilih diskon <strong>nominal Rp</strong> atau <strong>persentase %</strong>; total dihitung langsung.</li>
         <li>Terbitkan faktur: stok keluar satu kali. Simpan draf jika belum ingin mengeluarkan stok.</li>
-        <li>Catat pembayaran, deposit, retur, dan cetak faktur/PDF.</li>
+        <li>Tab <strong>Pengambilan Barang</strong> memonitor roll, lot, dan lokasi yang harus diambil per faktur terbit serta status Belum/Sudah diambil.</li>
+        <li>Tab <strong>Retur Penjualan</strong> mencatat retur sebagian/penuh; kredit mengurangi piutang faktur dan stok kembali sesuai kondisi.</li>
+        <li>Catat pembayaran, deposit, dan cetak faktur/PDF dari daftar atau detail faktur.</li>
       </ol>`,
   },
   {
@@ -156,7 +159,7 @@ const steps = [
     body: `
       <ol>
         <li>Mode Lanjutan → <a href="#/laporan">Laporan</a>: stok, penjualan, produksi/payroll, AR/AP, kontrol.</li>
-        <li>Pengaturan → Preferensi: mode, penugasan online, WIP/Pesanan, bukti fisik, harga pokok.</li>
+        <li>Pengaturan → Preferensi: mode, penugasan online, WIP, bukti fisik, harga pokok.</li>
         <li>Pengaturan → Data: ekspor/impor JSON dan reset dataset demo.</li>
         <li>Semua dokumen cetak punya opsi Cetak dan Unduh PDF.</li>
       </ol>`,

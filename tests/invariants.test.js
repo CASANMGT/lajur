@@ -12,13 +12,13 @@ import {
 import {
   createCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse,
 } from '../src/domain/master.js';
-import { createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, updatePayment } from '../src/domain/sales.js';
+import { createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
 import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } from '../src/domain/internal-po.js';
 import { createDelivery } from '../src/domain/deliveries.js';
 import { printDeliveryHtml, printLabelHtml } from '../src/ui/views/print.js';
 import { createTransfer, approveTransfer, dispatchLine, receiveLine, submitTransfer, transferTotals, transitRollsFor } from '../src/domain/transfers.js';
 import {
-  createPO, isSupplierActive, receivePO, saveSupplier, setSupplierStatus, supplierPerformance, supplierScore,
+  createPO, createSupplierReturn, isSupplierActive, receivePO, saveSupplier, setSupplierStatus, supplierPerformance, supplierScore,
 } from '../src/domain/purchasing.js';
 import { buildSupplierPlanFromRows, importSupplierPlan } from '../src/domain/supplier-plan.js';
 import * as suppliersView from '../src/ui/views/suppliers.js';
@@ -26,6 +26,7 @@ import * as masterView from '../src/ui/views/master.js';
 import * as inventoryView from '../src/ui/views/inventory.js';
 import * as settingsView from '../src/ui/views/settings.js';
 import * as salesView from '../src/ui/views/sales.js';
+import * as purchasingView from '../src/ui/views/purchasing.js';
 import { isEnglish, setLanguage, translateText } from '../src/ui/i18n.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
@@ -1210,7 +1211,7 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
   const business = NAV[3].items[0];
   assert.equal(business.label, 'Business Transactions');
   assert.deepEqual(business.children.map((i) => i.label), [
-    'Penjualan', 'Pembelian', 'Pembayaran', 'Pengiriman', 'Proyek',
+    'Pembelian', 'Penjualan', 'Pembayaran', 'Pengiriman', 'Proyek',
   ]);
   const system = NAV[4].items[0];
   assert.equal(system.label, 'Report & System');
@@ -1744,7 +1745,7 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.match(historyHtml, /data-act="stock-more"/);
 });
 
-test('Penjualan has Faktur and Buku Sample tabs; Buku Sample and Pesanan are removed from the sidebar and settings toggle', () => {
+test('Penjualan has Daftar, Buat, Picking, Retur and Buku Sample tabs; Buku Sample and Pesanan are removed from the sidebar and settings toggle', () => {
   const db = buildSeed({ dataset: 'main' });
   const manager = db.users.find((u) => u.role === 'manager');
   const ctx = {
@@ -1752,11 +1753,29 @@ test('Penjualan has Faktur and Buku Sample tabs; Buku Sample and Pesanan are rem
     dataset: 'main', route: { name: 'penjualan', id: null, query: {} },
   };
   const invoices = salesView.render(ctx);
-  assert.match(invoices, /data-sales-tab="faktur"/);
-  assert.match(invoices, /data-sales-tab="sample"/);
-  assert.match(invoices, /Faktur &amp; Pembayaran/);
-  assert.match(invoices, /Buku Sample/);
+  const tabKeys = [...invoices.matchAll(/data-sales-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabKeys, ['daftar', 'buat', 'picking', 'retur', 'sample']);
+  for (const label of ['Daftar Penjualan', 'Buat Penjualan', 'Pengambilan Barang', 'Retur Penjualan', 'Buku Sample']) {
+    assert.ok(invoices.includes(label), `tab ${label} missing`);
+  }
   assert.doesNotMatch(invoices, /href="#\/pesanan"/);
+
+  const createTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'buat', roll: 'RL-0007' } } });
+  assert.match(createTab, /data-invoice-inline-form/);
+  assert.match(createTab, /name="customer"/);
+  assert.match(createTab, /data-draft/);
+  assert.match(createTab, /RL-0007/);
+
+  const pickingTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'picking' } } });
+  assert.match(pickingTab, /Pengambilan barang/);
+  assert.match(pickingTab, /Belum diambil|Sudah diambil/);
+  assert.match(pickingTab, /href="#\/tugas\?type=picking"/);
+
+  const returnTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'retur' } } });
+  assert.match(returnTab, /Retur penjualan/);
+  assert.match(returnTab, /data-act="new-customer-return"/);
+  assert.match(returnTab, /RET-0001/);
+
   const sampleTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'sampel' } } });
   assert.match(sampleTab, /<h1>Buku Sample<\/h1>/);
   assert.match(sampleTab, /Buku sample pabrik/);
@@ -1765,4 +1784,85 @@ test('Penjualan has Faktur and Buku Sample tabs; Buku Sample and Pesanan are rem
   const settings = settingsView.render({ ...ctx, route: { name: 'pengaturan', id: null, query: { tab: 'preferensi' } } });
   assert.doesNotMatch(settings, /name="salesOrder"/);
   assert.doesNotMatch(settings, /pesanan penjualan/i);
+});
+
+test('Pembelian has Daftar, Buat, Penerimaan, Retur and legacy tabs with inline PO form', () => {
+  const db = buildSeed({ dataset: 'main' });
+  db.settings = { ...(db.settings ?? {}), uiMode: 'advanced' };
+  const manager = db.users.find((u) => u.role === 'manager');
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'pembelian', id: null, query: {} },
+  };
+  const list = purchasingView.render(ctx);
+  const tabs = [...list.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['daftar', 'buat', 'penerimaan', 'retur', 'internal', 'pengiriman', 'tagihan']);
+  assert.match(list, /Daftar Pembelian/);
+  assert.match(list, /Retur Pembelian/);
+
+  const createTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'buat' } } });
+  assert.match(createTab, /data-po-inline-form/);
+  assert.match(createTab, /name="supplier"/);
+  assert.match(createTab, /Simpan PO/);
+
+  const receiptTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'penerimaan' } } });
+  assert.match(receiptTab, /PO menunggu penerimaan|Semua penerimaan barang/);
+  assert.match(receiptTab, /data-receive-po=/);
+
+  const returnTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'retur' } } });
+  assert.match(returnTab, /Retur pembelian/);
+  assert.match(returnTab, /data-act="new-supplier-return"/);
+
+  const legacyPoTab = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: 'po' } } });
+  assert.match(legacyPoTab, /Daftar pembelian/);
+});
+
+test('supplier return credits the linked bill, reduces stock and customer return restores stock', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const sales = db.users.find((u) => u.role === 'sales');
+
+  const receipt = db.goodsReceipts.find((r) => r.kind === 'po' && db.rolls.some((roll) => roll.receiptRef === r.ref && roll.status === 'available' && (roll.reservedMm || 0) === 0));
+  assert.ok(receipt, 'seed has returnable receipt');
+  const roll = db.rolls.find((r) => r.receiptRef === receipt.ref && r.status === 'available' && (r.reservedMm || 0) === 0);
+  const bill = db.supplierInvoices.find((b) => b.id === receipt.supplierInvoiceId);
+  assert.ok(bill, 'receipt has linked bill');
+  const billBefore = bill.amount;
+  const partialMm = Math.min(5000, Math.floor(roll.currentMm / 2));
+  const beforeMm = roll.currentMm;
+  const partial = createSupplierReturn(db, {
+    receiptId: receipt.id, rollLines: [{ rollId: roll.id, qtyMm: partialMm }],
+    reason: 'Sebagian kain cacat produksi', user: manager, date: '2026-12-17',
+  });
+  assert.equal(partial.type, 'supplier');
+  assert.equal(partial.status, 'posted');
+  assert.equal(db.rolls.find((r) => r.id === roll.id).currentMm, beforeMm - partialMm);
+  assert.equal(db.rolls.find((r) => r.id === roll.id).status, 'available');
+  const ret = createSupplierReturn(db, {
+    receiptId: receipt.id, rollLines: [{ rollId: roll.id, qtyMm: beforeMm - partialMm }],
+    reason: 'Sisa roll cacat', user: manager, date: '2026-12-17',
+  });
+  assert.equal(db.rolls.find((r) => r.id === roll.id).status, 'void');
+  assert.equal(bill.amount, Math.max(0, billBefore - partial.credit - ret.credit));
+  assert.ok(db.movements.some((m) => m.type === 'supplier_return' && m.rollId === roll.id));
+
+  const inv = db.invoices.find((i) => i.status === 'posted' && i.lines.some((l) => l.kind === 'part'));
+  assert.ok(inv, 'seed posted invoice with part line');
+  const partLine = inv.lines.find((l) => l.kind === 'part');
+  const stockBefore = db.partStock.find((p) => p.partId === partLine.partId && p.warehouseId === partLine.warehouseId)?.qty ?? 0;
+  const creditedBefore = inv.credited ?? 0;
+  const created = createCustomerReturn(db, {
+    invoiceId: inv.id,
+    lines: [{ lineId: partLine.id, qtyPcs: 1, condition: 'good' }],
+    reason: 'Retur sebagian part',
+    user: sales,
+  });
+  return import('../src/domain/sales.js').then(({ postCustomerReturn }) => {
+    postCustomerReturn(db, { id: created.id, user: sales, disposition: 'good' });
+    assert.equal(inv.credited, creditedBefore + created.credit);
+    assert.equal(db.partStock.find((p) => p.partId === partLine.partId && p.warehouseId === partLine.warehouseId).qty, stockBefore + 1);
+    markInvoicePicked(db, { id: inv.id, user: manager });
+    assert.ok(inv.pickedAt);
+    assert.equal(inv.pickedBy, manager.name);
+  });
 });

@@ -2,6 +2,31 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.53.0] – 2026-12-17
+
+**Release name: Tab Pembelian & Penjualan, Retur Lengkap.** Reorders the Business Transactions menu, turns purchasing/sales derivatives into tabs with inline forms, adds picking monitoring, and completes supplier and customer returns.
+
+### Changed
+
+- **Sidebar Business Transactions** order is now **Pembelian**, **Penjualan**, **Pembayaran**, **Pengiriman**, **Proyek** (same collapsible folder, no extra submenus).
+- **Pembelian tabs:** **Daftar Pembelian**, **Buat Pembelian**, **Penerimaan Barang**, **Retur Pembelian**, **Pembelian Internal**, **Pengiriman Impor**, **Tagihan & Pembayaran**.
+  - **Buat Pembelian** shows the PO form inline in the tab (no modal); shareable via `#/pembelian?tab=buat`. Legacy `?tab=po` maps to `daftar`.
+  - **Penerimaan Barang** lists POs waiting for receipt with **Terima barang** actions that open the receive form.
+  - **Retur Pembelian** lists supplier returns and opens a **Buat retur** wizard: choose a receipt, enter partial or full metres per roll and pcs per spare part, add a reason, then post. Full roll returns void the roll; partial returns reduce `currentMm`. Credit reduces the linked supplier bill (never below zero) and stock movements are recorded.
+- **Penjualan tabs:** **Daftar Penjualan**, **Buat Penjualan**, **Pengambilan Barang**, **Retur Penjualan**, **Buku Sample**.
+  - **Buat Penjualan** shows the invoice form inline; `#/penjualan?new=1&roll=...` opens this tab with the roll preselected.
+  - **Pengambilan Barang** monitors rolls, lots, bins, and warehouses per posted invoice with **Belum diambil / Sudah diambil** filters, a **Tandai sudah diambil** action (audited; stock is not moved again), and a link to **Tugas Operasi** (`#/tugas?type=picking`; tasks page filters by `type` query).
+  - **Retur Penjualan** lists customer returns and opens a **Buat retur** wizard for any posted invoice: partial quantity per line, condition good/damaged, disposition quarantine/available. Damaged lines always stay in quarantine. Credit reduces invoice receivables (`credited`) and stock is restored; supplier/customer returns sync through the same store update, cloud sync, backup, audit and movement log.
+- Legacy Penjualan tab names `faktur` and `sampel` still resolve to `daftar` and `sample`.
+- Guide, i18n labels, and docs updated for the new tabs.
+
+### Verification
+
+- `node --test`: **123 passed** (added UI tab tests, partial supplier return, customer return posting, and picking mark test); module check **68/68**; render check passes.
+- Browser QA (dev server): sidebar order, Pembelian inline PO create (PO-0007), Retur Pembelian wizard, Penjualan inline invoice create (INV-0005), Pengambilan Barang table, Retur Penjualan wizard and partial return (RET-0002) all verified.
+
+---
+
 ## [2.52.0] – 2026-12-17
 
 **Release name: Hapus Sheer & Buku Sample di Penjualan.** Removes the Sheer fabric type completely, moves Buku Sample into Penjualan, and removes Pesanan from the menu and settings.

@@ -24,7 +24,8 @@ import {
 } from '../../domain/internal-po.js';
 import { printPoHtml } from './print.js';
 
-let tab = 'po';
+let tab = 'daftar';
+const TAB_ALIASES = { po: 'daftar' };
 
 export function render(ctx) {
   if (ctx.route.id) return renderPoDetail(ctx);
@@ -36,36 +37,61 @@ export function render(ctx) {
   const late = ap.items.filter((i) => i.daysLate > 0).length;
   const ship = shipmentStats(db);
   const showFinance = role === 'manager';
+  const hasOtherCompany = (db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false);
   const tabs = [
-    ['po', 'Purchase order'], ['penerimaan', 'Penerimaan'],
-    ...((db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false) ? [['internal', 'Pembelian internal']] : []),
-    ...(advanced ? [['pengiriman', 'Pengiriman impor']] : []),
-    ...(showFinance && advanced ? [['tagihan', 'Tagihan & pembayaran']] : []),
+    ['daftar', 'Daftar Pembelian'],
+    ...(can(role, 'po.create') ? [['buat', 'Buat Pembelian']] : []),
+    ['penerimaan', 'Penerimaan Barang'],
+    ['retur', 'Retur Pembelian'],
+    ...(hasOtherCompany ? [['internal', 'Pembelian Internal']] : []),
+    ...(advanced ? [['pengiriman', 'Pengiriman Impor']] : []),
+    ...(showFinance && advanced ? [['tagihan', 'Tagihan & Pembayaran']] : []),
   ];
-  const requestedTab = ctx.route.query?.tab;
+  let requestedTab = ctx.route.query?.tab;
+  if (requestedTab && TAB_ALIASES[requestedTab]) requestedTab = TAB_ALIASES[requestedTab];
   if (requestedTab && tabs.some(([k]) => k === requestedTab)) tab = requestedTab;
-  if (!tabs.some(([k]) => k === tab)) tab = 'po';
+  if (!tabs.some(([k]) => k === tab)) tab = 'daftar';
+
+  const headByTab = {
+    daftar: ['Daftar pembelian', 'PO eksternal ke pemasok, status penerimaan, dan sisa barang.'],
+    buat: ['Buat pembelian', 'Buat purchase order langsung di halaman ini. Harga pemasok terbaru ditampilkan sebelum disimpan.'],
+    penerimaan: ['Penerimaan barang', 'Catat barang datang dari PO atau lihat semua dokumen penerimaan.'],
+    retur: ['Retur pembelian', 'Retur sebagian atau penuh ke pemasok. Stok berkurang dan tagihan pemasok ikut disesuaikan.'],
+    internal: ['Pembelian internal', 'PO internal antar-PT dengan harga khusus internal.'],
+    pengiriman: ['Pengiriman impor', 'Lacak BL/container, ETA, bea cukai, dan landed cost.'],
+    tagihan: ['Tagihan & pembayaran', 'Tagihan pemasok dan pembayaran utang.'],
+  };
+  const [headTitle, headSub] = headByTab[tab] ?? headByTab.daftar;
+  const actions = tab === 'daftar' && can(role, 'po.create')
+    ? `<a class="btn btn-primary" href="#/pembelian?tab=buat">${icon('plus')} Buat PO</a>`
+    : tab === 'retur' && can(role, 'po.receive')
+      ? `<button class="btn btn-primary" type="button" data-act="new-supplier-return">${icon('plus')} Buat retur</button>`
+      : '';
 
   return `
     ${pageHead({
       eyebrow: 'Pembelian',
-      title: 'Pemasok & penerimaan',
-      sub: 'PO eksternal terpisah dari permintaan gudang. Penerimaan menolak nomor ganda dan kelebihan kirim.',
-      actions: `${can(role, 'po.create') ? `<button class="btn btn-primary" type="button" data-act="new-po">${icon('plus')} Buat PO</button>` : ''}`,
+      title: headTitle,
+      sub: headSub,
+      actions,
     })}
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="tabs" role="tablist">
+      ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
+    </div>
+    ${tab === 'daftar' ? `<div class="kpi-strip" style="margin-bottom:16px">
       ${showFinance ? statCard({ label: 'Utang pemasok', value: fmt.money(ap.total), meta: `${open} tagihan terbuka`, tone: 'warn', iconName: 'truck' }) : ''}
       ${showFinance ? statCard({ label: 'Lewat jatuh tempo', value: String(late), meta: 'Tagihan perlu dibayar', tone: 'warn' }) : ''}
       ${statCard({ label: 'PO berjalan', value: String(db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length), meta: 'Belum diterima lengkap' })}
       ${advanced ? statCard({ label: 'Pengiriman aktif', value: String(ship.active), meta: `${ship.late} lewat ETA · ${ship.customs} di bea cukai`, tone: ship.late ? 'warn' : '' }) : ''}
       ${showFinance ? '' : statCard({ label: 'Penerimaan', value: String(db.goodsReceipts.length), meta: 'Dokumen GR tersimpan' })}
-    </div>
-
-    <div class="tabs" role="tablist">
-      ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
-    </div>
-
-    ${tab === 'po' ? renderPoTab(ctx) : tab === 'penerimaan' ? renderReceiptTab(ctx) : tab === 'internal' ? renderInternalPurchases(ctx) : tab === 'pengiriman' ? renderShipmentTab(ctx) : tab === 'tagihan' ? renderBillTab(ctx) : renderPoTab(ctx)}`;
+    </div>` : ''}
+    ${tab === 'daftar' ? renderPoTab(ctx)
+      : tab === 'buat' ? renderCreatePoTab(ctx)
+        : tab === 'penerimaan' ? renderReceiptTab(ctx)
+          : tab === 'retur' ? renderReturnTab(ctx)
+            : tab === 'internal' ? renderInternalPurchases(ctx)
+              : tab === 'pengiriman' ? renderShipmentTab(ctx)
+                : tab === 'tagihan' ? renderBillTab(ctx) : renderPoTab(ctx)}`;
 }
 
 function renderPoTab(ctx) {
@@ -104,9 +130,22 @@ function renderPoTab(ctx) {
 }
 
 function renderReceiptTab(ctx) {
-  const { db } = ctx;
+  const { db, role } = ctx;
+  const pending = db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status));
   const rows = [...db.goodsReceipts].sort((a, b) => (a.date < b.date ? 1 : -1));
-  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('box')}<div>Semua penerimaan barang — dari PO maupun <strong>Tambah stok</strong> langsung. Penerimaan langsung tidak membuat utang pemasok.</div></div>
+  return `${pending.length ? `<section class="card" style="margin-bottom:16px">
+      <div class="card-head"><div><h2>PO menunggu penerimaan</h2><p>Catat barang datang sebagian atau lengkap. Penerimaan melebihi sisa PO ditolak.</p></div><span class="badge no-dot">${pending.length}</span></div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>PO</th><th>Pemasok</th><th class="hide-sm">Estimasi</th><th>Aksi</th></tr></thead>
+        <tbody>${pending.map((po) => `<tr>
+          <td><a class="mono strong" href="#/pembelian/${po.id}">${esc(po.id)}</a><div class="xs muted">${esc(po.date)}</div></td>
+          <td>${esc(po.supplierName)}</td>
+          <td class="hide-sm">${esc(po.expectedDate)}</td>
+          <td>${can(role, 'po.receive') ? `<button class="btn btn-sm btn-primary" type="button" data-receive-po="${esc(po.id)}">${icon('truck')} Terima barang</button>` : `<a class="small" href="#/pembelian/${po.id}">Lihat PO</a>`}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </section>` : ''}
+    <div class="notice notice-info" style="margin-bottom:12px">${icon('box')}<div>Semua penerimaan barang — dari PO maupun <strong>Tambah stok</strong> langsung. Penerimaan langsung tidak membuat utang pemasok.</div></div>
     <section class="card">
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Dokumen</th><th>Jenis</th><th>Asal</th><th class="hide-sm">Gudang</th><th class="hide-sm">Tanggal</th><th class="num">Nilai</th></tr></thead>
@@ -124,6 +163,59 @@ function renderReceiptTab(ctx) {
         }).join('') || `<tr><td colspan="6"><div class="empty">${icon('box')}<strong>Belum ada penerimaan</strong></div></td></tr>`}</tbody>
       </table></div>
     </section>`;
+}
+
+function returnSummary(ret) {
+  return (ret.lines ?? []).map((l) => (
+    l.kind === 'fabric'
+      ? `Roll ${l.rollId} · ${fmt.m(l.qtyMm)}`
+      : `${l.description} · ${fmt.pcs(l.qtyPcs)} pcs`
+  )).join('<br>');
+}
+
+function renderReturnTab(ctx) {
+  const { db, role } = ctx;
+  const rows = (db.returns ?? [])
+    .filter((r) => r.type === 'supplier')
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+  const totalCredit = rows.reduce((a, r) => a + Number(r.credit || 0), 0);
+  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('refresh')}<div>Retur pembelian mengurangi tagihan pemasok terkait dan mengeluarkan roll/spare part dari stok. Boleh retur sebagian per roll atau per pcs.</div></div>
+    <section class="card">
+      <div class="card-head"><div><h2>Retur ke pemasok</h2><p>${rows.length} dokumen retur · total kredit ${fmt.money(totalCredit)}</p></div>${can(role, 'po.receive') && rows.length ? `<button class="btn btn-sm btn-primary" type="button" data-act="new-supplier-return">${icon('plus')} Buat retur</button>` : ''}</div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Retur</th><th>Tanggal</th><th>Penerimaan</th><th>Pemasok</th><th>Barang</th><th>Alasan</th><th class="num">Kredit</th></tr></thead>
+        <tbody>${rows.map((ret) => {
+          const receipt = (db.goodsReceipts ?? []).find((r) => r.id === ret.receiptId);
+          return `<tr>
+            <td class="mono strong">${esc(ret.id)}<div class="xs muted">${esc(ret.postedBy || '')}</div></td>
+            <td>${esc(ret.date)}</td>
+            <td>${receipt ? `${receipt.poId ? `<a class="mono small" href="#/pembelian/${esc(receipt.poId)}" title="${esc(receipt.ref)}">${esc(receipt.id)}</a>` : `<span class="mono small">${esc(receipt.id)}</span>`}<div class="xs muted">${esc(receipt.ref)}</div>` : esc(ret.receiptId || '—')}</td>
+            <td>${esc(byId(db.suppliers, ret.supplierId)?.name ?? ret.supplierId ?? '—')}</td>
+            <td class="small">${returnSummary(ret) || '—'}</td>
+            <td class="small">${esc(ret.reason || '—')}</td>
+            <td class="num strong">${fmt.money(ret.credit)}</td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="7"><div class="empty">${icon('refresh')}<strong>Belum ada retur pembelian</strong><p>Pilih Buat retur untuk mengembalikan barang dari dokumen penerimaan.</p></div></td></tr>`}</tbody>
+      </table></div>
+    </section>`;
+}
+
+function renderCreatePoTab(ctx) {
+  const { db, role } = ctx;
+  if (!can(role, 'po.create')) return roleHint(role, 'po.create', 'Membuat purchase order adalah wewenang manajer.');
+  if (!(db.suppliers ?? []).some(isSupplierActive)) {
+    return `<div class="notice notice-warn">${icon('alert')}<div><strong>Tidak ada pemasok aktif.</strong> Aktifkan pemasok di Master Supplier terlebih dahulu.</div></div>`;
+  }
+  return `<section class="card card-pad">
+    <form novalidate data-po-inline-form>
+      <div data-form-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
+      ${poFormHtml(ctx)}
+      <div class="row" style="margin-top:16px;justify-content:flex-end">
+        <a class="btn btn-ghost" href="#/pembelian?tab=daftar">Batal</a>
+        <button class="btn btn-primary" type="submit">${icon('check')} Simpan PO</button>
+      </div>
+    </form>
+  </section>`;
 }
 
 function renderInternalPurchases(ctx) {
@@ -481,76 +573,74 @@ function openInternalPO(ctx) {
   });
 }
 
-export function openCreatePo(ctx) {
-  const { db } = ctx;
-  const advanced = isAdvancedMode(db);
-  const activeSuppliers = (db.suppliers ?? []).filter(isSupplierActive);
-  if (!activeSuppliers.length) {
-    toast('Tidak ada supplier aktif. Aktifkan supplier di Master Supplier terlebih dahulu.', { tone: 'error' });
-    return;
-  }
+function poOptions(db) {
   const skuOptions = db.skus.filter((s) => s.active).map((s) => `<option value="${s.id}">${esc(s.collectionName)} ${esc(s.colourName || s.colourCode)} — ${esc(s.code)}</option>`).join('');
   const partOptions = db.parts.map((p) => `<option value="${p.id}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('');
-  const row = () => `<div class="alloc-row" data-line style="grid-template-columns:1fr 1.3fr 90px 110px 34px">
+  return { skuOptions, partOptions };
+}
+
+function poRowHtml(skuOptions, partOptions) {
+  return `<div class="alloc-row" data-line style="grid-template-columns:1fr 1.3fr 90px 110px 34px">
     <select class="select l-kind"><option value="fabric">Kain</option><option value="part">Part</option></select>
     <select class="select l-product">${skuOptions}</select>
     <input class="input l-qty" inputmode="decimal" placeholder="m" />
     <input class="input l-price" inputmode="decimal" placeholder="harga" />
     <button class="icon-btn" type="button" data-remove aria-label="Hapus baris">${icon('x')}</button>
   </div>`;
+}
 
-  const parsePrice = (raw, currency) => {
-    const text = String(raw ?? '').trim();
-    if (!text) return 0;
-    if (currency === 'IDR') return Number(text.replace(/\D/g, '')) || 0;
-    return Number(text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '')) || 0;
-  };
+function parsePoPrice(raw, currency) {
+  const text = String(raw ?? '').trim();
+  if (!text) return 0;
+  if (currency === 'IDR') return Number(text.replace(/\D/g, '')) || 0;
+  return Number(text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '')) || 0;
+}
 
-  const priceList = (supplierId, date) => {
-    const supplier = byId(db.suppliers, supplierId);
-    if (!supplier) return '<p class="small muted">Pilih pemasok.</p>';
-    const keys = new Map();
-    for (const rec of db.supplierPrices.filter((p) => p.supplierId === supplierId)) {
-      const key = rec.skuId ? `s:${rec.skuId}` : `p:${rec.partId}`;
-      if (!keys.has(key)) keys.set(key, { kind: rec.skuId ? 'fabric' : 'part', id: rec.skuId ?? rec.partId });
-    }
-    const rowsHtml = [...keys.values()].map((item) => {
-      const rec = latestSupplierPrice(db, {
-        supplierId, skuId: item.kind === 'fabric' ? item.id : null,
-        partId: item.kind === 'part' ? item.id : null, date,
-      });
-      if (!rec) return '';
-      const sku = item.kind === 'fabric' ? byId(db.skus, item.id) : null;
-      const part = item.kind === 'part' ? byId(db.parts, item.id) : null;
-      const name = sku ? `${sku.collectionName} ${sku.colourName || sku.colourCode} · ${sku.code}` : `${part.sku} · ${part.name}`;
-      const recCurrency = rec.currency ?? supplier.currency ?? 'IDR';
-      const recRate = recCurrency === 'IDR' ? 1 : (latestFxRate(db, recCurrency)?.rate ?? supplier.fxRate ?? 1);
-      const idr = Math.round(Number(rec.price) * recRate);
-      const moq = item.kind === 'fabric'
-        ? (rec.moqMm ? fmt.m(rec.moqMm) : '—')
-        : (rec.moqPcs ? `${fmt.pcs(rec.moqPcs)} pcs` : '—');
-      return `<tr>
-        <td><span class="small strong">${esc(name)}</span><div class="xs muted">${item.kind === 'fabric' ? 'Kain / m' : 'Part / pcs'}</div></td>
-        <td class="num">${esc(recCurrency)} ${Number(rec.price).toLocaleString('id-ID')}</td>
-        <td class="num">${fmt.money(idr)}</td>
-        <td class="num">${moq}</td>
-        <td class="small">${esc(rec.validFrom ?? '—')}${rec.validTo ? ` → ${esc(rec.validTo)}` : ''}</td>
-        <td class="right"><button class="btn btn-sm" type="button" data-use-price data-kind="${item.kind}" data-id="${esc(item.id)}" data-price="${esc(rec.price)}">Tambah</button></td>
-      </tr>`;
-    }).filter(Boolean);
-    if (!rowsHtml.length) return '<p class="small muted">Belum ada harga tercatat untuk pemasok ini. Harga master akan dipakai sebagai default.</p>';
-    return `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Barang</th><th class="num">Harga</th><th class="num">Setara IDR</th><th class="num">MOQ</th><th>Berlaku</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-      <tbody>${rowsHtml.join('')}</tbody>
-    </table></div>`;
-  };
+function poPriceList(db, supplierId, date) {
+  const supplier = byId(db.suppliers, supplierId);
+  if (!supplier) return '<p class="small muted">Pilih pemasok.</p>';
+  const keys = new Map();
+  for (const rec of db.supplierPrices.filter((p) => p.supplierId === supplierId)) {
+    const key = rec.skuId ? `s:${rec.skuId}` : `p:${rec.partId}`;
+    if (!keys.has(key)) keys.set(key, { kind: rec.skuId ? 'fabric' : 'part', id: rec.skuId ?? rec.partId });
+  }
+  const rowsHtml = [...keys.values()].map((item) => {
+    const rec = latestSupplierPrice(db, {
+      supplierId, skuId: item.kind === 'fabric' ? item.id : null,
+      partId: item.kind === 'part' ? item.id : null, date,
+    });
+    if (!rec) return '';
+    const sku = item.kind === 'fabric' ? byId(db.skus, item.id) : null;
+    const part = item.kind === 'part' ? byId(db.parts, item.id) : null;
+    const name = sku ? `${sku.collectionName} ${sku.colourName || sku.colourCode} · ${sku.code}` : `${part.sku} · ${part.name}`;
+    const recCurrency = rec.currency ?? supplier.currency ?? 'IDR';
+    const recRate = recCurrency === 'IDR' ? 1 : (latestFxRate(db, recCurrency)?.rate ?? supplier.fxRate ?? 1);
+    const idr = Math.round(Number(rec.price) * recRate);
+    const moq = item.kind === 'fabric'
+      ? (rec.moqMm ? fmt.m(rec.moqMm) : '—')
+      : (rec.moqPcs ? `${fmt.pcs(rec.moqPcs)} pcs` : '—');
+    return `<tr>
+      <td><span class="small strong">${esc(name)}</span><div class="xs muted">${item.kind === 'fabric' ? 'Kain / m' : 'Part / pcs'}</div></td>
+      <td class="num">${esc(recCurrency)} ${Number(rec.price).toLocaleString('id-ID')}</td>
+      <td class="num">${fmt.money(idr)}</td>
+      <td class="num">${moq}</td>
+      <td class="small">${esc(rec.validFrom ?? '—')}${rec.validTo ? ` → ${esc(rec.validTo)}` : ''}</td>
+      <td class="right"><button class="btn btn-sm" type="button" data-use-price data-kind="${item.kind}" data-id="${esc(item.id)}" data-price="${esc(rec.price)}">Tambah</button></td>
+    </tr>`;
+  }).filter(Boolean);
+  if (!rowsHtml.length) return '<p class="small muted">Belum ada harga tercatat untuk pemasok ini. Harga master akan dipakai sebagai default.</p>';
+  return `<div class="table-wrap"><table class="data">
+    <thead><tr><th>Barang</th><th class="num">Harga</th><th class="num">Setara IDR</th><th class="num">MOQ</th><th>Berlaku</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+    <tbody>${rowsHtml.join('')}</tbody>
+  </table></div>`;
+}
 
-  openModal({
-    title: 'Buat purchase order',
-    description: 'PO eksternal ke pemasok. Harga tersedia dan kurs terbaru ditampilkan sebelum disimpan.',
-    wide: true,
-    submitLabel: 'Simpan PO',
-    body: `
+function poFormHtml(ctx) {
+  const { db } = ctx;
+  const advanced = isAdvancedMode(db);
+  const activeSuppliers = (db.suppliers ?? []).filter(isSupplierActive);
+  const { skuOptions, partOptions } = poOptions(db);
+  return `
       <div class="form-grid">
         ${field('Pemasok', `<select class="select" name="supplier">${activeSuppliers.map((s) => `<option value="${s.id}" data-currency="${esc(s.currency ?? 'IDR')}" data-fx="${s.fxRate ?? 1}" data-origin="${esc(s.origin ?? 'local')}">${esc(s.name)}${s.origin === 'import' ? ' (impor)' : ''}</option>`).join('')}</select>`, { hint: 'Hanya supplier berstatus Aktif yang dapat dipilih.' })}
         ${field('Mata uang beli', `<select class="select" name="currency"><option value="IDR">IDR</option><option value="CNY">CNY (yuan)</option></select>`, { hint: 'Pilih CNY untuk pembelian impor.' })}
@@ -561,15 +651,19 @@ export function openCreatePo(ctx) {
         ${field('Catatan', `<input class="input" name="note" placeholder="Instruksi kirim / lot" />`, { full: true })}
       </div>
       <div class="section-title" style="margin:18px 0 6px"><h3>Baris PO</h3><span class="xs muted">Harga default diambil dari harga pemasok terbaru</span></div>
-      <div id="po-rows">${row()}</div>
+      <div id="po-rows">${poRowHtml(skuOptions, partOptions)}</div>
       <button class="btn btn-sm" type="button" data-add>${icon('plus')} Tambah baris</button>
       ${advanced ? `<div class="section-title" style="margin:18px 0 6px"><h3>Daftar harga tersedia</h3><span class="xs muted">Klik “Tambah” untuk memakai harga ini</span></div>
-      <div data-price-list>${priceList(activeSuppliers[0]?.id, todayJakarta())}</div>` : ''}
+      <div data-price-list>${poPriceList(db, activeSuppliers[0]?.id, todayJakarta())}</div>` : ''}
       <div class="notice notice-info" style="margin-top:12px" data-fx-hint>${icon('alert')}<div>Harga diisi dalam mata uang pemasok. Pemasok impor memakai CNY dan kurs yang dikunci saat PO.</div></div>
-    `,
-    onMount(form) {
-      const rows = form.querySelector('#po-rows');
-      const supplierOf = () => byId(db.suppliers, form.supplier.value);
+    `;
+}
+
+function bindPoForm(ctx, form) {
+  const { db } = ctx;
+  const { skuOptions, partOptions } = poOptions(db);
+  const rows = form.querySelector('#po-rows');
+  const supplierOf = () => byId(db.suppliers, form.supplier.value);
       const parseFx = () => Number(String(form.fxRate.value ?? '').replace(',', '.')) || 0;
 
       const syncCurrency = () => {
@@ -594,7 +688,7 @@ export function openCreatePo(ctx) {
 
       const updatePriceList = () => {
         const panel = form.querySelector('[data-price-list]');
-        if (panel) panel.innerHTML = priceList(form.supplier.value, form.date.value);
+        if (panel) panel.innerHTML = poPriceList(db, form.supplier.value, form.date.value);
       };
 
       const reprice = () => {
@@ -647,7 +741,7 @@ export function openCreatePo(ctx) {
       };
 
       const addRow = ({ kind = 'fabric', id = null, price = null } = {}) => {
-        rows.insertAdjacentHTML('beforeend', row());
+        rows.insertAdjacentHTML('beforeend', poRowHtml(skuOptions, partOptions));
         const r = rows.lastElementChild;
         bind(r);
         const kindSel = r.querySelector('.l-kind');
@@ -681,35 +775,57 @@ export function openCreatePo(ctx) {
       form.querySelectorAll('[data-line]').forEach(bind);
       form.querySelector('[data-add]').addEventListener('click', () => { addRow(); reprice(); });
       reprice();
-    },
+}
+
+function savePoFromForm(ctx, form) {
+  const currency = form.currency.value;
+  const lines = [...form.querySelectorAll('[data-line]')].map((row) => {
+    const kind = row.querySelector('.l-kind').value;
+    const raw = row.querySelector('.l-qty').value;
+    const price = parsePoPrice(row.querySelector('.l-price').value, currency);
+    return kind === 'fabric'
+      ? { kind, skuId: row.querySelector('.l-product').value, qtyMm: parseM(raw), unitPrice: price || undefined }
+      : { kind, partId: row.querySelector('.l-product').value, qtyPcs: Number(raw), unitPrice: price || undefined };
+  }).filter((l) => (l.qtyMm ?? l.qtyPcs) > 0);
+  if (!lines.length) throw new Error('Tambahkan minimal satu baris PO.');
+  const fxRate = currency === 'IDR' ? 1 : Number(String(form.fxRate.value).replace(',', '.')) || 0;
+  if (currency !== 'IDR' && !(fxRate > 0)) throw new Error('Isi kurs ke IDR untuk pembelian impor.');
+  return ctx.store.update((db) => createPO(db, {
+    supplierId: form.supplier.value,
+    currency,
+    fxRate,
+    fxSource: 'Kurs manual PO',
+    date: form.date.value,
+    expectedDate: form.expectedDate.value,
+    termsDays: Number(form.terms.value || 30),
+    lines,
+    note: form.note.value,
+    user: ctx.user,
+  }));
+}
+
+function finishPoCreate(po) {
+  window.location.hash = `#/pembelian/${po.id}`;
+  toast(`PO ${po.id} dibuat. ${po.currency !== 'IDR' ? `Kurs ${fmt.money(po.fxRate)} / ${po.currency} terkunci.` : ''}`, { tone: 'success' });
+}
+
+export function openCreatePo(ctx) {
+  const { db } = ctx;
+  if (!(db.suppliers ?? []).some(isSupplierActive)) {
+    toast('Tidak ada supplier aktif. Aktifkan supplier di Master Supplier terlebih dahulu.', { tone: 'error' });
+    return;
+  }
+  openModal({
+    title: 'Buat purchase order',
+    description: 'PO eksternal ke pemasok. Harga tersedia dan kurs terbaru ditampilkan sebelum disimpan.',
+    wide: true,
+    submitLabel: 'Simpan PO',
+    body: poFormHtml(ctx),
+    onMount(form) { bindPoForm(ctx, form); },
     onSubmit(form, close) {
-      const currency = form.currency.value;
-      const lines = [...form.querySelectorAll('[data-line]')].map((row) => {
-        const kind = row.querySelector('.l-kind').value;
-        const raw = row.querySelector('.l-qty').value;
-        const price = parsePrice(row.querySelector('.l-price').value, currency);
-        return kind === 'fabric'
-          ? { kind, skuId: row.querySelector('.l-product').value, qtyMm: parseM(raw), unitPrice: price || undefined }
-          : { kind, partId: row.querySelector('.l-product').value, qtyPcs: Number(raw), unitPrice: price || undefined };
-      }).filter((l) => (l.qtyMm ?? l.qtyPcs) > 0);
-      if (!lines.length) throw new Error('Tambahkan minimal satu baris PO.');
-      const fxRate = currency === 'IDR' ? 1 : Number(String(form.fxRate.value).replace(',', '.')) || 0;
-      if (currency !== 'IDR' && !(fxRate > 0)) throw new Error('Isi kurs ke IDR untuk pembelian impor.');
-      const po = ctx.store.update((db) => createPO(db, {
-        supplierId: form.supplier.value,
-        currency,
-        fxRate,
-        fxSource: 'Kurs manual PO',
-        date: form.date.value,
-        expectedDate: form.expectedDate.value,
-        termsDays: Number(form.terms.value || 30),
-        lines,
-        note: form.note.value,
-        user: ctx.user,
-      }));
+      const po = savePoFromForm(ctx, form);
       close();
-      window.location.hash = `#/pembelian/${po.id}`;
-      toast(`PO ${po.id} dibuat. ${currency !== 'IDR' ? `Kurs ${fmt.money(po.fxRate)} / ${currency} terkunci.` : ''}`, { tone: 'success' });
+      finishPoCreate(po);
     },
   });
 }
@@ -894,6 +1010,128 @@ function openPayBill(ctx, bill) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Supplier return wizard                                                     */
+/* -------------------------------------------------------------------------- */
+
+function returnableReceiptItems(db, receipt) {
+  const rolls = (db.rolls ?? []).filter((r) => (
+    r.receiptRef === receipt.ref
+    && ['available', 'quarantine'].includes(r.status)
+    && !r.transit
+    && (r.reservedMm || 0) === 0
+  ));
+  const returnedByPart = new Map();
+  for (const ret of (db.returns ?? [])) {
+    if (ret.type !== 'supplier' || ret.receiptId !== receipt.id) continue;
+    for (const line of ret.lines ?? []) {
+      if (line.kind !== 'part') continue;
+      returnedByPart.set(line.partId, (returnedByPart.get(line.partId) ?? 0) + (line.qtyPcs || 0));
+    }
+  }
+  const partLines = (receipt.lines ?? [])
+    .filter((l) => l.kind === 'part' && l.partId)
+    .map((l) => {
+      const row = (db.partStock ?? []).find((p) => p.partId === l.partId && p.warehouseId === receipt.warehouseId);
+      const remaining = Math.min((l.qtyPcs || 0) - (returnedByPart.get(l.partId) ?? 0), row?.qty ?? 0);
+      return remaining > 0 ? { ...l, remaining, part: byId(db.parts, l.partId) } : null;
+    })
+    .filter(Boolean);
+  return { rolls, partLines };
+}
+
+function eligibleSupplierReceipts(db) {
+  return (db.goodsReceipts ?? [])
+    .map((receipt) => ({ receipt, ...returnableReceiptItems(db, receipt) }))
+    .filter((item) => item.rolls.length || item.partLines.length);
+}
+
+function openSupplierReturn(ctx, presetReceiptId = null) {
+  const { db } = ctx;
+  const eligible = eligibleSupplierReceipts(db);
+  if (!eligible.length) {
+    toast('Tidak ada roll atau spare part yang dapat diretur ke pemasok.', { tone: 'error' });
+    return;
+  }
+  const selectedId = eligible.some((e) => e.receipt.id === presetReceiptId) ? presetReceiptId : eligible[0].receipt.id;
+  openModal({
+    title: 'Retur pembelian',
+    description: 'Pilih dokumen penerimaan dan barang yang dikembalikan. Kredit mengurangi tagihan pemasok terkait; stok langsung berkurang.',
+    wide: true,
+    submitLabel: 'Posting retur pemasok',
+    body: `
+      ${field('Dokumen penerimaan', `<select class="select" name="receipt">${eligible.map(({ receipt }) => `<option value="${esc(receipt.id)}" ${receipt.id === selectedId ? 'selected' : ''}>${esc(receipt.id)} · ${esc(receipt.ref)} · ${esc(byId(db.suppliers, receipt.supplierId)?.name ?? '—')} · ${esc(receipt.date)}</option>`).join('')}</select>`, { hint: 'Hanya penerimaan yang masih memiliki barang layak retur.' })}
+      <div data-sret-lines></div>
+      ${field('Alasan retur', `<input class="input" name="reason" placeholder="Contoh: kain cacat produksi / salah kirim" />`, { hint: 'Wajib, minimal 3 karakter.' })}
+      <div class="card card-pad" style="background:#fbf8f1;margin-top:8px"><div class="row-between"><span class="small muted">Estimasi kredit tagihan</span><strong class="num" data-sret-credit>Rp 0</strong></div></div>
+      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Isi qty roll sebagian atau penuh; roll yang diretur penuh diubah menjadi tidak aktif (void), sisanya tetap tersedia. Spare part mengurangi stok gudang penerimaan. Tagihan pemasok terkait dikurangi sampai maksimal nol.</div></div>
+    `,
+    onMount(form) {
+      const container = form.querySelector('[data-sret-lines]');
+      const creditEl = form.querySelector('[data-sret-credit]');
+
+      const recalc = () => {
+        let credit = 0;
+        container.querySelectorAll('.sret-roll-qty').forEach((input) => {
+          try {
+            credit += Math.round((parseM(input.value) / 1000) * Number(input.dataset.cost || 0));
+          } catch { /* ignore invalid input while typing */ }
+        });
+        container.querySelectorAll('.sret-part-qty').forEach((input) => {
+          const qty = Math.max(0, Math.round(Number(input.value || 0)));
+          credit += qty * Number(input.dataset.credit || 0);
+        });
+        if (creditEl) creditEl.textContent = fmt.money(credit);
+      };
+
+      const renderLines = () => {
+        const receipt = (db.goodsReceipts ?? []).find((r) => r.id === form.receipt.value);
+        if (!receipt) { container.innerHTML = ''; return; }
+        const { rolls, partLines } = returnableReceiptItems(db, receipt);
+        const rollHtml = rolls.length ? `<div class="section-title" style="margin:14px 0 6px"><h3>Roll kain</h3><span class="xs muted">Isi meter yang dikembalikan (boleh sebagian)</span></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Roll</th><th class="num">Tersedia</th><th style="width:130px">Qty retur (m)</th></tr></thead>
+          <tbody>${rolls.map((roll) => {
+            const sku = byId(db.skus, roll.skuId);
+            return `<tr>
+              <td><strong class="mono">${esc(roll.id)}</strong> · ${esc(sku?.collectionName ?? '')} ${esc(sku?.colourName || sku?.colourCode || '')}<div class="xs muted">Lot ${esc(roll.lot ?? '—')} · ${esc(warehouseOf(db, roll.warehouseId)?.code ?? '—')} · bin ${esc(roll.bin || '—')}</div></td>
+              <td class="num">${fmt.m(roll.currentMm)}</td>
+              <td><input class="input sret-roll-qty" data-roll="${esc(roll.id)}" data-cost="${Number(roll.costPerM || 0)}" inputmode="decimal" placeholder="0" /></td>
+            </tr>`;
+          }).join('')}</tbody></table></div>` : '';
+        const partHtml = partLines.length ? `<div class="section-title" style="margin:14px 0 6px"><h3>Spare part</h3><span class="xs muted">Isi qty yang dikembalikan</span></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Part</th><th class="num">Sisa dapat retur</th><th style="width:130px">Qty retur</th></tr></thead>
+          <tbody>${partLines.map((line) => `<tr>
+            <td><strong class="small">${esc(line.part?.name ?? line.description)}</strong><div class="xs muted">${esc(line.part?.sku ?? '')}</div></td>
+            <td class="num">${fmt.pcs(line.remaining)} pcs</td>
+            <td><input class="input sret-part-qty" data-part="${esc(line.partId)}" data-credit="${Number(line.part?.buyPrice || 0)}" inputmode="numeric" placeholder="0" max="${line.remaining}" /></td>
+          </tr>`).join('')}</tbody></table></div>` : '';
+        container.innerHTML = `${rollHtml}${partHtml}`;
+        container.querySelectorAll('input').forEach((input) => input.addEventListener('input', recalc));
+        container.querySelectorAll('input').forEach((input) => input.addEventListener('change', recalc));
+        recalc();
+      };
+
+      form.receipt.addEventListener('change', renderLines);
+      renderLines();
+    },
+    onSubmit(form, close) {
+      const receiptId = form.receipt.value;
+      const rollLines = [...form.querySelectorAll('.sret-roll-qty')]
+        .map((input) => ({ rollId: input.dataset.roll, qtyMm: parseM(input.value) }))
+        .filter((line) => line.qtyMm > 0);
+      const partLines = [...form.querySelectorAll('.sret-part-qty')]
+        .map((input) => ({ partId: input.dataset.part, qtyPcs: Math.round(Number(input.value || 0)) }))
+        .filter((line) => line.qtyPcs > 0);
+      if (!rollLines.length && !partLines.length) throw new Error('Isi minimal satu qty roll atau spare part yang diretur.');
+      const ret = ctx.store.update((db) => createSupplierReturn(db, {
+        receiptId, rollLines, partLines, reason: form.reason.value, user: ctx.user, date: todayJakarta(),
+      }));
+      close();
+      toast(`Retur ${ret.id} diposting. Kredit ${fmt.money(ret.credit)} mengurangi tagihan pemasok.`, { tone: 'success' });
+    },
+  });
+}
+
+/* -------------------------------------------------------------------------- */
 
 export function mount(ctx) {
   if (ctx.route.id) {
@@ -921,6 +1159,30 @@ export function mount(ctx) {
     ctx.store.emit();
   }));
   document.querySelector('[data-act="new-po"]')?.addEventListener('click', () => openCreatePo(ctx));
+  document.querySelector('[data-act="new-supplier-return"]')?.addEventListener('click', () => openSupplierReturn(ctx));
+  const poInlineForm = document.querySelector('[data-po-inline-form]');
+  if (poInlineForm) {
+    bindPoForm(ctx, poInlineForm);
+    poInlineForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const box = poInlineForm.querySelector('[data-form-error]');
+      if (box) box.hidden = true;
+      try {
+        const po = savePoFromForm(ctx, poInlineForm);
+        finishPoCreate(po);
+      } catch (err) {
+        if (box) {
+          box.innerHTML = `${icon('alert')}<div><strong>${esc(err.message)}</strong></div>`;
+          box.hidden = false;
+          box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
+    });
+  }
+  document.querySelectorAll('[data-receive-po]').forEach((btn) => btn.addEventListener('click', () => {
+    const po = ctx.db.purchaseOrders.find((p) => p.id === btn.dataset.receivePo);
+    if (po) openReceive(ctx, po);
+  }));
   document.querySelector('[data-act="new-internal-po"]')?.addEventListener('click', () => openInternalPO(ctx));
   document.querySelectorAll('[data-ship-ipo]').forEach((btn) => btn.addEventListener('click', () => {
     try {

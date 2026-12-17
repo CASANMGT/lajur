@@ -7,8 +7,8 @@ import {
 import { MM_PER_M, byId, daysBetween, parseM, todayJakarta, weekdayName } from '../../domain/core.js';
 import {
   INVOICE_STATUS, PAYMENT_KIND, createCustomerReturn, createInternalPurchase, createInvoice, invoiceMargin, invoiceOutstanding,
-  invoiceStatusLabel, invoicesForCompany, issueTaxInvoice, postCustomerReturn, postInvoice, recordPayment, returnedQty,
-  taxBreakdown,
+  invoiceStatusLabel, invoicesForCompany, issueTaxInvoice, markInvoicePicked, postCustomerReturn, postInvoice, recordPayment,
+  returnedQty, taxBreakdown,
 } from '../../domain/sales.js';
 import {
   DELIVERY_STATUS, COURIERS, cekResiUrl, confirmDelivery, createDelivery, deliveryForInvoice, deliverySchedule,
@@ -30,12 +30,21 @@ import { openDeliveryPrint } from './delivery-print.js';
 import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
-let salesTab = 'faktur';
+let salesTab = 'daftar';
+let pickFilter = 'all';
+
+const SALES_TAB_LIST = [
+  ['daftar', 'Daftar Penjualan'],
+  ['buat', 'Buat Penjualan'],
+  ['picking', 'Pengambilan Barang'],
+  ['retur', 'Retur Penjualan'],
+  ['sample', 'Buku Sample'],
+];
+const SALES_TAB_ALIASES = { faktur: 'daftar', sampel: 'sample', 'buku-sample': 'sample' };
 
 function salesTabsHtml(active) {
   return `<div class="tabs" role="tablist" aria-label="Penjualan">
-    <button class="tab" type="button" role="tab" data-sales-tab="faktur" aria-selected="${active === 'faktur'}">Faktur &amp; Pembayaran</button>
-    <button class="tab" type="button" role="tab" data-sales-tab="sample" aria-selected="${active === 'sample'}">Buku Sample</button>
+    ${SALES_TAB_LIST.map(([k, label]) => `<button class="tab" type="button" role="tab" data-sales-tab="${k}" aria-selected="${active === k}">${esc(label)}</button>`).join('')}
   </div>`;
 }
 
@@ -46,8 +55,14 @@ export function render(ctx) {
   if (ctx.route.id) return renderDetail(ctx);
 
   const { db, ui, role } = ctx;
-  const requestedTab = ctx.route.query?.tab;
-  salesTab = (requestedTab === 'sampel' || requestedTab === 'sample' || requestedTab === 'buku-sample') ? 'sample' : 'faktur';
+  const query = ctx.route.query ?? {};
+  let requestedTab = query.tab;
+  if (requestedTab && SALES_TAB_ALIASES[requestedTab]) requestedTab = SALES_TAB_ALIASES[requestedTab];
+  if (query.new && !requestedTab) requestedTab = 'buat';
+  if (requestedTab && SALES_TAB_LIST.some(([k]) => k === requestedTab)) salesTab = requestedTab;
+  if (!SALES_TAB_LIST.some(([k]) => k === salesTab)) salesTab = 'daftar';
+  if (salesTab === 'buat' && !can(role, 'invoice.create')) salesTab = 'daftar';
+
   if (salesTab === 'sample') {
     return `
       ${pageHead({
@@ -59,6 +74,33 @@ export function render(ctx) {
       ${salesTabsHtml('sample')}
       ${renderSamplesTab(ctx)}`;
   }
+
+  if (salesTab === 'buat') {
+    const spec = buildInvoiceForm(ctx, query.roll ?? null, 'invoice', {});
+    return `
+      ${pageHead({
+        eyebrow: 'Penjualan',
+        title: 'Buat penjualan',
+        sub: 'Pilih pelanggan dan baris kain atau spare part. Simpan draf atau terbitkan faktur untuk mengeluarkan stok satu kali.',
+      })}
+      ${salesTabsHtml('buat')}
+      ${roleHint(role, 'invoice.create', 'Membuat faktur adalah wewenang sales/CS atau manajer.')}
+      <section class="card card-pad">
+        <form novalidate data-invoice-inline-form>
+          <div data-form-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
+          ${spec.body}
+          <div class="row" style="margin-top:16px;justify-content:flex-end">
+            <a class="btn btn-ghost" href="#/penjualan">Batal</a>
+            ${spec.extraFooter}
+            <button class="btn btn-primary" type="submit">${icon('check')} Terbitkan faktur</button>
+          </div>
+        </form>
+      </section>`;
+  }
+
+  if (salesTab === 'picking') return renderPickingTab(ctx);
+  if (salesTab === 'retur') return renderReturnsTab(ctx);
+
   const advanced = isAdvancedMode(db);
   const companyInvoices = invoicesForCompany(db, ctx.companyId);
   const invoices = companyInvoices
@@ -78,15 +120,15 @@ export function render(ctx) {
   return `
     ${pageHead({
       eyebrow: 'Penjualan',
-      title: 'Faktur & pembayaran',
+      title: 'Daftar penjualan',
       sub: 'Kain dipotong dari roll tertentu; spare part memakai pcs. Stok keluar satu kali saat faktur diterbitkan.',
       actions: `${advanced ? `<a class="btn" href="#/pengiriman">${icon('truck')} Surat jalan</a>` : ''}
         <button class="btn" type="button" data-act="payment-ledger">${icon('wallet')} Riwayat pembayaran</button>
         ${can(role, 'invoice.create') && (db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false)
           ? `<button class="btn" type="button" data-act="internal-sale">${icon('transfer')} Jual ke Perusahaan Internal</button>` : ''}
-        ${can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
+        ${can(role, 'invoice.create') ? `<a class="btn btn-primary" href="#/penjualan?tab=buat">${icon('plus')} Buat faktur</a>` : ''}`,
     })}
-    ${salesTabsHtml('faktur')}
+    ${salesTabsHtml('daftar')}
     ${roleHint(role, 'invoice.create', 'Membuat faktur adalah wewenang sales/CS atau manajer.')}
     <div class="kpi-strip" style="margin-bottom:16px">
       ${statCard({ label: 'Piutang', value: fmt.money(outstanding), meta: `${posted.filter((i) => invoiceOutstanding(i) > 0).length} faktur terbuka`, tone: 'warn', iconName: 'wallet' })}
@@ -150,6 +192,100 @@ export function render(ctx) {
         </a>`).join('')}
       </div>
     </section>`;
+}
+
+function renderPickingTab(ctx) {
+  const { db, role } = ctx;
+  const all = invoicesForCompany(db, ctx.companyId)
+    .filter((inv) => inv.status === 'posted')
+    .map((inv) => {
+      const delivery = deliveryForInvoice(db, inv.id);
+      const picked = Boolean(inv.pickedAt) || Boolean(delivery && ['dispatched', 'delivered', 'confirmed'].includes(delivery.status));
+      return { inv, delivery, picked };
+    })
+    .filter(({ inv }) => inv.lines.some((l) => l.kind === 'fabric' || l.kind === 'part'));
+  const rows = all
+    .filter((r) => pickFilter === 'all' || (pickFilter === 'belum' ? !r.picked : r.picked))
+    .sort((a, b) => String(b.inv.date).localeCompare(String(a.inv.date)) || String(b.inv.id).localeCompare(String(a.inv.id)));
+  const waiting = all.filter((r) => !r.picked).length;
+  const done = all.length - waiting;
+  return `${pageHead({
+    eyebrow: 'Penjualan',
+    title: 'Pengambilan barang',
+    sub: 'Daftar roll, lot, dan lokasi yang harus diambil per faktur terbit. Stok sudah keluar saat faktur diterbitkan; tab ini hanya memonitor kesiapan barang.',
+    actions: `<a class="btn" href="#/tugas?type=picking">${icon('listCheck')} Tugas Operasi</a>`,
+  })}
+  ${salesTabsHtml('picking')}
+  <div class="kpi-strip" style="margin-bottom:16px">
+    ${statCard({ label: 'Belum diambil', value: String(waiting), meta: `${all.length} faktur terbit berisi barang`, tone: waiting ? 'warn' : '', iconName: 'package' })}
+    ${statCard({ label: 'Sudah diambil', value: String(done), meta: 'Siap dikirim / sudah dikirim', iconName: 'checkCircle' })}
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    ${[['all', 'Semua'], ['belum', 'Belum diambil'], ['sudah', 'Sudah diambil']].map(([k, label]) => `<button class="chip" type="button" data-pick-filter="${k}" aria-pressed="${pickFilter === k}">${label}</button>`).join('')}
+  </div>
+  <section class="card">
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Faktur</th><th>Pelanggan</th><th>Barang diambil</th><th>Gudang</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <tbody>${rows.map(({ inv, delivery, picked }) => {
+        const lines = inv.lines.filter((l) => l.kind === 'fabric' || l.kind === 'part');
+        const warehouses = [...new Set(lines.map((l) => l.warehouseId).filter(Boolean))];
+        return `<tr>
+          <td><a class="mono strong" href="#/penjualan/${esc(inv.id)}">${esc(inv.id)}</a><div class="xs muted">${esc(inv.date)}${delivery ? ` · ${esc(delivery.id)} (${esc(DELIVERY_STATUS[delivery.status]?.label ?? delivery.status)})` : ''}</div></td>
+          <td>${esc(inv.customerName)}</td>
+          <td class="small">${lines.map((l) => {
+            if (l.kind === 'fabric') {
+              const roll = db.rolls.find((r) => r.id === l.rollId);
+              return `<div><span class="mono strong">${esc(l.rollId)}</span> · lot ${esc(l.lot ?? roll?.lot ?? '—')} · bin ${esc(roll?.bin || '—')} · ${fmt.m(l.qtyMm)} ${l.mode === 'whole' ? '(roll utuh)' : '(potongan)'}</div>`;
+            }
+            return `<div>${esc(l.description)} · ${fmt.pcs(l.qtyPcs)} pcs</div>`;
+          }).join('')}</td>
+          <td class="small">${warehouses.map((w) => esc(warehouseOf(db, w)?.code ?? w)).join(', ') || '—'}</td>
+          <td>${picked ? badge('Sudah diambil', 'ok') : badge('Belum diambil', 'warn')}${inv.pickedAt ? `<div class="xs muted">${esc(inv.pickedBy || '')}</div>` : ''}</td>
+          <td class="right">${!picked && can(role, 'task.complete') ? `<button class="btn btn-sm btn-primary" type="button" data-act="mark-picked" data-invoice="${esc(inv.id)}">${icon('check')} Tandai sudah diambil</button>` : '<span class="xs muted">—</span>'}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6"><div class="empty">${icon('package')}<strong>Tidak ada barang untuk diambil</strong><p>Faktur yang sudah terbit akan muncul di sini.</p></div></td></tr>`}</tbody>
+    </table></div>
+  </section>`;
+}
+
+function customerReturnsForCompany(db, companyId) {
+  const ids = new Set(invoicesForCompany(db, companyId).map((inv) => inv.id));
+  return (db.returns ?? [])
+    .filter((r) => r.type === 'customer' && ids.has(r.invoiceId))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+}
+
+function renderReturnsTab(ctx) {
+  const { db, role } = ctx;
+  const rows = customerReturnsForCompany(db, ctx.companyId);
+  const totalCredit = rows.filter((r) => r.status === 'posted').reduce((a, r) => a + Number(r.credit || 0), 0);
+  return `${pageHead({
+    eyebrow: 'Penjualan',
+    title: 'Retur penjualan',
+    sub: 'Retur sebagian atau penuh dari faktur terbit. Kredit mengurangi piutang faktur dan barang kembali ke stok sesuai kondisi.',
+    actions: `${can(role, 'return.create') ? `<button class="btn btn-primary" type="button" data-act="new-customer-return">${icon('plus')} Buat retur</button>` : ''}`,
+  })}
+  ${salesTabsHtml('retur')}
+  <div class="notice notice-info" style="margin-bottom:12px">${icon('refresh')}<div>Retur boleh sebagian per baris dan tidak boleh melebihi jumlah terjual. Barang kondisi baik dapat langsung tersedia atau masuk karantina; barang rusak selalu masuk karantina.</div></div>
+  <section class="card">
+    <div class="card-head"><div><h2>Retur pelanggan</h2><p>${rows.length} dokumen · total kredit ${fmt.money(totalCredit)}</p></div>${can(role, 'return.create') && rows.length ? `<button class="btn btn-sm btn-primary" type="button" data-act="new-customer-return">${icon('plus')} Buat retur</button>` : ''}</div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Retur</th><th>Tanggal</th><th>Faktur</th><th>Pelanggan</th><th>Barang</th><th>Alasan</th><th class="num">Kredit</th><th>Status</th></tr></thead>
+      <tbody>${rows.map((ret) => {
+        const inv = (db.invoices ?? []).find((i) => i.id === ret.invoiceId);
+        return `<tr>
+          <td class="mono strong">${esc(ret.id)}<div class="xs muted">${esc(ret.postedBy || '')}</div></td>
+          <td>${esc(ret.date)}</td>
+          <td><a class="mono small" href="#/penjualan/${esc(ret.invoiceId)}">${esc(ret.invoiceId)}</a></td>
+          <td>${esc(inv?.customerName ?? ret.customerId ?? '—')}</td>
+          <td class="small">${(ret.lines ?? []).map((l) => l.kind === 'fabric' ? `${esc(l.description)} · ${fmt.m(l.qtyMm)}` : `${esc(l.description)} · ${fmt.pcs(l.qtyPcs)} pcs`).join('<br>') || '—'}</td>
+          <td class="small">${esc(ret.reason || '—')}</td>
+          <td class="num strong">${fmt.money(ret.credit)}</td>
+          <td>${ret.status === 'posted' ? badge('Diposting', 'ok') : badge(ret.status === 'inspected' ? 'Siap diposting' : 'Draf', 'warn')}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="8"><div class="empty">${icon('refresh')}<strong>Belum ada retur penjualan</strong><p>Pilih Buat retur untuk mengambil sebagian barang dari faktur terbit.</p></div></td></tr>`}</tbody>
+    </table></div>
+  </section>`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -355,7 +491,7 @@ function deliveryCard(inv, delivery, role) {
 /* Create invoice                                                             */
 /* -------------------------------------------------------------------------- */
 
-export function openInvoice(ctx, presetRollId = null, docType = 'invoice', options = {}) {
+function buildInvoiceForm(ctx, presetRollId = null, docType = 'invoice', options = {}) {
   const isOrder = docType === 'order';
   const { db } = ctx;
   const buyerCompanyId = options.internalCompanyId ?? null;
@@ -432,16 +568,15 @@ export function openInvoice(ctx, presetRollId = null, docType = 'invoice', optio
     .join('');
   const isPurchase = internal && buyerCompanyId === ctx.companyId;
 
-  const modal = openModal({
+  return {
     title: isOrder ? 'Buat pesanan penjualan'
-      : internal ? `${isPurchase ? 'Pembelian internal dari' : 'Penjualan internal ke'} ${esc(isPurchase ? sellerCompany?.name ?? 'Perusahaan Internal' : buyerCompany?.name ?? 'Perusahaan Internal')}`
+      : internal ? `${isPurchase ? 'Pembelian internal dari' : 'Penjualan internal ke'} ${isPurchase ? sellerCompany?.name ?? 'Perusahaan Internal' : buyerCompany?.name ?? 'Perusahaan Internal'}`
         : 'Buat faktur',
     description: isOrder
       ? 'Pesanan tidak mengeluarkan stok. Stok keluar saat pesanan dikonversi menjadi faktur.'
       : internal
         ? 'Dokumen antar-PT. Stok berpindah ke gudang PT pembeli saat faktur diterbitkan; bukan transfer gudang biasa.'
         : 'Kain dipotong dari roll tertentu; spare part memakai pcs. Total dihitung dari baris yang sama dengan stok.',
-    wide: true,
     submitLabel: isOrder ? 'Simpan pesanan' : internal ? (isPurchase ? 'Ajukan pembelian' : 'Terbitkan faktur internal') : 'Terbitkan faktur',
     extraFooter: isOrder || internal ? '' : `<button class="btn" type="button" data-draft>Simpan draf</button>`,
     body: `
@@ -468,7 +603,7 @@ export function openInvoice(ctx, presetRollId = null, docType = 'invoice', optio
       </div>
       <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>${isOrder ? 'Pesanan tidak mengeluarkan stok. Konversi ke faktur adalah satu-satunya peristiwa pengeluaran stok.' : 'Faktur terbit mengeluarkan stok satu kali. Roll utuh hanya bisa dipilih jika tidak ada reservasi.'}</div></div>
     `,
-    onMount(form, close) {
+    bind(form, close, showError) {
       const fabRows = form.querySelector('#fab-rows');
       const partRows = form.querySelector('#part-rows');
 
@@ -497,8 +632,8 @@ export function openInvoice(ctx, presetRollId = null, docType = 'invoice', optio
         const disc = discType === 'percent'
           ? Math.round(subtotal * Math.min(discValue, 100) / 100)
           : Math.min(Math.round(discValue), subtotal);
-        document.getElementById('inv-subtotal').textContent = fmt.money(subtotal);
-        document.getElementById('inv-total').textContent = fmt.money(Math.max(0, subtotal - disc));
+        form.querySelector('#inv-subtotal').textContent = fmt.money(subtotal);
+        form.querySelector('#inv-total').textContent = fmt.money(Math.max(0, subtotal - disc));
       };
 
       const applyDefaultPrice = (row) => {
@@ -669,11 +804,7 @@ export function openInvoice(ctx, presetRollId = null, docType = 'invoice', optio
           window.location.hash = `#/penjualan/${created.id}`;
           toast(post ? 'Faktur diterbitkan. Stok sudah keluar.' : 'Draf faktur disimpan; stok belum berubah.', { tone: 'success' });
         } catch (err) {
-          const box = document.querySelector('[data-modal-error]');
-          if (box) {
-            box.innerHTML = `${icon('alert')}<div><strong>${esc(err.message)}</strong></div>`;
-            box.hidden = false;
-          }
+          showError(err);
         }
       };
 
@@ -683,9 +814,29 @@ export function openInvoice(ctx, presetRollId = null, docType = 'invoice', optio
         save(isOrder ? false : true);
       });
     },
+  };
+}
+
+export function openInvoice(ctx, presetRollId = null, docType = 'invoice', options = {}) {
+  const spec = buildInvoiceForm(ctx, presetRollId, docType, options);
+  return openModal({
+    title: spec.title,
+    description: spec.description,
+    wide: true,
+    submitLabel: spec.submitLabel,
+    extraFooter: spec.extraFooter,
+    body: spec.body,
+    onMount(form, close) {
+      spec.bind(form, close, (err) => {
+        const box = document.querySelector('[data-modal-error]');
+        if (box) {
+          box.innerHTML = `${icon('alert')}<div><strong>${esc(err.message)}</strong></div>`;
+          box.hidden = false;
+        }
+      });
+    },
     onSubmit: null,
   });
-  return modal;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -827,33 +978,63 @@ function openPayment(ctx, inv) {
   });
 }
 
-function openReturn(ctx, inv) {
-  const lines = inv.lines.filter((l) => l.kind !== 'service');
-  const rows = lines.map((l) => {
+function returnableCustomerInvoices(db, companyId) {
+  return invoicesForCompany(db, companyId).filter((inv) => inv.status === 'posted' && inv.lines.some((l) => {
+    if (l.kind === 'service') return false;
     const sold = l.kind === 'fabric' ? l.qtyMm : l.qtyPcs;
-    const already = returnedQty(ctx.db, inv.id, l.id);
-    const remaining = sold - already;
-    return `<tr>
-      <td>${esc(l.description)}<div class="xs muted">Sisa dapat diretur: ${l.kind === 'fabric' ? fmt.m(remaining) : `${fmt.pcs(remaining)} pcs`}</div></td>
-      <td class="num" style="width:130px"><input class="input ret-qty" data-line="${l.id}" data-kind="${l.kind}" inputmode="decimal" placeholder="0" ${remaining <= 0 ? 'disabled' : ''} /></td>
-      <td><select class="select ret-cond" data-line="${l.id}" style="min-height:38px"><option value="good">Baik</option><option value="damaged">Rusak</option></select></td>
-    </tr>`;
-  }).join('');
+    return sold - returnedQty(db, inv.id, l.id) > 0;
+  }));
+}
 
+function returnLinesHtml(db, inv) {
+  const lines = inv.lines.filter((l) => l.kind !== 'service');
+  return `<div class="table-wrap"><table class="data">
+    <thead><tr><th>Baris</th><th class="num">Qty retur</th><th>Kondisi</th></tr></thead>
+    <tbody>${lines.map((l) => {
+      const sold = l.kind === 'fabric' ? l.qtyMm : l.qtyPcs;
+      const remaining = sold - returnedQty(db, inv.id, l.id);
+      return `<tr>
+        <td>${esc(l.description)}<div class="xs muted">Sisa dapat diretur: ${l.kind === 'fabric' ? fmt.m(remaining) : `${fmt.pcs(remaining)} pcs`}</div></td>
+        <td class="num" style="width:130px"><input class="input ret-qty" data-line="${l.id}" data-kind="${l.kind}" inputmode="decimal" placeholder="0" ${remaining <= 0 ? 'disabled' : ''} /></td>
+        <td><select class="select ret-cond" data-line="${l.id}" style="min-height:38px"><option value="good">Baik</option><option value="damaged">Rusak</option></select></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+function openCustomerReturn(ctx, presetInvoiceId = null) {
+  const invoices = returnableCustomerInvoices(ctx.db, ctx.companyId);
+  if (!invoices.length) {
+    toast('Tidak ada faktur terbit yang masih memiliki barang dapat diretur.', { tone: 'error' });
+    return;
+  }
+  const locked = Boolean(presetInvoiceId);
+  const selectedId = invoices.some((inv) => inv.id === presetInvoiceId) ? presetInvoiceId : invoices[0].id;
+  const selectable = locked ? invoices.filter((inv) => inv.id === selectedId) : invoices;
+  const selectedInvoice = (ctx.db.invoices ?? []).find((inv) => inv.id === selectedId);
   openModal({
-    title: `Retur ${inv.id}`,
-    description: 'Retur mengurangi kredit pelanggan dan menambah stok karantina. Tidak boleh melebihi jumlah terjual.',
+    title: locked ? `Retur ${selectedId}` : 'Retur penjualan',
+    description: 'Retur boleh sebagian dan tidak boleh melebihi jumlah terjual. Kredit mengurangi piutang faktur; barang kembali ke stok sesuai disposisi.',
     wide: true,
     submitLabel: 'Posting retur',
     body: `
-      <div class="table-wrap"><table class="data">
-        <thead><tr><th>Baris</th><th class="num">Qty retur</th><th>Kondisi</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table></div>
+      ${locked
+        ? `<p class="small" style="margin-bottom:10px"><strong>Faktur ${esc(selectedId)}</strong> · ${esc(selectedInvoice?.customerName ?? '')}</p>`
+        : field('Faktur terbit', `<select class="select" name="invoice">${selectable.map((inv) => `<option value="${esc(inv.id)}" ${inv.id === selectedId ? 'selected' : ''}>${esc(inv.id)} · ${esc(inv.customerName)} · ${esc(inv.date)}</option>`).join('')}</select>`, { hint: 'Hanya faktur terbit yang masih memiliki sisa dapat diretur.' })}
+      <div data-ret-lines>${returnLinesHtml(ctx.db, selectedInvoice)}</div>
       ${field('Alasan retur', `<input class="input" name="reason" placeholder="Contoh: kelebihan potong / salah warna" />`)}
       ${field('Disposisi', `<select class="select" name="disposition"><option value="quarantine">Karantina (periksa dulu)</option><option value="good">Langsung tersedia</option></select>`, { hint: 'Barang rusak tetap masuk karantina untuk pemeriksaan.' })}
     `,
+    onMount(form) {
+      if (locked) return;
+      form.invoice.addEventListener('change', () => {
+        const inv = (ctx.db.invoices ?? []).find((i) => i.id === form.invoice.value);
+        const box = form.querySelector('[data-ret-lines]');
+        if (box && inv) box.innerHTML = returnLinesHtml(ctx.db, inv);
+      });
+    },
     onSubmit(form, close) {
+      const invoiceId = locked ? selectedId : form.invoice.value;
       const retLines = [...form.querySelectorAll('.ret-qty')]
         .map((input) => {
           const raw = input.value.trim();
@@ -869,7 +1050,7 @@ function openReturn(ctx, inv) {
       if (!retLines.length) throw new Error('Isi minimal satu jumlah retur.');
       ctx.store.update((db) => {
         const ret = createCustomerReturn(db, {
-          invoiceId: inv.id,
+          invoiceId,
           lines: retLines,
           reason: form.reason.value,
           user: ctx.user,
@@ -878,9 +1059,13 @@ function openReturn(ctx, inv) {
         postCustomerReturn(db, { id: ret.id, user: ctx.user, disposition: form.disposition.value });
       });
       close();
-      toast('Retur diposting. Kredit pelanggan dan stok karantina diperbarui.', { tone: 'success' });
+      toast('Retur diposting. Kredit pelanggan dan stok diperbarui.', { tone: 'success' });
     },
   });
+}
+
+function openReturn(ctx, inv) {
+  openCustomerReturn(ctx, inv.id);
 }
 
 function openApplyDeposit(ctx, inv) {
@@ -1462,15 +1647,51 @@ export function mount(ctx) {
   }
 
   document.querySelectorAll('[data-sales-tab]').forEach((btn) => btn.addEventListener('click', () => {
-    salesTab = btn.dataset.salesTab === 'sample' ? 'sample' : 'faktur';
-    history.replaceState(null, '', salesTab === 'sample' ? '#/penjualan?tab=sampel' : '#/penjualan');
+    const next = SALES_TAB_LIST.some(([k]) => k === btn.dataset.salesTab) ? btn.dataset.salesTab : 'daftar';
+    salesTab = next;
+    history.replaceState(null, '', next === 'daftar' ? '#/penjualan' : `#/penjualan?tab=${next === 'sample' ? 'sampel' : next}`);
     ctx.store.emit();
   }));
   document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
     window.location.hash = tr.dataset.href.replace('#', '');
   }));
+
   if (salesTab === 'sample') {
     mountSamplesTab(ctx);
+    return;
+  }
+  if (salesTab === 'buat') {
+    const form = document.querySelector('[data-invoice-inline-form]');
+    if (form) {
+      const spec = buildInvoiceForm(ctx, ctx.route.query?.roll ?? null, 'invoice', {});
+      spec.bind(form, () => {}, (err) => {
+        const box = form.querySelector('[data-form-error]');
+        if (box) {
+          box.innerHTML = `${icon('alert')}<div><strong>${esc(err.message)}</strong></div>`;
+          box.hidden = false;
+          box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      });
+    }
+    return;
+  }
+  if (salesTab === 'picking') {
+    document.querySelectorAll('[data-pick-filter]').forEach((btn) => btn.addEventListener('click', () => {
+      pickFilter = btn.dataset.pickFilter;
+      ctx.store.emit();
+    }));
+    document.querySelectorAll('[data-act="mark-picked"]').forEach((btn) => btn.addEventListener('click', () => {
+      try {
+        ctx.store.update((db) => markInvoicePicked(db, { id: btn.dataset.invoice, user: ctx.user }));
+        toast('Barang ditandai sudah diambil.', { tone: 'success' });
+      } catch (err) {
+        toast(err.message, { tone: 'error' });
+      }
+    }));
+    return;
+  }
+  if (salesTab === 'retur') {
+    document.querySelectorAll('[data-act="new-customer-return"]').forEach((btn) => btn.addEventListener('click', () => openCustomerReturn(ctx)));
     return;
   }
   document.querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1484,10 +1705,4 @@ export function mount(ctx) {
     if (!other) return;
     openInvoice(ctx, null, 'invoice', { internalCompanyId: other.id, sellerCompanyId: ctx.companyId });
   });
-
-  if (ctx.route.query?.new) {
-    const roll = ctx.route.query.roll ?? null;
-    history.replaceState(null, '', '#/penjualan');
-    openInvoice(ctx, roll);
-  }
 }
