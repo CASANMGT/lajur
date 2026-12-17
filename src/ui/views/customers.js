@@ -401,9 +401,9 @@ function renderDetail(ctx) {
 
       <div class="stack">
         <section class="card card-pad">
-          <div class="row">
-            <div class="stat" style="flex:1;border:0;padding:0;box-shadow:none"><div class="label">Piutang</div><div class="value" style="font-size:1.25rem">${fmt.money(receivable)}</div></div>
-            <div class="stat" style="flex:1;border:0;padding:0;box-shadow:none"><div class="label">Deposit</div><div class="value" style="font-size:1.25rem">${fmt.money(openDeposit)}</div></div>
+          <div class="kpi-strip cols-2 kpi-compact" style="margin-bottom:10px">
+            ${statCard({ label: 'Piutang', value: fmt.money(receivable), iconName: 'wallet', compact: true })}
+            ${statCard({ label: 'Deposit', value: fmt.money(openDeposit), iconName: 'wallet', tone: 'accent', compact: true })}
           </div>
           <hr class="divider" />
           <div class="stack-sm">

@@ -1,7 +1,7 @@
 # Lavishome — Council Audit Report & Improvement Checklist
 
 **Audit date:** 2026-12-17  
-**Audited release:** v2.69.0 (schema 25)  
+**Audited release:** v2.69.0 (schema 25); UX regression fixes included in v2.69.1  
 **Live URL:** https://lavishome.vercel.app  
 **Repo:** `C:\Users\claux\OneDrive\Documents\Default Project\Lajur`  
 **Scope:** Product experience, accessibility/mobile, performance/code health, ERP functional/data integrity, security/cloud sync.  
@@ -57,6 +57,16 @@
 | UX-08 | Mobile table/card behavior | ⚠️ WARN | `.mobile-cards` used in payments/sales some lists; complex tables (variant table, inventory hierarchy, reports, suppliers detail) rely on horizontal scroll inside `.table-wrap`; dense actions. | Define one rule: primary transaction lists get card view; analytical tables keep horizontal scroll with sticky first column and visible scroll hint. | M |
 | UX-09 | Dashboard analytics design | 🟡 PARTIAL | KPI cards unified in v2.69.0; dashboard chart/legend, “Operasi gudang” compact cards, exceptions list, and report charts still use separate visual styles. | Define analytics blocks: chart card, compact metric row, exception list, trend label; apply to Dashboard + Laporan. | M |
 | UX-10 | Destructive action clarity | ✅ PASS / ⚠️ | `confirmAction` used for delete/archive/reset; delete collection has guard messages; some inline danger buttons rely on color only. | Always include explicit verb + object in confirm title/button (e.g. “Hapus koleksi LUNA?”), keep danger icon/text. | S |
+| UX-11 | KPI values on mobile | ⚠️ WARN | `.stat .label/.value/.meta` currently `nowrap + ellipsis` (`app.css`); on ≤700px with 2-column grid, long Rupiah values like “Rp 1.234.567.890” clip with no tooltip. | Let labels/meta wrap to 2 lines; never ellipsis numeric values; use compact currency scale/tooltip or 1-column money KPI layout on narrow screens. | S/M |
+| UX-12 | Tablet topbar overflow (701–1020px) | ⚠️ WARN | Sidebar collapses at 1020px while `.hide-sm` only hides ≤700px; `.topbar-actions` is nowrap. Hamburger + title + warehouse + Mode + Simulasi + cloud + language + notification + account overflows 768–1020px. | Header priority budget: keep warehouse/notifications/avatar; move Mode/Simulasi/Cloud/language into overflow/account sheet below ~1180px; test 768/900/1020px. | M |
+| UX-13 | Empty state lost on mobile cards | ❌ FAIL / HIGH | Penjualan/Pembayaran empty state lives inside `.desktop-table` (hidden ≤700px) while `.mobile-cards` renders without fallback (`sales.js:151/154`, `payments.js:396/398`, `521/523`); Pembelian PO list has no empty state. | Render one shared empty state outside desktop/mobile split (use `emptyState()` helper), mirrored in mobile cards. | S |
+| UX-14 | Produk & Varian filter clips on mobile | ❌ FAIL / HIGH | Filter row reuses `.pay-filters` (`flex-wrap: nowrap`, children `flex:0 0 auto`); inline override sets `overflow:visible` not wrapping; at 390px selects/Import clip off-card under `body { overflow-x: clip }`. | Use shared responsive list toolbar: wrap on desktop, stack/collapse filter panel on mobile; stop reusing `pay-*` classes across pages. | S/M |
+| UX-15 | Primary lists lack search + four filter patterns | ⚠️ WARN | Penjualan only status chips; Pembelian no search; Stok open filterbar; Customer hidden filter panel; Pembayaran nowrap saved-filter row; Laporan none. | Build one `ListToolbar` component (search, status, period, sort, active count, reset); adopt across list pages; optionally sync query in URL. | M/L |
+| UX-16 | Raw enums & mixed language in reports/detail | ⚠️ WARN | Laporan shows raw order/deposit/return/opname statuses; invoice detail prints raw `kind`/`status`; mixed terms “due”, “Aging”, “Statement PDF”; nav groups mix Dashboard/Master Data/Business Transactions/Report & System; Customer vs Pelanggan vs Pemasok drift. | Central label maps for every status/type with Indonesian fallback; adopt one glossary (Pelanggan, Pemasok, Data Induk, Operasional Gudang, Transaksi Bisnis, Laporan & Sistem); add shared constants. | S/M |
+| UX-17 | KPI row count vs grid columns | ⚠️ WARN | Pembelian conditional card removal leaves 2 cards in 4-col grid for manager vs 3 for others (`purchasing.js:67-71`); Penjualan picking renders 2 cards in 4-col grid (`sales.js:193-196`). | Use `.cols-2`/`.cols-3` based on fixed count or always render complete set; add render test asserting card count matches grid class. | S |
+| UX-18 | Mobile vs desktop status mismatch | ⚠️ WARN | Penjualan desktop shows “Lunas”/danger for overdue (`sales.js:148-149`); mobile card shows `Rp 0` and always `warn` for outstanding (`sales.js:155-162`). | One invoice-status presenter returning label, tone, outstanding display; reuse in table and mobile card. | S |
+| UX-19 | Inline `.stat` regression | ✅ FIXED in v2.69.1 | Direct `.stat` markup in customer detail (`customers.js:405`) and simulation (`simulation.js:49`) bypassed `statCard` and broke under new row layout; converted to compact `statCard` inside `kpi-strip`. | Audit remaining hand-written `.stat` uses; enforce `statCard` helper in tests. | — |
+| UX-20 | Duplicate page title (topbar + H1) & breadcrumb target | ⚠️ WARN | Topbar title/sub repeats page `<h1>` on Stok/Laporan/Pengaturan; topbar says “Pembelian” while page title is “Penerimaan barang”; Customer/Supplier “Master Data” links redirect to Produk & Varian. | Topbar = context/breadcrumb, page = single `<h1>`; consistent tab titles; make “Master Data” non-link grouping or real landing page. | M |
 
 ### Deep Dive Notes
 
@@ -192,14 +202,14 @@
 | **P1-4 IndexedDB persistence + attachment blobs** | PERF-04, DATA-01 | Move main dataset from localStorage JSON to IndexedDB with migration from existing localStorage; store photos/proofs as blobs/thumbs separately; async debounced writes; storage quota handling; import/export compatibility. | L |
 | **P1-5 Route-level code splitting** | PERF-01, PERF-02 | Dynamic imports per route; lazy load jsqr/qrcode/scan/print; measure initial JS and set budget; optional minify/build bundling; self-host fonts. | M |
 | **P1-6 Backup validation coverage + migration safety** | FUNC-09, FUNC-11, FUNC-12 | Validate every current collection/FK/status; run migration after old-schema import; add old-schema fixture tests; add date edge tests. | M |
-| **P1-7 FilterBar / PageHead / chart blocks** | UX-02, UX-03, UX-08, UX-09 | Shared PageHead + FilterBar + analytics block CSS; migrate key pages; define mobile card vs scroll rule; consistent error/loading states. | M |
+| **P1-7 FilterBar / PageHead / mobile layout** | UX-02, UX-03, UX-08, UX-09, UX-11..UX-15, UX-17, UX-18, UX-20 | Shared PageHead + responsive ListToolbar (wrapping filters, mobile collapse) + empty-state parity on mobile + KPI wrap/no-ellipsis numeric rule + tablet topbar overflow budget + invoice status presenter + card-count/grid match; migrate key pages. | M/L |
 | **P1-8 E2E, a11y & sync CI** | PERF-08 | Playwright smoke for login, Produk & Varian, payments, stock, cloud mock; axe checks on key routes; bundle budget; cloud conflict/backup tests in `node --test`. | M |
 
 ### Wave 3 — P2: Polish & Scale
 
 | Proposal | Covers | Scope | Effort |
 |----------|--------|-------|--------|
-| **P2-1 i18n completeness** | UX-07, A11Y-11 | Update EN dictionary to current labels; `html[lang]` switching; test ID↔EN round-trip for main routes; decide bilingual scope. | S/M |
+| **P2-1 i18n & glossary completeness** | UX-07, UX-16, A11Y-11 | Update EN dictionary to current labels; central label maps for raw statuses/kinds; adopt single Indonesian glossary; `html[lang]` switching; test ID↔EN round-trip for main routes. | S/M |
 | **P2-2 Metric readability** | UX-06, UX-09 | Compact currency abbreviations with full-value tooltip; consistent chart card/legend/empty states; dashboard analytics layout refresh. | S/M |
 | **P2-3 View module decomposition** | PERF-03, PERF-07, PERF-09 | Split large view files by tab/modal; index maps & memoize selectors; reduce duplicated capability tables; shared form helpers. | L |
 | **P2-4 Print/PDF self-host & polish** | PERF-10 | Self-host or server-generate PDF; remove runtime jsDelivr dependency; print regression check. | M |

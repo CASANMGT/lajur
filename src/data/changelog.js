@@ -5,6 +5,15 @@
 
 export const CHANGELOG = [
   {
+    version: '2.69.1',
+    date: '2026-12-17',
+    name: 'Perbaikan Metrik Inline & Audit Council',
+    items: [
+      'Metrik inline di detail pelanggan (Piutang, Deposit) dan Simulasi Data (Roll, Sisa, Faktur) kini memakai kartu metrik standar.',
+      'Laporan audit lima council diperbarui dengan temuan UX mendalam dan checklist persetujuan.',
+    ],
+  },
+  {
     version: '2.69.0',
     date: '2026-12-17',
     name: 'Kartu Metrik Seragam di Seluruh Web',

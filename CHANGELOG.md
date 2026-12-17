@@ -2,6 +2,22 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.69.1] – 2026-12-17
+
+**Release name: Perbaikan Metrik Inline & Audit Council.** Patch after the five-council audit.
+
+### Fixed
+
+- **Customer detail metrics**: two inline `.stat` blocks (Piutang, Deposit) converted to compact `statCard` cards inside `.kpi-strip cols-2`, fixing inline/broken layout under the v2.69.0 metric-card CSS.
+- **Simulasi Data metrics**: three inline `.stat` blocks (Roll, Sisa setelah potong, Faktur) converted to compact `statCard` cards inside `.kpi-strip cols-3`.
+- **Audit report**: added detailed UX findings (mobile KPI truncation, tablet topbar overflow, mobile empty states, filter clipping, terminology, raw status labels) to `AUDIT-COUNCIL.md`.
+
+### Verification
+
+- `node --test`: **130 passed**; module check **70/70**; render check passes.
+
+---
+
 ## [2.69.0] – 2026-12-17
 
 **Release name: Kartu Metrik Seragam di Seluruh Web.** Unifies every KPI/metric card to the icon-card design used on Master Supplier/Customer.

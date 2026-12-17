@@ -45,10 +45,10 @@ export function render(ctx) {
           </div>
 
           ${summary ? `
-            <div class="grid grid-3" style="margin-top:14px">
-              <div class="stat" style="box-shadow:none"><div class="label">Roll</div><div class="value" style="font-size:1.15rem">${summary.roll ? `<a href="#/stok/${summary.roll.id}">${esc(summary.roll.id)}</a>` : '—'}</div><div class="meta">${summary.roll ? `${fmt.m(summary.roll.originalMm)} awal` : ''}</div></div>
-              <div class="stat" style="box-shadow:none"><div class="label">Sisa setelah potong</div><div class="value" style="font-size:1.15rem">${summary.remainingMm !== null ? fmt.m(summary.remainingMm) : '—'}</div><div class="meta">${summary.remainingMm !== null ? 'fisik saat ini' : ''}</div></div>
-              <div class="stat" style="box-shadow:none"><div class="label">Faktur</div><div class="value" style="font-size:1.15rem">${summary.invoice ? `<a href="#/penjualan/${summary.invoice.id}">${esc(summary.invoice.id)}</a>` : '—'}</div><div class="meta">${summary.invoice ? fmt.money(summary.total) : ''}</div></div>
+            <div class="kpi-strip cols-3 kpi-compact" style="margin-top:14px;margin-bottom:0">
+              ${statCard({ label: 'Roll', value: summary.roll ? `<a href="#/stok/${summary.roll.id}">${esc(summary.roll.id)}</a>` : '—', meta: summary.roll ? `${fmt.m(summary.roll.originalMm)} awal` : '', iconName: 'spool', compact: true })}
+              ${statCard({ label: 'Sisa setelah potong', value: summary.remainingMm !== null ? fmt.m(summary.remainingMm) : '—', meta: summary.remainingMm !== null ? 'fisik saat ini' : '', iconName: 'box', compact: true })}
+              ${statCard({ label: 'Faktur', value: summary.invoice ? `<a href="#/penjualan/${summary.invoice.id}">${esc(summary.invoice.id)}</a>` : '—', meta: summary.invoice ? fmt.money(summary.total) : '', iconName: 'receipt', compact: true })}
             </div>
             ${summary.step >= 3 ? `<div class="notice notice-teal" style="margin-top:14px">${icon('check')}<div><strong>Siklus selesai.</strong> 60 m diterima, 10 m terjual, sisa 50 m, pembayaran ${fmt.money(summary.paymentAmount)} tercatat. Ulangi untuk menguji beberapa siklus.</div></div>` : ''}
             <hr class="divider" />
