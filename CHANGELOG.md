@@ -2,6 +2,25 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.50.0] – 2026-12-17
+
+**Release name: Stok Ringkas, Aksi Terfokus & Sidebar Konsisten.** Reduces vertical scroll, groups secondary stock actions, collapses hierarchies by default and standardises sidebar folders.
+
+### Changed
+
+- **Produk & Varian** and **Stok & Roll** hierarchies are collapsed by default; expand collection → type → variant as needed.
+- **Stok & Roll top actions** reduced to four: **Tambah Roll**, **Terima Barang**, **Penyesuaian Stok**, and **Aksi Lainnya** dropdown (Tag A4, Info stok WA, Export CSV, Import Excel, Sinkron stok 13 Nov, Riwayat versi, Buka Pergerakan Stok).
+- **Stok & Roll tabs** now: **Stok Barang (Rekap)**, **Stok Sample (Buku Sample)**, **Riwayat Aktivitas** (latest 60 movements with link to Pergerakan Stok).
+- Stok KPI strip reduced to 4 cards (Total fisik, Total tersedia, Roll tersedia, Koleksi berstok); reserved/quarantine/spare-part totals moved to an inline note; Top koleksi/motif section removed from Stok to shorten the page.
+- **Sidebar** now uses the same collapsible folder pattern for **Master Data**, **Operasional Gudang**, **Business Transactions**, and **Report & System**; Dashboard remains a direct link; active folder opens automatically.
+- **Penyesuaian Stok** opens the manual stock modal in adjustment mode with pre-filled reason; **Tambah Roll** opens it in roll/addition mode.
+
+### Verification
+
+- `node --test`: **119 passed**; module check **67/67**; render check passes.
+
+---
+
 ## [2.49.0] – 2026-12-17
 
 **Release name: Hierarki Produk & Varian dan Bahasa ID/EN.** Combines parent products and variants into one hierarchy view and adds a global Indonesian/English switch.

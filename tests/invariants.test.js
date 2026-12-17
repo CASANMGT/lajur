@@ -1191,10 +1191,8 @@ test('payments can be deposit, installment and full with proof photo', () => {
   assert.ok(invoiceOutstanding(inv) > 0);
 });
 
-test('sidebar follows grouped sketch menu with collapsible submenus', () => {
-  assert.deepEqual(NAV.map((g) => g.group), [
-    null, 'DATA MANAGEMENT', 'OPERATIONS', 'BUSINESS TRANSACTIONS', 'REPORT & SYSTEM',
-  ]);
+test('sidebar uses consistent collapsible folders for master, warehouse, transactions and system', () => {
+  assert.deepEqual(NAV.map((g) => g.group), [null, null, null, null, null]);
   assert.equal(NAV[0].items[0].label, 'Dashboard');
   assert.equal(NAV[0].items[0].id, 'ringkasan');
 
@@ -1211,11 +1209,15 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   assert.deepEqual(warehouseOps.children.slice(0, 3).map((c) => c.label), ['Stok & Roll', 'Pergerakan Stok', 'Tugas Operasi']);
   assert.equal(warehouseOps.children[1].id, 'pergerakan');
 
-  assert.deepEqual(NAV[3].items.map((i) => i.label), [
+  const business = NAV[3].items[0];
+  assert.equal(business.label, 'Business Transactions');
+  assert.deepEqual(business.children.map((i) => i.label), [
     'Penjualan', 'Pembelian', 'Pembayaran', 'Pengiriman', 'Proyek', 'Buku Sample', 'Pesanan',
   ]);
-  const system = NAV[4].items.map((i) => i.label);
-  for (const label of ['Laporan', 'Pengaturan', 'Panduan']) assert.ok(system.includes(label));
+  const system = NAV[4].items[0];
+  assert.equal(system.label, 'Report & System');
+  const systemLabels = system.children.map((i) => i.label);
+  for (const label of ['Laporan', 'Pengaturan', 'Panduan']) assert.ok(systemLabels.includes(label));
 
   const managerIds = new Set();
   const walk = (items) => items.forEach((item) => {
@@ -1237,8 +1239,10 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   const operator = db.users.find((u) => u.role === 'operator');
   const base = { db, ui: { warehouseId: 'wh-jkt' }, role: 'manager', user: manager, dataset: 'main', companyId: 'co-jkt' };
   const supplierHtml = renderShell({ ...base, route: { name: 'pemasok', id: null, query: {} } }, '<p>x</p>');
-  assert.match(supplierHtml, /aria-label="DATA MANAGEMENT"/);
+  assert.equal([...supplierHtml.matchAll(/class="nav-folder/g)].length >= 4, true);
   assert.match(supplierHtml, /data-nav-toggle="master-data"/);
+  assert.match(supplierHtml, /data-nav-toggle="business-tx"/);
+  assert.match(supplierHtml, /data-nav-toggle="report-system"/);
   assert.match(supplierHtml, /class="nav-folder open"/);
   assert.match(supplierHtml, /href="#\/pemasok" aria-current="page"/);
   assert.match(supplierHtml, /href="#\/master\?tab=produk"/);
@@ -1250,7 +1254,7 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
 
   const operatorHtml = renderShell({ ...base, role: 'operator', user: operator, route: { name: 'ringkasan', id: null, query: {} } }, '<p>x</p>');
   assert.doesNotMatch(operatorHtml, /href="#\/pemasok"/);
-  assert.doesNotMatch(operatorHtml, /aria-label="DATA MANAGEMENT"/);
+  assert.doesNotMatch(operatorHtml, /data-nav-toggle="master-data"/);
 });
 
 test('movement log filters by type, warehouse, date and search text', () => {
@@ -1617,6 +1621,7 @@ test('Produk & Barang combines parent products and variants in one hierarchy wit
   assert.match(produk, /Buku Sample/);
   assert.doesNotMatch(produk, /Spare Part|Katalog/);
   assert.match(produk, /prod-hier-product/);
+  assert.doesNotMatch(produk, /prod-hier-product" open/);
   assert.match(produk, /PRD-001/);
   assert.match(produk, /Tambah Varian/);
   assert.match(produk, /data-add-variant="PRD-001"/);
@@ -1676,6 +1681,16 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   const html = inventoryView.render(ctx);
   assert.match(html, /Stok Barang \(Rekap\)/);
   assert.match(html, /Stok Sample \(Buku Sample\)/);
+  assert.match(html, /Riwayat Aktivitas/);
+  assert.match(html, /Tambah Roll/);
+  assert.match(html, /Terima Barang/);
+  assert.match(html, /Penyesuaian Stok/);
+  assert.match(html, /Aksi Lainnya/);
+  assert.match(html, /data-act="stock-more"/);
+  assert.match(html, /data-stock-more hidden/);
+  assert.doesNotMatch(html, /stock-hier-collection" open/);
+  assert.doesNotMatch(html, /stock-hier-type" open/);
+  assert.doesNotMatch(html, /stock-hier-variant" open/);
   assert.match(html, /ID Roll/);
   assert.match(html, /Jumlah Roll/);
   assert.match(html, /Total Meter/);
@@ -1694,4 +1709,10 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.match(sampleHtml, /Stok Sample \(Buku Sample\)/);
   assert.match(sampleHtml, /Showroom Bali/);
   assert.match(sampleHtml, /Luna/);
+
+  const historyHtml = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'riwayat' } } });
+  assert.match(historyHtml, /Riwayat Aktivitas/);
+  assert.match(historyHtml, /Buka Pergerakan Stok/);
+  assert.match(historyHtml, /timeline/);
+  assert.match(historyHtml, /data-act="stock-more"/);
 });

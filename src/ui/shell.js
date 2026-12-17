@@ -21,7 +21,7 @@ export const NAV = [
     ],
   },
   {
-    group: 'DATA MANAGEMENT',
+    group: null,
     items: [
       {
         key: 'master-data',
@@ -36,7 +36,7 @@ export const NAV = [
     ],
   },
   {
-    group: 'OPERATIONS',
+    group: null,
     items: [
       {
         key: 'warehouse-ops',
@@ -54,24 +54,38 @@ export const NAV = [
     ],
   },
   {
-    group: 'BUSINESS TRANSACTIONS',
+    group: null,
     items: [
-      { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
-      { id: 'pembelian', label: 'Pembelian', icon: 'receipt' },
-      { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
-      { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
-      { id: 'proyek', label: 'Proyek', icon: 'folder' },
-      { id: 'sampel', label: 'Buku Sample', icon: 'book' },
-      { id: 'pesanan', label: 'Pesanan', icon: 'clipboard' },
+      {
+        key: 'business-tx',
+        label: 'Business Transactions',
+        icon: 'receipt',
+        children: [
+          { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
+          { id: 'pembelian', label: 'Pembelian', icon: 'receipt' },
+          { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
+          { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
+          { id: 'proyek', label: 'Proyek', icon: 'folder' },
+          { id: 'sampel', label: 'Buku Sample', icon: 'book' },
+          { id: 'pesanan', label: 'Pesanan', icon: 'clipboard' },
+        ],
+      },
     ],
   },
   {
-    group: 'REPORT & SYSTEM',
+    group: null,
     items: [
-      { id: 'laporan', label: 'Laporan', icon: 'chart' },
-      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' },
-      { id: 'panduan', label: 'Panduan', icon: 'listCheck' },
-      { id: 'simulasi', label: 'Simulasi Data', icon: 'flask' },
+      {
+        key: 'report-system',
+        label: 'Report & System',
+        icon: 'settings',
+        children: [
+          { id: 'laporan', label: 'Laporan', icon: 'chart' },
+          { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' },
+          { id: 'panduan', label: 'Panduan', icon: 'listCheck' },
+          { id: 'simulasi', label: 'Simulasi Data', icon: 'flask' },
+        ],
+      },
     ],
   },
 ];
@@ -94,7 +108,7 @@ export const ROUTE_META = {
   ringkasan: { title: 'Dashboard', sub: 'Kondisi operasi hari ini' },
   tugas: { title: 'Tugas Operasi', sub: 'Antrean potong, terima, picking, QC, dan kirim' },
   produksi: { title: 'Produksi WIP', sub: 'Potong → jahit → QC per piece, payroll, dan kapasitas' },
-  stok: { title: 'Stok & Roll', sub: 'Fisik, terpesan, tersedia, karantina, dan transit' },
+  stok: { title: 'Stok & Roll', sub: 'Persediaan fisik roll, meter per varian, dan riwayat aktivitas' },
   pergerakan: { title: 'Pergerakan Stok', sub: 'Riwayat penerimaan, potong, transfer, penyesuaian, dan penjualan' },
   transfer: { title: 'Permintaan Gudang', sub: 'PO internal antar gudang — tanpa pemasok' },
   pembelian: { title: 'Pembelian', sub: 'PO pemasok, penerimaan, dan utang' },

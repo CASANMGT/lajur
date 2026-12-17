@@ -316,7 +316,7 @@ function rekapInner(ctx) {
     </summary>`;
 
   return `<div class="stack stock-hier">${groups.map((collection) => `
-    <details class="card stock-hier-collection" open>
+    <details class="card stock-hier-collection">
       ${summaryRow(
         'level-1',
         `${collection.code ? `<span class="mono strong">${esc(collection.code)}</span>` : ''}<span class="stock-hier-name">${esc(collection.name)}</span>`,
@@ -324,7 +324,7 @@ function rekapInner(ctx) {
       )}
       <div class="stock-hier-body">
         ${collection.types.map((type) => `
-          <details class="stock-hier-type" open>
+          <details class="stock-hier-type">
             ${summaryRow(
               'level-2',
               `<span class="stock-hier-name">${esc(type.name)}</span>`,
@@ -332,7 +332,7 @@ function rekapInner(ctx) {
             )}
             <div class="stock-hier-body">
               ${type.variants.map((variant) => `
-                <details class="stock-hier-variant" open>
+                <details class="stock-hier-variant">
                   ${summaryRow(
                     'level-3',
                     `<span class="mono strong">${esc(variant.sku?.code ?? '—')}</span><span class="stock-hier-name">${esc(variant.sku?.collectionName ?? collection.name)} ${esc(variant.sku?.colourName || variant.sku?.colourCode || '')}</span>`,
@@ -543,16 +543,30 @@ function summaryStrip(ctx) {
     const available = rolls.reduce((a, r) => a + availableMm(r), 0);
     return physical > 0 && available < threshold;
   }).length;
-  return `<div class="grid grid-4" style="margin-bottom:16px">
-    ${statCard({ label: 'Fisik', value: fmt.m(s.physicalMm), meta: `${s.count} roll di lokasi` })}
-    ${statCard({ label: 'Tersedia', value: fmt.m(s.availableMm), meta: 'Bisa dijual / dikirim', tone: 'accent' })}
+  return `<div class="grid grid-4" style="margin-bottom:10px">
+    ${statCard({ label: 'Total fisik', value: fmt.m(s.physicalMm), meta: `${s.count} roll di lokasi` })}
+    ${statCard({ label: 'Total tersedia', value: fmt.m(s.availableMm), meta: 'Bisa dijual / dikirim', tone: 'accent' })}
     ${statCard({ label: 'Roll tersedia', value: availableRolls.length.toLocaleString('id-ID'), meta: `${availableMotifIds.size} motif`, iconName: 'spool' })}
     ${statCard({ label: 'Koleksi berstok', value: String(availableCollectionIds.size), meta: `${availableMotifIds.size} motif aktif`, iconName: 'layers' })}
-    ${statCard({ label: 'Terpesan', value: fmt.m(s.reservedMm), meta: 'Proyek & alokasi' })}
-    ${statCard({ label: 'Karantina / transit', value: `${fmt.m(s.quarantineMm)} / ${fmt.m(s.incomingMm)}`, meta: 'Transit tidak dihitung stok gudang', tone: 'warn' })}
   </div>
-  <p class="xs muted" style="margin:-6px 0 12px">Spare part terpisah: <strong>${fmt.pcs(partsQty)} pcs</strong> — tidak pernah dijumlahkan dengan meter kain.</p>
+  <p class="xs muted" style="margin:0 0 12px">Terpesan <strong>${fmt.m(s.reservedMm)}</strong> · Karantina / transit <strong>${fmt.m(s.quarantineMm)} / ${fmt.m(s.incomingMm)}</strong> · Spare part terpisah <strong>${fmt.pcs(partsQty)} pcs</strong> — tidak pernah dijumlahkan dengan meter kain.</p>
   ${lowSkus ? `<div class="notice notice-warn" style="margin-bottom:12px">${icon('alert')}<div><strong>${lowSkus} SKU di bawah ambang stok</strong> (${fmt.m(threshold)} tersedia). Ubah ambang di Pengaturan → Preferensi.</div></div>` : ''}`;
+}
+
+function activityHistoryPanel(ctx) {
+  const { db, ui } = ctx;
+  const wh = ui.warehouseId === 'all' ? null : ui.warehouseId;
+  const rows = (db.movements ?? [])
+    .filter((m) => !wh || m.warehouseId === wh || m.warehouseToId === wh)
+    .sort((a, b) => String(b.at ?? b.date ?? '').localeCompare(String(a.at ?? a.date ?? '')))
+    .slice(0, 60);
+  return `<div class="row-between" style="margin-bottom:12px">
+      <div><h2>Riwayat Aktivitas</h2><p class="xs muted">60 mutasi stok terbaru${wh ? ` di ${esc(warehouseOf(db, wh)?.name ?? wh)}` : ' di semua gudang'} — penerimaan, potong, transfer, penyesuaian, penjualan, retur.</p></div>
+      <a class="btn" href="#/pergerakan">${icon('route')} Buka Pergerakan Stok</a>
+    </div>
+    <section class="card card-pad">
+      <ul class="timeline">${rows.map((m) => movementRow(db, m)).join('') || '<li class="muted small">Belum ada mutasi stok.</li>'}</ul>
+    </section>`;
 }
 
 export function render(ctx) {
@@ -560,7 +574,9 @@ export function render(ctx) {
 
   const { db, ui, role } = ctx;
   const requestedTab = ctx.route.query?.tab;
-  stockTab = (requestedTab === 'sample' || requestedTab === 'sampel') ? 'sample' : 'barang';
+  stockTab = (requestedTab === 'sample' || requestedTab === 'sampel')
+    ? 'sample'
+    : (requestedTab === 'riwayat' || requestedTab === 'activity') ? 'riwayat' : 'barang';
   const collections = db.collections.filter((c) => c.id !== 'col-rel' && c.id !== 'col-motor');
   const clothTypes = [...new Set([
     ...collections.map((c) => c.clothType),
@@ -568,31 +584,45 @@ export function render(ctx) {
   ].filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'id'));
   const synced = db.meta?.stockSync;
   const canSync = role === 'manager' && !synced;
-  const barangActions = `${can(role, 'stock.add') ? `<button class="btn btn-primary" type="button" data-act="add-stock">${icon('plus')} Tambah stok manual</button>` : ''}
-        <a class="btn" href="#/pembelian">${icon('truck')} Terima PO</a>
-        ${can(role, 'stock.view') ? `<button class="btn" type="button" data-act="print-tags">${icon('printer')} Tag A4</button><button class="btn" type="button" data-act="share-stock">${icon('phone')} Info stok WA</button><button class="btn" type="button" data-action="export">${icon('download')} CSV</button><button class="btn" type="button" data-act="changelog">${icon('listCheck')} Riwayat versi</button>` : ''}
-        ${canSync ? `<button class="btn" type="button" data-act="sync-stock">${icon('upload')} Sinkron stok 13 Nov</button>` : ''}
-        ${role === 'manager' ? `<button class="btn" type="button" data-act="import-stock">${icon('upload')} Impor Excel</button>` : ''}`;
-  const sampleActions = `<a class="btn btn-primary" href="#/sampel">${icon('book')} Buka Buku Sample</a>`;
+  const moreMenu = `<div class="menu-wrap stock-more">
+    <button class="btn" type="button" data-act="stock-more" aria-haspopup="true" aria-expanded="false">${icon('more')} Aksi Lainnya</button>
+    <div class="menu-panel" data-stock-more hidden>
+      ${can(role, 'stock.view') ? `
+        <button class="menu-item" type="button" data-act="print-tags">${icon('printer')} Tag A4</button>
+        <button class="menu-item" type="button" data-act="share-stock">${icon('phone')} Info stok WA</button>
+        <button class="menu-item" type="button" data-action="export">${icon('download')} Export CSV</button>` : ''}
+      ${role === 'manager' ? `<button class="menu-item" type="button" data-act="import-stock">${icon('upload')} Import Excel</button>` : ''}
+      ${canSync ? `<button class="menu-item" type="button" data-act="sync-stock">${icon('upload')} Sinkron stok 13 Nov</button>` : ''}
+      ${can(role, 'stock.view') ? `<button class="menu-item" type="button" data-act="changelog">${icon('listCheck')} Riwayat versi</button>` : ''}
+      <a class="menu-item" href="#/pergerakan">${icon('route')} Buka Pergerakan Stok</a>
+    </div>
+  </div>`;
+  const barangActions = `${can(role, 'stock.add') ? `<button class="btn btn-primary" type="button" data-act="add-stock">${icon('plus')} Tambah Roll</button>` : ''}
+        <a class="btn" href="#/pembelian?tab=penerimaan">${icon('truck')} Terima Barang</a>
+        ${can(role, 'stock.add') ? `<button class="btn" type="button" data-act="adjust-stock">${icon('settings')} Penyesuaian Stok</button>` : ''}
+        ${moreMenu}`;
+  const sampleActions = `<a class="btn btn-primary" href="#/sampel">${icon('book')} Buka Buku Sample</a>${moreMenu}`;
+  const historyActions = `<a class="btn" href="#/pergerakan">${icon('route')} Buka Pergerakan Stok</a>${moreMenu}`;
+  const actions = stockTab === 'sample' ? sampleActions : stockTab === 'riwayat' ? historyActions : barangActions;
   return `
     ${pageHead({
       eyebrow: 'Persediaan',
       title: 'Stok & Roll',
-      sub: 'Setiap panjang adalah roll fisik. Rekap: Koleksi → Tipe Kain → Varian → Roll ID; saldo tersedia = fisik − reservasi.',
-      actions: stockTab === 'sample' ? sampleActions : barangActions,
+      sub: 'Kelola persediaan fisik roll dan jumlah meter setiap varian. Rekap: Koleksi → Tipe Kain → Varian → Roll ID.',
+      actions,
     })}
     <div class="tabs" role="tablist" aria-label="Tampilan stok">
       <button class="tab" type="button" role="tab" data-stock-tab="barang" aria-selected="${stockTab === 'barang'}">Stok Barang (Rekap)</button>
       <button class="tab" type="button" role="tab" data-stock-tab="sample" aria-selected="${stockTab === 'sample'}">Stok Sample (Buku Sample)</button>
+      <button class="tab" type="button" role="tab" data-stock-tab="riwayat" aria-selected="${stockTab === 'riwayat'}">Riwayat Aktivitas</button>
     </div>
-    ${stockTab === 'sample' ? sampleStockPanel(ctx) : `
+    ${stockTab === 'sample' ? sampleStockPanel(ctx) : stockTab === 'riwayat' ? activityHistoryPanel(ctx) : `
     ${synced
       ? `<div class="notice notice-teal" style="margin-bottom:12px">${icon('checkCircle')}<div><strong>Stok ${esc(synced.date)} sudah disinkronkan.</strong> ${Number(synced.rolls).toLocaleString('id-ID')} roll · ${Number(synced.metres).toLocaleString('id-ID')} m · ${synced.samples} sample · ${synced.archivedRolls} roll lama diarsipkan. Sumber: ${esc(synced.source)}.</div></div>`
       : canSync
         ? `<div class="notice notice-warn" style="margin-bottom:12px">${icon('upload')}<div><strong>Stok Excel 13 Nov 2026 siap disinkronkan.</strong> ${STOCK_SYNC_META.skus} SKU · ${Number(STOCK_SYNC_META.rolls).toLocaleString('id-ID')} roll · ${Number(STOCK_SYNC_META.metres).toLocaleString('id-ID')} m · ${STOCK_SYNC_META.samples} sample. Tinjau ringkasan sebelum mengganti stok.</div></div>`
         : ''}
     ${summaryStrip(ctx)}
-    ${topStockStats(ctx)}
     <div class="filterbar">
       <div class="search">
         ${icon('search')}
@@ -842,8 +872,9 @@ function renderDetail(ctx) {
     </div>`;
 }
 
-function openAddStock(ctx) {
+function openAddStock(ctx, { preset = 'roll' } = {}) {
   const { db } = ctx;
+  const adjusting = preset === 'adjust';
   const active = db.warehouses.filter((w) => w.active !== false);
   const defaultWh = ctx.ui.warehouseId === 'all' ? active[0]?.id : ctx.ui.warehouseId;
   if (!active.length) {
@@ -857,10 +888,12 @@ function openAddStock(ctx) {
   const ref = `ADH-${todayJakarta().replaceAll('-', '')}-${String(Math.floor(Math.random() * 900) + 100)}`;
 
   openModal({
-    title: 'Tambah stok',
-    description: 'Penerimaan tanpa PO untuk saldo awal, koreksi, atau barang konsinyasi. Tetap membuat dokumen, lot, roll, dan jejak audit.',
+    title: adjusting ? 'Penyesuaian Stok' : 'Tambah Roll',
+    description: adjusting
+      ? 'Penyesuaian stok tanpa PO untuk koreksi, saldo awal, atau barang konsinyasi. Tetap membuat dokumen, lot, roll, dan jejak audit.'
+      : 'Penerimaan roll fisik tanpa PO untuk saldo awal atau stok baru. Tetap membuat dokumen, lot, roll, dan jejak audit.',
     wide: true,
-    submitLabel: 'Posting penerimaan',
+    submitLabel: adjusting ? 'Posting penyesuaian' : 'Posting roll',
     body: `
       <div class="form-grid">
         ${field('Jenis', `<select class="select" name="kind"><option value="fabric">Kain (roll)</option><option value="part">Spare part (pcs)</option></select>`)}
@@ -888,7 +921,7 @@ function openAddStock(ctx) {
         </div>
       </div>
 
-      ${field('Alasan / referensi', `<input class="input" name="reason" placeholder="Saldo awal, koreksi hitung, atau barang konsinyasi" required />`, { full: true })}
+      ${field('Alasan / referensi', `<input class="input" name="reason" value="${adjusting ? 'Penyesuaian stok' : ''}" placeholder="Saldo awal, koreksi hitung, atau barang konsinyasi" required />`, { full: true })}
       <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div><strong>Gunakan dengan disiplin.</strong> Penerimaan langsung tidak membuat utang pemasok. Barang dari pemasok tetap harus lewat PO dan penerimaan PO.</div></div>
     `,
     onMount(form) {
@@ -938,7 +971,9 @@ function openAddStock(ctx) {
       }
       close();
       const rolls = result.rolls?.length ?? 0;
-      toast(rolls ? `${rolls} roll dicatat melalui ${result.receipt.ref}.` : `Stok part dicatat melalui ${result.receipt.ref}.`, { tone: 'success' });
+      toast(rolls
+        ? `${rolls} roll ${adjusting ? 'penyesuaian' : ''} dicatat melalui ${result.receipt.ref}.`.replace('  ', ' ')
+        : `Stok part dicatat melalui ${result.receipt.ref}.`, { tone: 'success' });
       if (rolls === 1) window.location.hash = `#/stok/${result.rolls[0].id}`;
     },
   });
@@ -1490,9 +1525,32 @@ export function mount(ctx) {
 
   document.querySelectorAll('[data-stock-tab]').forEach((btn) => btn.addEventListener('click', () => {
     stockTab = btn.dataset.stockTab;
-    history.replaceState(null, '', stockTab === 'sample' ? '#/stok?tab=sample' : '#/stok');
+    const hash = stockTab === 'sample' ? '#/stok?tab=sample' : stockTab === 'riwayat' ? '#/stok?tab=riwayat' : '#/stok';
+    history.replaceState(null, '', hash);
     ctx.store.emit();
   }));
+  const moreBtn = document.querySelector('[data-act="stock-more"]');
+  const morePanel = document.querySelector('[data-stock-more]');
+  const closeMore = () => {
+    if (morePanel) morePanel.hidden = true;
+    if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
+  };
+  moreBtn?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!morePanel) return;
+    const nextOpen = morePanel.hidden;
+    morePanel.hidden = !nextOpen;
+    moreBtn.setAttribute('aria-expanded', String(nextOpen));
+  });
+  morePanel?.querySelectorAll('.menu-item').forEach((item) => item.addEventListener('click', () => closeMore()));
+  if (window.__lajurStockMoreClick) document.removeEventListener('click', window.__lajurStockMoreClick);
+  window.__lajurStockMoreClick = (event) => {
+    if (!event.target.closest?.('.stock-more')) closeMore();
+  };
+  document.addEventListener('click', window.__lajurStockMoreClick);
+  if (window.__lajurStockMoreKey) document.removeEventListener('keydown', window.__lajurStockMoreKey);
+  window.__lajurStockMoreKey = (event) => { if (event.key === 'Escape') closeMore(); };
+  document.addEventListener('keydown', window.__lajurStockMoreKey);
   document.querySelectorAll('[data-stock-view]').forEach((btn) => btn.addEventListener('click', () => {
     stockView = btn.dataset.stockView;
     ctx.store.emit();
@@ -1523,10 +1581,11 @@ export function mount(ctx) {
   document.querySelector('[data-act="share-stock"]')?.addEventListener('click', () => openStockShare(ctx));
   document.querySelectorAll('[data-act="sync-stock"]').forEach((button) => button.addEventListener('click', () => openStockSync(ctx)));
   document.querySelectorAll('[data-act="import-stock"]').forEach((button) => button.addEventListener('click', () => openStockImport(ctx)));
-  document.querySelector('[data-act="add-stock"]')?.addEventListener('click', () => openAddStock(ctx));
+  document.querySelector('[data-act="add-stock"]')?.addEventListener('click', () => openAddStock(ctx, { preset: 'roll' }));
+  document.querySelector('[data-act="adjust-stock"]')?.addEventListener('click', () => openAddStock(ctx, { preset: 'adjust' }));
   if (ctx.route.query?.add && can(ctx.role, 'stock.add')) {
     history.replaceState(null, '', '#/stok');
-    openAddStock(ctx);
+    openAddStock(ctx, { preset: 'roll' });
   }
   document.querySelector('[data-action="export"]')?.addEventListener('click', () => {    const { db, ui } = ctx;
     const list = db.rolls.filter((r) => matches(db, r, { whId: ui.warehouseId }));

@@ -97,7 +97,7 @@ function renderProducts(ctx) {
       const variants = variantsOfProduct(db, product).sort((a, b) => String(a.code).localeCompare(String(b.code), 'id', { sensitivity: 'base' }));
       const collection = byId(db.collections, product.collectionId);
       const category = byId(db.categories, product.categoryId ?? collection?.categoryId);
-      return `<details class="card prod-hier-product" open>
+      return `<details class="card prod-hier-product">
         <summary class="prod-hier-summary">
           <span class="prod-hier-main">
             <span class="mono strong prod-hier-code">${esc(product.code)}</span>

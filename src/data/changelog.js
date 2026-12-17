@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.50.0',
+    date: '2026-12-17',
+    name: 'Stok Ringkas, Aksi Terfokus & Sidebar Konsisten',
+    items: [
+      'Hierarki Produk & Varian serta Stok & Roll tertutup semua secara default; buka koleksi → tipe kain → varian untuk melihat detail.',
+      'Tombol atas Stok & Roll diringkas menjadi Tambah Roll, Terima Barang, Penyesuaian Stok, dan Aksi Lainnya (dropdown): Tag A4, Info stok WA, Export CSV, Import Excel, Sinkron stok 13 Nov, Riwayat versi, Buka Pergerakan Stok.',
+      'Tab Stok & Roll: Stok Barang (Rekap), Stok Sample (Buku Sample), Riwayat Aktivitas (60 mutasi terbaru + link ke Pergerakan Stok).',
+      'Ringkasan stok diringkas menjadi 4 kartu; terpesan/karantina/transit/spare part jadi catatan satu baris; bagian Top koleksi/motif dihapus dari halaman Stok agar tidak panjang.',
+      'Sidebar konsisten: Master Data, Operasional Gudang, Business Transactions, dan Report & System memakai folder lipat yang sama; folder aktif terbuka otomatis.',
+    ],
+  },
+  {
     version: '2.49.0',
     date: '2026-12-17',
     name: 'Hierarki Produk & Varian dan Bahasa ID/EN',
