@@ -5,6 +5,16 @@
 
 export const CHANGELOG = [
   {
+    version: '2.62.0',
+    date: '2026-12-17',
+    name: 'Filter Satu Baris & Produk Varian',
+    items: [
+      'Filter Pembayaran Masuk & Keluar dibuat benar-benar satu baris: pencarian, Semua status, kalender Semua tanggal, urutan, Ekspor.',
+      'Tombol filter tersimpan dipindah ke header kartu di samping link Riwayat; panelnya tetap bisa dibuka saat diperlukan.',
+      'Menu Master Data Produk & Barang diganti menjadi Produk & Varian, termasuk judul halaman dan terjemahan Inggris Products & Variants.',
+    ],
+  },
+  {
     version: '2.61.0',
     date: '2026-12-17',
     name: 'Filter Pembayaran Lebih Rapi',

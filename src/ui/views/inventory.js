@@ -383,7 +383,7 @@ function sampleStockPanel(ctx) {
       ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs di semua gudang', tone: 'accent' })}
       ${statCard({ label: 'Perlu restock', value: String(rows.filter((r) => r.qty <= r.minQty).length), meta: 'Stok di bawah minimum', tone: rows.some((r) => r.qty <= r.minQty) ? 'warn' : '' })}
     </div>
-    <div class="notice notice-info" style="margin-bottom:12px">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk & Barang → Buku Sample</strong>. Distribusi dan konversi ada di <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a>.</div></div>
+    <div class="notice notice-info" style="margin-bottom:12px">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk &amp; Varian → Buku Sample</strong>. Distribusi dan konversi ada di <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a>.</div></div>
     <section class="card">
       <div class="card-head"><div><h2>Stok Sample (Buku Sample)</h2><p>Stok buku sample dari pabrik — tidak memotong roll.</p></div><a class="btn btn-sm" href="#/penjualan?tab=sampel">Buka Buku Sample</a></div>
       <div class="table-wrap"><table class="data">

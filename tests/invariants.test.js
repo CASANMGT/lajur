@@ -1200,7 +1200,7 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
 
   const masterData = NAV[1].items[0];
   assert.equal(masterData.label, 'Master Data');
-  assert.deepEqual(masterData.children.map((c) => c.label), ['Customer', 'Supplier', 'Produk & Barang']);
+  assert.deepEqual(masterData.children.map((c) => c.label), ['Customer', 'Supplier', 'Produk & Varian']);
   assert.equal(masterData.children[0].id, 'pelanggan');
   assert.equal(masterData.children[1].id, 'pemasok');
   assert.equal(masterData.children[1].href, undefined);
@@ -1638,11 +1638,11 @@ test('parent product stays one per collection and syncs variants on collection e
   assert.equal(db.skus.find((s) => s.id === variant.id).clothType, 'Dimout');
 });
 
-test('Produk & Barang combines parent products and variants in one hierarchy with Buku Sample tab', () => {
+test('Produk & Varian combines parent products and variants in one hierarchy with Buku Sample tab', () => {
   const db = buildSeed({ dataset: 'main' });
   const base = { db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' }, dataset: 'main' };
   const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
-  assert.match(produk, /<h1>Produk &amp; Barang<\/h1>|Produk & Barang/);
+  assert.match(produk, /<h1>Produk &amp; Varian<\/h1>|Produk & Varian/);
   assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'sampel']);
   assert.match(produk, /Produk &amp; Varian|Produk & Varian/);
   assert.match(produk, /Buku Sample/);

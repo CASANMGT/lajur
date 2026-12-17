@@ -92,7 +92,7 @@ const steps = [
         <li><strong>Riwayat</strong> pada baris buku sample membuka procurement pabrik: tanggal, qty, harga pokok, pemasok, dan catatan.</li>
         <li>Stok buku sample berkurang satu per pemberian; roll jual tidak pernah dipotong untuk sample.</li>
         <li>Buku dapat dicetak/PDF dan ditandai “Beri” kepada calon pelanggan.</li>
-        <li>Katalog sementara disembunyikan dari menu; data warna, lebar, harga jual, dan stok tetap bersumber dari Produk &amp; Barang dan Stok &amp; Roll.</li>
+        <li>Katalog sementara disembunyikan dari menu; data warna, lebar, harga jual, dan stok tetap bersumber dari Produk &amp; Varian dan Stok &amp; Roll.</li>
         <li>Buku sample dapat dikaitkan ke faktur saat pelanggan membeli.</li>
       </ol>`,
   },

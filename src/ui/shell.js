@@ -31,7 +31,7 @@ export const NAV = [
         children: [
           { id: 'pelanggan', label: 'Customer', icon: 'users' },
           { id: 'pemasok', label: 'Supplier', icon: 'truck' },
-          { id: 'master', label: 'Produk & Barang', icon: 'box', href: '#/master?tab=produk' },
+          { id: 'master', label: 'Produk & Varian', icon: 'box', href: '#/master?tab=produk' },
         ],
       },
     ],
@@ -121,7 +121,7 @@ export const ROUTE_META = {
   katalog: { title: 'Katalog', sub: 'Daftar produk dan harga untuk pelanggan — cetak/PDF' },
   opname: { title: 'Stock Opname', sub: 'Hitung buta, review, dan penyesuaian' },
   laporan: { title: 'Laporan', sub: 'Saldo saat ini dan riwayat — bukan buku besar' },
-  master: { title: 'Produk & Barang', sub: 'Produk induk, varian, dan buku sample per koleksi' },
+  master: { title: 'Produk & Varian', sub: 'Produk induk, varian, dan buku sample per koleksi' },
   pengaturan: { title: 'Pengaturan', sub: 'Akun, PIN, pengguna, peran, dan preferensi' },
   panduan: { title: 'Panduan', sub: 'Langkah input untuk setiap proses bisnis' },
   simulasi: { title: 'Simulasi Data', sub: 'Dataset terpisah untuk uji alur' },

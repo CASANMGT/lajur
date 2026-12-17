@@ -40,10 +40,10 @@ export function render(ctx) {
   return `
     ${pageHead({
       eyebrow: 'Master Data',
-      title: 'Produk & Barang',
+      title: 'Produk & Varian',
       sub: 'Identitas produk induk, varian/warna, dan buku sample per koleksi. Stok fisik roll ada di Stok & Roll.',
     })}
-    <div class="tabs" role="tablist" aria-label="Produk & Barang">
+    <div class="tabs" role="tablist" aria-label="Produk & Varian">
       ${MASTER_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
     ${tab === 'produk' ? renderProducts(ctx) : ''}

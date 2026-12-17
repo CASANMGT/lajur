@@ -273,18 +273,17 @@ function searchControls(which, placeholder) {
   const dateHidden = s.period === 'all';
   return `<div class="pay-filters">
     <div class="pay-search-wrap">${icon('search')}<input class="input" type="search" data-pay-search="${which}" value="${esc(s.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" /></div>
-    <select class="select" data-pay-status="${which}" aria-label="Filter status" style="min-width:150px">${statusOptions(s.status)}</select>
+    <select class="select" data-pay-status="${which}" aria-label="Filter status" style="min-width:135px">${statusOptions(s.status)}</select>
     <div class="pay-select-wrap">${icon('calendar')}<select class="select" data-pay-period="${which}" aria-label="Filter periode" style="min-width:150px">${periodOptions(s.period)}</select></div>
     <input class="input" type="date" data-pay-date="${which}" value="${esc(s.date)}" aria-label="Tanggal filter" ${dateHidden ? 'disabled hidden' : ''} style="width:140px" />
-    <select class="select" data-pay-sort="${which}" aria-label="Urutkan" style="min-width:125px">${sortOptions(s.sort)}</select>
+    <select class="select" data-pay-sort="${which}" aria-label="Urutkan" style="min-width:120px">${sortOptions(s.sort)}</select>
     <button class="btn" type="button" data-export-pay="${which}">${icon('download')} Ekspor</button>
-    <button class="btn btn-ghost pay-filter-toggle" type="button" data-pay-filter-toggle aria-label="Filter tersimpan" aria-expanded="false" title="Filter tersimpan & rentang">${icon('filter')}</button>
-    <span class="xs muted" data-pay-range="${which}" style="display:${dateHidden ? 'none' : 'inline'}"></span>
   </div>
   <div class="pay-filter-extra" data-pay-filter-extra hidden>
     <select class="select" data-pay-saved="${which}" aria-label="Filter tersimpan" style="min-width:190px"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
     <button class="btn btn-sm" type="button" data-save-filter="${which}">${icon('plus')} Simpan Filter</button>
     <button class="btn btn-sm btn-ghost" type="button" data-delete-filter="${which}">Hapus Filter</button>
+    <span class="xs muted" data-pay-range="${which}" style="display:${dateHidden ? 'none' : 'inline'}"></span>
   </div>`;
 }
 
@@ -363,7 +362,10 @@ function renderIncoming(ctx) {
           <span class="pay-count">${rows.length}</span>
           ${overdueCount ? `<span class="pay-dot">•</span><span class="pay-overdue-chip">${overdueCount} lewat tempo</span>` : ''}
         </div>
-        <button class="pay-history-link" type="button" data-pay-sub="riwayat">${icon('clock')} Riwayat penerimaan ${icon('chevron')}</button>
+        <div class="row" style="gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn btn-sm btn-ghost pay-filter-toggle" type="button" data-pay-filter-toggle aria-label="Filter tersimpan" aria-expanded="false" title="Filter tersimpan">${icon('filter')}</button>
+          <button class="pay-history-link" type="button" data-pay-sub="riwayat">${icon('clock')} Riwayat penerimaan ${icon('chevron')}</button>
+        </div>
       </div>
       ${searchControls('masuk', 'Cari faktur atau pelanggan')}
       ${agingHtml(aging, 'Aging Piutang')}
@@ -491,7 +493,10 @@ function renderOutgoing(ctx) {
           <span class="pay-count">${rows.length}</span>
           ${overdueCount ? `<span class="pay-dot">•</span><span class="pay-overdue-chip">${overdueCount} lewat tempo</span>` : ''}
         </div>
-        <button class="pay-history-link" type="button" data-pay-sub="riwayat">${icon('clock')} Riwayat pembayaran ${icon('chevron')}</button>
+        <div class="row" style="gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn btn-sm btn-ghost pay-filter-toggle" type="button" data-pay-filter-toggle aria-label="Filter tersimpan" aria-expanded="false" title="Filter tersimpan">${icon('filter')}</button>
+          <button class="pay-history-link" type="button" data-pay-sub="riwayat">${icon('clock')} Riwayat pembayaran ${icon('chevron')}</button>
+        </div>
       </div>
       ${searchControls('keluar', 'Cari tagihan atau supplier')}
       ${agingHtml(aging, 'Aging Hutang')}

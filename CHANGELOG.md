@@ -2,6 +2,25 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.62.0] – 2026-12-17
+
+**Release name: Filter Satu Baris & Produk Varian.** Makes the Pembayaran filter strictly one line and renames Master Data's product menu.
+
+### Changed
+
+- **Pembayaran filter row** now stays on one line (no wrap) on both **Masuk** and **Keluar**:
+  - Search field with icon, **Semua status**, calendar period select, hidden-until-needed date picker, sort select, **Ekspor**.
+  - Select/input widths are auto (no 100% flex expansion); controls share 38px height; horizontal scroll only if the viewport is too narrow.
+  - Saved-filter toggle moved out of the filter row into the card header, next to the history link; the saved-filter panel still opens below when clicked.
+- **Master Data → Produk & Barang** renamed to **Produk & Varian** everywhere user-facing: sidebar item, route title/topbar meta, page heading, aria-label, English translation (`Products & Variants`), guide, inventory notice, and tests. Legacy translation key for `Produk & Barang` kept mapped to `Products & Variants`.
+
+### Verification
+
+- `node --test`: **128 passed**; module check **69/69**; render check passes.
+- Browser QA: filter controls fit on one line at 1000px with no horizontal overflow, toggle lives in card header, and sidebar/Master heading show **Produk & Varian**.
+
+---
+
 ## [2.61.0] – 2026-12-17
 
 **Release name: Filter Pembayaran Lebih Rapi.** Refines the Pembayaran filter bar to match the clean reference layout.
