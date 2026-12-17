@@ -102,11 +102,19 @@ function enhanceRenderedDom(route) {
     if (!tr.hasAttribute('tabindex')) tr.setAttribute('tabindex', '0');
     if (!tr.hasAttribute('role')) tr.setAttribute('role', 'link');
   });
+  const tableLabelSeq = new Map();
   document.querySelectorAll('.table-wrap').forEach((wrap) => {
     if (wrap.hasAttribute('tabindex')) return;
     wrap.setAttribute('tabindex', '0');
     wrap.setAttribute('role', 'region');
-    wrap.setAttribute('aria-label', 'Tabel data — dapat digeser');
+    const heading = (wrap.closest('section, .card')?.querySelector('h2, h3')?.textContent
+      || wrap.parentElement?.querySelector('.section-title h2')?.textContent || '').trim();
+    const prefix = translateText('Tabel data');
+    const suffix = translateText('dapat digeser');
+    const base = heading ? `${prefix}: ${heading} — ${suffix}` : `${prefix} — ${suffix}`;
+    const seen = (tableLabelSeq.get(base) ?? 0) + 1;
+    tableLabelSeq.set(base, seen);
+    wrap.setAttribute('aria-label', seen > 1 ? `${base} (${seen})` : base);
   });
   document.querySelectorAll('[role="tab"]').forEach((tab) => {
     if (tab.tagName === 'BUTTON' && !tab.hasAttribute('type')) tab.setAttribute('type', 'button');

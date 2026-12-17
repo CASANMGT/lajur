@@ -2,6 +2,28 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.76.0] – 2026-12-18
+
+**Release name: Council Audit Fixes & Build Schedule (v2.76).** Patch hasil audit council penuh 23 rute; menutup temuan moderate a11y dan menerbitkan jadwal build prioritas.
+
+### Fixed
+- **Landmark unik**: `aria-label` tiap `.nav-group` sidebar kini unik per grup (Dashboard / Master Data / Operasional Gudang / Business Transactions / Report & System), bukan lima “Utama”.
+- **Region tabel unik**: `.table-wrap` memakai label kontekstual dari heading card/section (`Tabel data: <heading> — dapat digeser`) + nomor urut bila heading berulang; caption tabel memakai label unik yang sama; prefix/suffix diterjemahkan di EN.
+- **i18n**: +3 kunci (`Tabel data`, `dapat digeser`, `Tabel data — dapat digeser`) → 702 entri unik; lint tetap 0 duplikat.
+- **E2E axe diperluas**: 22 rute (semua view utama) + assertion `landmark-unique` = 0; total 7 E2E passed.
+
+### Council Report & Schedule
+- Laporan audit terbaru: **`AUDIT-COUNCIL-v2.76.md`** — ringkasan gate, temuan per council, daftar fix dengan prioritas/effort, dan **3 batch jadwal build** (Batch A trust/Neon E2E, Batch B privacy/CSP, Batch C dekomposisi/polish).
+- Crawl 23 rute 360px: overflow 0 di semua rute; tidak ada uncaught page error. Satu temuan `color-contrast` transien pada Pengiriman tidak reproducible pada 3 scan ulang (saran stabilize axe wait).
+- **Not built (masih terbuka)**: Neon-branch DB E2E, enkripsi PII lokal/retensi, hapus `style-src 'unsafe-inline'` (~1.300 inline style), rate limit terdistribusi + rolling session, dekomposisi penuh view besar (`sales.js` 109 KB dll.), warning qrcode, guard `byId`, polish topbar/filter/analytics, validasi perangkat a11y.
+
+### Verification
+- Unit **138 passed**; lint OK (702 entri i18n unik, 90 file bersih); 75 modul; render check; budget raw entry 81 KB / CSS 67 / initial 148 / max chunk 98 KB; gzip 27/13/40/30 KB; brotli 23/12/35/27 KB.
+- E2E **7 passed** (termasuk axe 22 rute serious/critical=0 dan landmark-unique=0).
+- Live: v2.76.0, Cloud rev 14, schema 26.
+
+---
+
 ## [2.75.0] – 2026-12-18
 
 **Release name: P2 Polish: i18n, Mobile Cards, Lint & Server-Auth E2E.** Batch P2 berikutnya: kamus EN dirapikan, kartu mobile untuk tabel tersisa, budget gzip/brotli, lint, E2E mode auth server, dan label enum manusiawi.

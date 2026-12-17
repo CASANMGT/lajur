@@ -78,13 +78,16 @@ test.describe('Lavishome smoke + accessibility', () => {
   });
 
   test('critical accessibility violations are absent across key routes', async ({ page }) => {
+    test.slow();
     await loginManager(page);
     await page.locator('[data-action="toggle-mode"]').click();
     await page.goto('/#/ringkasan');
     await expect(page.locator('h1')).toBeVisible();
     const routes = [
-      '#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran', '#/stok',
-      '#/laporan?tab=keuangan', '#/opname', '#/pelanggan', '#/pemasok', '#/pembelian',
+      '#/ringkasan', '#/tugas', '#/produksi', '#/stok', '#/pergerakan', '#/transfer',
+      '#/pembelian', '#/pengiriman', '#/penjualan', '#/pembayaran', '#/pesanan', '#/proyek',
+      '#/pelanggan', '#/pemasok', '#/sampel', '#/katalog', '#/opname', '#/laporan?tab=keuangan',
+      '#/master?tab=produk', '#/pengaturan', '#/panduan', '#/simulasi',
     ];
     for (const hash of routes) {
       await page.goto(`/${hash}`);
@@ -92,6 +95,8 @@ test.describe('Lavishome smoke + accessibility', () => {
       const results = await new AxeBuilder({ page }).analyze();
       const severe = results.violations.filter((v) => ['critical', 'serious'].includes(v.impact));
       expect(severe, `serious/critical axe violations on ${hash}: ${severe.map((v) => v.id).join(', ')}`).toEqual([]);
+      const landmarks = results.violations.filter((v) => v.id === 'landmark-unique');
+      expect(landmarks, `duplicate landmarks on ${hash}`).toEqual([]);
     }
   });
 });

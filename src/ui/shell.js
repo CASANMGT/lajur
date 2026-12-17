@@ -206,7 +206,8 @@ export function renderShell(ctx, contentHtml) {
       </div>`;
     }).filter(Boolean);
     if (!items.length) return '';
-    return `<nav class="nav-group" aria-label="${esc(group.group ?? 'Utama')}">
+    const groupLabel = group.group ?? group.items.map((item) => item.label).join(' / ');
+    return `<nav class="nav-group" aria-label="${esc(groupLabel || 'Utama')}">
       ${group.group ? `<span class="nav-label">${esc(group.group)}</span>` : ''}
       ${items.join('')}
     </nav>`;

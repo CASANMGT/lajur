@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.76.0',
+    date: '2026-12-18',
+    name: 'Council Audit Fixes & Build Schedule (v2.76)',
+    items: [
+      'Landmark sidebar & label region tabel kini unik dan kontekstual (heading card + nomor urut).',
+      'E2E axe mencakup 22 rute dengan assertion serious/critical = 0 dan landmark-unique = 0.',
+      'Laporan AUDIT-COUNCIL-v2.76.md berisi fix list berprioritas dan jadwal build 3 batch.',
+      'Crawl 23 rute mobile 360px: tanpa overflow; tidak ada page error tak tertangani.',
+    ],
+  },
+  {
     version: '2.75.0',
     date: '2026-12-18',
     name: 'P2 Polish: i18n, Mobile Cards, Lint & Server-Auth E2E',
