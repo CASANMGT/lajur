@@ -7,18 +7,26 @@ import { availableMm } from '../../domain/inventory.js';
 
 export function renderScan(app, route, user = null) {
   const db = store.db;
-  const code = route.id ? decodeURIComponent(route.id) : '';
+  let code = '';
+  try {
+    code = route.id ? decodeURIComponent(route.id) : '';
+  } catch {
+    code = '';
+  }
   const roll = db.rolls.find((r) => r.id === code || r.barcode === code) ?? null;
   const sku = roll ? byId(db.skus, roll.skuId) : null;
   const wh = roll ? byId(db.warehouses, roll.transit?.toWarehouseId ?? roll.warehouseId) : null;
-  const cuts = roll
+  const allCuts = roll
     ? db.movements
       .filter((m) => (m.rollId === roll.id || m.parentRollId === roll.id)
         && m.beforeMm != null && m.afterMm != null && m.afterMm < m.beforeMm)
       .slice()
       .sort((a, b) => String(b.at ?? b.date).localeCompare(String(a.at ?? a.date)))
     : [];
-  const totalCut = cuts.reduce((a, m) => a + (Number(m.qtyMm) || 0), 0);
+  // Public QR visitors only see high-level stock status; references, notes and
+  // cut history details require a logged-in session.
+  const cuts = user ? allCuts : [];
+  const totalCut = allCuts.reduce((a, m) => a + (Number(m.qtyMm) || 0), 0);
   const detailHref = roll ? `#/stok/${encodeURIComponent(roll.id)}` : '#/stok';
   app.innerHTML = `
     <div class="content" style="max-width:760px;margin:0 auto;padding:20px">
@@ -80,6 +88,7 @@ export function renderScan(app, route, user = null) {
           </div>
         </section>
       `}
+      ${roll && !user ? `<div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Riwayat potong, referensi dokumen, dan catatan hanya tersedia setelah login.</div></div>` : ''}
       <p class="xs muted" style="text-align:center;margin-top:20px">QR ${esc(code || '—')} · Lavishome · data demo lokal</p>
     </div>`;
   document.title = roll ? `Scan ${roll.id} - Lavishome` : 'Scan stok - Lavishome';
