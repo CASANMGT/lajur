@@ -13,6 +13,7 @@ import {
   createCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse,
 } from '../src/domain/master.js';
 import { createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
+import { buildPaymentReminderMessage, normalizeWhatsapp, paymentReminders, whatsappReminderUrl } from '../src/domain/notifications.js';
 import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } from '../src/domain/internal-po.js';
 import { createDelivery } from '../src/domain/deliveries.js';
 import { printDeliveryHtml, printLabelHtml } from '../src/ui/views/print.js';
@@ -1859,6 +1860,19 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
   assert.match(masuk, /data-pay-sub="riwayat"/);
   assert.ok(masuk.includes('Daftar Piutang'));
   assert.ok(masuk.includes('Riwayat Masuk'));
+  assert.match(masuk, /data-aging/);
+  assert.match(masuk, /Aging Piutang/);
+  for (const label of ['Belum jatuh tempo', '1–30 hari', '31–60 hari', '61–90 hari', '&gt; 90 hari']) {
+    assert.ok(masuk.includes(label), `aging bucket ${label} missing`);
+  }
+  assert.match(masuk, /data-pay-totals/);
+  assert.match(masuk, /Total Faktur/);
+  assert.match(masuk, /Total Terbayar/);
+  assert.match(masuk, /Total Sisa/);
+  assert.match(masuk, /data-act="combined-payment"/);
+  assert.match(masuk, /data-statement-customer=/);
+  assert.match(masuk, /data-save-filter="masuk"/);
+  assert.match(masuk, /data-pay-saved="masuk"/);
   assert.match(masuk, /<th>Tempo<\/th><th>Sisa Hari<\/th>/);
   assert.match(masuk, /Sisa \d+ hari|Lewat \d+ hari|Jatuh tempo hari ini/);
   for (const label of ['Harian', 'Mingguan', 'Bulanan', 'Kuartalan']) {
@@ -1887,6 +1901,11 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
     assert.match(html, /data-pay-sort="keluar"/);
     assert.match(html, /data-pay-sub="daftar"/);
     assert.match(html, /data-pay-sub="riwayat"/);
+    assert.match(html, /Aging Hutang/);
+    assert.match(html, /data-aging/);
+    assert.match(html, /data-pay-totals/);
+    assert.match(html, /data-statement-supplier=/);
+    assert.match(html, /data-save-filter="keluar"/);
     assert.match(html, /<th>Tempo<\/th><th>Sisa Hari<\/th>/);
     assert.ok(html.includes('Daftar Hutang'));
     assert.ok(html.includes('Riwayat Keluar'));
@@ -1930,6 +1949,65 @@ test('Settings Data tab archives internal and import documents', () => {
   assert.match(html, /PO internal/);
   assert.match(html, /PO impor/);
   assert.match(html, /Pengiriman impor/);
+});
+
+test('payment reminders trigger at H-3, due date, and every 7 days overdue with WhatsApp link', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const invoice = db.invoices.find((inv) => inv.status === 'posted' && invoiceOutstanding(inv) > 0);
+  assert.ok(invoice, 'need unpaid posted invoice');
+  const shift = (date, days) => {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  const today = '2026-12-17';
+  invoice.dueDate = shift(today, 3);
+  let rows = paymentReminders(db, { today });
+  let row = rows.find((r) => r.invoice.id === invoice.id);
+  assert.equal(row.stage, 'h3');
+  assert.equal(row.due, true);
+
+  invoice.dueDate = today;
+  rows = paymentReminders(db, { today });
+  row = rows.find((r) => r.invoice.id === invoice.id);
+  assert.equal(row.stage, 'due');
+
+  invoice.dueDate = shift(today, -7);
+  rows = paymentReminders(db, { today });
+  row = rows.find((r) => r.invoice.id === invoice.id);
+  assert.equal(row.stage, 'overdue7');
+  assert.equal(row.overdue, 7);
+
+  invoice.dueDate = shift(today, -8);
+  rows = paymentReminders(db, { today });
+  row = rows.find((r) => r.invoice.id === invoice.id);
+  assert.equal(row.due, false);
+
+  assert.equal(normalizeWhatsapp('0812-3456-7890'), '6281234567890');
+  const msg = buildPaymentReminderMessage(db, invoice);
+  assert.ok(msg.includes(invoice.id));
+  assert.equal(whatsappReminderUrl('0812-3456-7890', 'Halo'), 'https://wa.me/6281234567890?text=Halo');
+});
+
+test('credit limit blocks new invoices when customer receivables exceed the limit', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const customer = createCustomer(db, { name: 'Limit Test', phone: '0812-7777-8888', creditLimit: 1000000 }, SALES);
+  const roll = db.rolls.find((r) => r.status === 'available' && availableMm(r) >= 30000 && (r.reservedMm || 0) === 0);
+  assert.ok(roll, 'need available roll');
+  expectError(
+    () => createInvoice(db, {
+      customerId: customer.id,
+      lines: [{ kind: 'fabric', rollId: roll.id, mode: 'cut', qtyMm: 20000, unitPrice: 100000 }],
+      user: SALES,
+    }),
+    'CREDIT_LIMIT_EXCEEDED',
+  );
+  const ok = createInvoice(db, {
+    customerId: customer.id,
+    lines: [{ kind: 'fabric', rollId: roll.id, mode: 'cut', qtyMm: 5000, unitPrice: 100000 }],
+    user: SALES,
+  });
+  assert.equal(ok.total, 500000);
 });
 
 test('supplier return credits the linked bill, reduces stock and customer return restores stock', () => {

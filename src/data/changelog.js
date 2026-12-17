@@ -5,6 +5,20 @@
 
 export const CHANGELOG = [
   {
+    version: '2.59.0',
+    date: '2026-12-17',
+    name: 'Aging, Notifikasi, Gabungan & Limit Kredit',
+    items: [
+      'Aging bucket piutang & hutang: Belum jatuh tempo, 1–30 hari, 31–60 hari, 61–90 hari, >90 hari beserta total per bucket.',
+      'Pusat Notifikasi di topbar: pengingat H-3, saat jatuh tempo, dan lewat jatuh tempo tiap 7 hari, dengan tombol cepat Kirim Pengingat WhatsApp.',
+      'Catat pembayaran langsung dari baris tabel lewat modal ringkas: nominal, tanggal, metode, bukti, catatan, plus ringkasan sisa & status otomatis.',
+      'Pembayaran Gabungan: satu transfer customer dialokasikan ke beberapa faktur sekaligus.',
+      'Limit kredit customer: field di form customer, blokir faktur baru jika sisa piutang melebihi plafon.',
+      'Baris total di bawah tabel (Total Faktur/Tagihan, Total Terbayar, Total Sisa) mengikuti filter.',
+      'Tombol PDF untuk statement piutang customer / hutang supplier, serta filter tersimpan per tab Pembayaran.',
+    ],
+  },
+  {
     version: '2.58.0',
     date: '2026-12-17',
     name: 'Tempo, Sub-tab & Sort Pembayaran',

@@ -260,6 +260,14 @@ export function createInvoice(db, {
     taxInvoice: null,
     deliveryId: null,
   };
+  const creditLimit = Math.max(0, Number(customer.creditLimit) || 0);
+  if (creditLimit > 0 && !internalCompanyId) {
+    const used = (db.invoices ?? [])
+      .filter((row) => row.customerId === customerId && row.status === 'posted')
+      .reduce((acc, row) => acc + invoiceOutstanding(row), 0);
+    assert(used + invoice.total <= creditLimit, 'CREDIT_LIMIT_EXCEEDED',
+      `Limit kredit ${customer.name} Rp ${creditLimit.toLocaleString('id-ID')}. Sisa piutang Rp ${used.toLocaleString('id-ID')}; transaksi Rp ${invoice.total.toLocaleString('id-ID')} melebihi plafon.`);
+  }
   db.invoices.unshift(invoice);
   audit(db, user, 'buat_faktur_draf', 'invoice', invoice.id, `total ${invoice.total}`);
   return invoice;

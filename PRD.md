@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.58.0
+# PRD - Lavishome v2.59.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.58.0 (schema 25)
+**Version:** 2.59.0 (schema 25)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -823,6 +823,9 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-180 | Pembayaran has Pembayaran Masuk and Pembayaran Keluar tabs; Masuk shows Daftar Piutang Customer with search/status/export/Bayar; Keluar shows Daftar Hutang Supplier with search/status/export/Bayar; Catat Pembayaran header button opens picker for active tab; `#/pembelian?tab=tagihan` redirects to Keluar | Pass |
 | AC-183 | Both Pembayaran lists include a date picker with Semua Tanggal / Harian / Mingguan / Bulanan / Kuartalan period filters, range hint, row count update, and combined search/status/export filtering | Pass |
 | AC-184 | Both Pembayaran lists show Tempo and Sisa Hari, default sort Terbaru with due/outstanding sort options, and nested sub-tabs Daftar Piutang / Riwayat Masuk and Daftar Hutang / Riwayat Keluar with matching UI/UX | Pass |
+| AC-185 | Aging buckets (Belum jatuh tempo, 1–30, 31–60, 61–90, >90) show totals; totals footer updates with filters | Pass |
+| AC-186 | Notification Center shows H-3, due-date, and 7-day overdue reminders with WhatsApp quick link | Pass |
+| AC-187 | Quick payment modal per row, combined payment allocation across invoices, credit limit blocking, PDF statements, and saved filters work | Pass |
 | AC-181 | Pengiriman has Daftar Pengiriman and Riwayat Pengiriman tabs; Buat Pengiriman is a header button opening the invoice picker | Pass |
 | AC-182 | Proyek is absent from sidebar and `#/proyek` redirects to Dashboard; Settings Data shows the read-only internal & import archive | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |

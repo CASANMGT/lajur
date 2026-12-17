@@ -423,6 +423,8 @@ function renderDetail(ctx) {
             <div class="row-between"><span class="small muted">Dibuat oleh</span><span class="small">${esc(c.createdByName || 'Sistem')}</span></div>
             <div class="row-between"><span class="small muted">Diedit pada</span><span class="small">${c.updatedAt ? esc(fmt.datetime(c.updatedAt)) : '—'}</span></div>
             <div class="row-between"><span class="small muted">NPWP</span><span class="small mono">${esc(c.npwp || '-')}</span></div>
+            <div class="row-between"><span class="small muted">Limit kredit</span><span class="small">${Number(c.creditLimit || 0) > 0 ? fmt.money(c.creditLimit) : 'Tanpa limit'}</span></div>
+            ${Number(c.creditLimit || 0) > 0 ? `<div class="row-between"><span class="small muted">Sisa plafon</span><span class="small ${receivable > Number(c.creditLimit) ? 'strong' : ''}">${fmt.money(Math.max(0, Number(c.creditLimit) - receivable))}</span></div>` : ''}
             <div class="row-between"><span class="small muted">Telepon</span><span class="small">${esc(c.phone || '-')}</span></div>
             <div class="row-between"><span class="small muted">WhatsApp</span><span class="small">${esc(c.whatsapp || c.phone || '—')}</span></div>
             <div class="row-between"><span class="small muted">Email</span><span class="small">${esc(c.email || '—')}</span></div>
@@ -483,6 +485,7 @@ function openCustomerDrawer(ctx, c = null) {
       ${field('Status *', `<select class="select" name="status"><option value="active" ${active ? 'selected' : ''}>Aktif</option><option value="inactive" ${!active ? 'selected' : ''}>Nonaktif</option></select>`)}
       ${field('Stage CRM', `<select class="select" name="stage">${Object.entries(CRM_STAGE).map(([k, stage]) => `<option value="${k}" ${(c?.stage ?? 'prospek') === k ? 'selected' : ''}>${esc(stage.label)}</option>`).join('')}</select>`)}
       ${field('NPWP (opsional)', `<input class="input" name="npwp" value="${val('npwp')}" placeholder="00.000.000.0-000.000" maxlength="24" />`, { hint: 'Dipakai untuk faktur pajak. Boleh dikosongkan.' })}
+      ${field('Limit kredit (Rp)', `<input class="input" name="creditLimit" inputmode="numeric" value="${Number(c?.creditLimit || 0) > 0 ? Number(c.creditLimit).toLocaleString('id-ID') : ''}" placeholder="0 = tanpa limit" />`, { hint: '0 atau kosong = tanpa limit. Transaksi baru diblokir jika sisa piutang melebihi limit.' })}
       ${field('Alamat', `<textarea class="textarea" name="address" rows="3" placeholder="Alamat lengkap pengiriman">${val('address')}</textarea>`, { full: true })}
       ${field('Aksi berikutnya', `<input class="input" name="nextAction" value="${val('nextAction')}" />`, { full: true })}
       ${field('Tanggal follow-up', `<input class="input" type="date" name="followUpDate" value="${val('followUpDate')}" />`)}
@@ -503,6 +506,7 @@ function openCustomerDrawer(ctx, c = null) {
         address: form.address.value.trim(),
         nextAction: form.nextAction.value.trim(),
         followUpDate: form.followUpDate.value,
+        creditLimit: Number(String(form.creditLimit.value).replace(/\D/g, '')) || 0,
         notes: form.notes.value.trim(),
       };
       if (!payload.name) throw new Error('Nama customer wajib diisi.');

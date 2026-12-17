@@ -2,6 +2,34 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.59.0] – 2026-12-17
+
+**Release name: Aging, Notifikasi, Gabungan & Limit Kredit.** Completes the payment operations recommendations.
+
+### Added
+
+- **Aging buckets** on Pembayaran Masuk (Aging Piutang) and Pembayaran Keluar (Aging Hutang): Belum jatuh tempo, 1–30 hari, 31–60 hari, 61–90 hari, >90 hari, each with total outstanding.
+- **Pusat Notifikasi** in the topbar (manager/sales) with badge count and payment reminders:
+  - H-3 sebelum jatuh tempo
+  - Saat jatuh tempo
+  - Lewat jatuh tempo setiap 7 hari
+  - Quick **Kirim Pengingat WhatsApp** link (wa.me) with prefilled message; also a quick **WA** button per unpaid piutang row.
+  - Domain module `src/domain/notifications.js` (`paymentReminders`, `buildPaymentReminderMessage`, `whatsappReminderUrl`, `normalizeWhatsapp`).
+- **Quick payment modal** from every piutang row: nominal (default full outstanding), tanggal, metode, bukti, catatan; live summary of remaining balance and resulting status (Dibayar Sebagian / Lunas).
+- **Pembayaran Gabungan:** one customer transfer allocated to multiple unpaid invoices; select customer, choose invoices (Pilih semua), adjust allocation per invoice, shared date/method/bank/reference/proof; records one payment per invoice.
+- **Credit limit:** customer `creditLimit` field in Add/Edit Customer and detail (Limit kredit & Sisa plafon); `createInvoice` blocks new non-internal invoices with `CREDIT_LIMIT_EXCEEDED` when existing receivables + new invoice exceed the limit. 0 = no limit.
+- **Totals footer** on both lists (Total Faktur/Tagihan, Total Terbayar, Total Sisa) recalculated live with filters/search/date period.
+- **Printable statement PDF** per customer and per supplier (`PDF` button on rows) using `printDocument`: documents, tempo, totals, and payment history.
+- **Saved filters:** save current search/status/sort/period/date per Pembayaran tab to localStorage (`Filter tersimpan`), apply or delete from the saved filter controls.
+- **i18n / docs / tests:** 128 tests, 69 modules checked.
+
+### Verification
+
+- `node --test`: **128 passed** (added notification rule test and credit-limit block test); module check **69/69**; render check passes.
+- Browser QA: aging buckets, totals footer, quick payment modal, combined payment allocation dialog, saved-filter controls, statement/WA buttons, credit limit UI, and topbar notification center verified.
+
+---
+
 ## [2.58.0] – 2026-12-17
 
 **Release name: Tempo, Sub-tab & Sort Pembayaran.** Adds tempo/days-left columns, nested tabs for lists vs history, and sorting to Pembayaran.

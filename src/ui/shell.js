@@ -1,6 +1,6 @@
 /** Application shell: sidebar, topbar, simulation banner, mobile drawer. */
 
-import { esc, icon, toast, openModal, field, closeModal } from './dom.js';
+import { esc, icon, toast, openModal, field, closeModal, fmt } from './dom.js';
 import { activeSessions, saveCounts } from '../domain/opname.js';
 import { lateTransfers, pendingApprovals } from '../domain/transfers.js';
 import { byId, parseM } from '../domain/core.js';
@@ -12,6 +12,7 @@ import { ADVANCED_VIEWS, isAdvancedMode, modeLabel } from '../domain/features.js
 import { openChangelog } from './changelog.js';
 import { openQrScanner } from './qr-scanner.js';
 import { cloudConfigured, readCloudConfig } from '../data/cloud.js';
+import { buildPaymentReminderMessage, paymentReminders, whatsappReminderUrl } from '../domain/notifications.js';
 
 export const NAV = [
   {
@@ -152,6 +153,7 @@ export function renderShell(ctx, contentHtml) {
   const counts = countsFor(db, { role, userId: user?.id });
   const activeWh = ui.warehouseId === 'all' ? null : byId(db.warehouses, ui.warehouseId);
   const lang = ui.lang === 'en' ? 'en' : 'id';
+  const reminders = role === 'manager' || role === 'sales' ? paymentReminders(db).filter((r) => r.due) : [];
   const canSee = (item) => canAccess(role, item.id)
     && (!ADVANCED_VIEWS.has(item.id) || advanced)
     && (item.id !== 'pesanan' || prefs.salesOrderEnabled)
@@ -246,6 +248,11 @@ export function renderShell(ctx, contentHtml) {
             <button class="lang-switch" type="button" data-action="toggle-lang" title="Ganti bahasa" aria-label="Ganti bahasa" aria-pressed="${lang === 'en'}">
               <span class="${lang === 'id' ? 'active' : ''}">ID</span><span class="${lang === 'en' ? 'active' : ''}">EN</span>
             </button>
+            ${role === 'manager' || role === 'sales' ? `<button class="account-btn" type="button" data-action="notifications" title="Pusat notifikasi" aria-label="Pusat notifikasi">
+              <span class="avatar">${icon('bell')}</span>
+              ${reminders.length ? `<span class="nav-count">${reminders.length}</span>` : ''}
+              <span class="hide-sm">Notifikasi</span>
+            </button>` : ''}
             <button class="account-btn" type="button" data-action="account" title="Akun ${esc(ctx.user.name)}">
               <span class="avatar">${esc(ctx.user.name.split(' ').slice(0, 2).map((n) => n[0]).join(''))}</span>
               <span class="hide-sm">${esc(ctx.user.name.split(' ')[0])}</span>
@@ -267,6 +274,46 @@ export function renderShell(ctx, contentHtml) {
         </nav>
       </div>
     </div>`;
+}
+
+export function openNotificationCenter(ctx) {
+  const { db } = ctx;
+  const all = paymentReminders(db).filter((r) => r.due);
+  const rows = all.map((row) => {
+    const phone = row.customer?.whatsapp || row.customer?.phone || '';
+    const message = buildPaymentReminderMessage(db, row.invoice, row.customer);
+    const waUrl = whatsappReminderUrl(phone, message);
+    return `<div class="card card-pad" style="margin-bottom:10px">
+      <div class="row-between" style="gap:10px;flex-wrap:wrap">
+        <div>
+          <div class="row" style="gap:6px;flex-wrap:wrap"><strong class="mono">${esc(row.invoice.id)}</strong>${`<span class="badge badge-${row.tone === 'danger' ? 'danger' : row.tone === 'warn' ? 'warn' : 'info'} no-dot">${esc(row.label)}</span>`}</div>
+          <div class="small strong">${esc(row.customer?.name ?? row.invoice.customerName)}</div>
+          <div class="xs muted">Jatuh tempo ${esc(row.invoice.dueDate)} · sisa ${fmt.money(row.outstanding)}${row.overdue ? ` · lewat ${row.overdue} hari` : row.daysLeft === 0 ? ' · hari ini' : ` · ${row.daysLeft} hari lagi`}</div>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          ${waUrl
+            ? `<a class="btn btn-sm btn-primary" href="${esc(waUrl)}" target="_blank" rel="noopener">${icon('phone')} Kirim Pengingat WhatsApp</a>`
+            : `<button class="btn btn-sm" type="button" disabled title="Nomor WhatsApp customer belum diisi">${icon('phone')} WhatsApp</button>`}
+          <a class="btn btn-sm" href="#/pembayaran?tab=masuk" data-notif-close>Buka Pembayaran</a>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  const body = all.length
+    ? `<div class="notice notice-info" style="margin-bottom:12px">${icon('bell')}<div><strong>${all.length} pengingat pembayaran customer.</strong> Aturan: H-3 sebelum jatuh tempo, saat jatuh tempo, dan setiap 7 hari setelah lewat jatuh tempo.</div></div>${rows}`
+    : `<div class="empty">${icon('checkCircle')}<strong>Tidak ada pengingat jatuh tempo hari ini</strong><p>Pengingat muncul H-3 sebelum jatuh tempo, saat jatuh tempo, dan setiap 7 hari bila lewat jatuh tempo.</p></div>`;
+  openModal({
+    title: 'Pusat Notifikasi',
+    description: 'Pengingat pembayaran customer dan tombol cepat WhatsApp.',
+    wide: true,
+    cancelLabel: 'Tutup',
+    submitLabel: 'Selesai',
+    body,
+    onMount(form, close) {
+      form.querySelectorAll('[data-notif-close]').forEach((link) => link.addEventListener('click', () => close()));
+    },
+    onSubmit(form, close) { close(); },
+  });
 }
 
 function openAccount(ctx) {
@@ -463,6 +510,7 @@ export function mountShell(ctx) {
     const next = (ctx.ui.lang === 'en') ? 'id' : 'en';
     ctx.store.setUi({ lang: next });
   }));
+  document.querySelectorAll('[data-action="notifications"]').forEach((btn) => btn.addEventListener('click', () => openNotificationCenter(ctx)));
   document.querySelectorAll('[data-action="account"]').forEach((btn) => btn.addEventListener('click', () => openAccount(ctx)));
   document.querySelectorAll('[data-action="mobile-qr"]').forEach((btn) => btn.addEventListener('click', () => openMobileQr(ctx)));
   document.querySelectorAll('[data-action="open-changelog"]').forEach((btn) => btn.addEventListener('click', () => openChangelog()));

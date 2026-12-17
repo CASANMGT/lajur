@@ -101,6 +101,7 @@ export function createCustomer(db, input, user) {
     status: input.status === 'inactive' ? 'inactive' : 'active',
     nextAction: input.nextAction ?? '',
     followUpDate: input.followUpDate ?? '',
+    creditLimit: Math.max(0, Number(input.creditLimit) || 0),
     notes: input.notes ?? '',
     createdAt: isoNow(),
     createdByName: user?.name ?? 'Sistem',
