@@ -58,12 +58,12 @@ export const NAV = [
     group: 'BUSINESS TRANSACTIONS',
     items: [
       { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
-      { id: 'pesanan', label: 'Pesanan', icon: 'clipboard' },
+      { id: 'pembelian', label: 'Pembelian', icon: 'receipt', excludeTab: 'pemasok' },
       { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
       { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
       { id: 'proyek', label: 'Proyek', icon: 'folder' },
       { id: 'sampel', label: 'Buku Sample', icon: 'book' },
-      { id: 'pembelian', label: 'Pembelian', icon: 'receipt', excludeTab: 'pemasok' },
+      { id: 'pesanan', label: 'Pesanan', icon: 'clipboard' },
     ],
   },
   {

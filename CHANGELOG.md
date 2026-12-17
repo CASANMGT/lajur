@@ -2,6 +2,21 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.44.1] – 2026-12-17
+
+**Release name: Urutan Menu Business Transactions.** Reorders the sidebar group to match the requested sequence.
+
+### Changed
+
+- **BUSINESS TRANSACTIONS** order is now **Penjualan → Pembelian → Pembayaran → Pengiriman → Proyek → Buku Sample**.
+- Optional **Pesanan** remains visible at the end of the group only when enabled in Preferences.
+
+### Verification
+
+- `node --test`: **105 passed**; module check **64/64**; render check passes.
+
+---
+
 ## [2.44.0] – 2026-12-17
 
 **Release name: Menu Baru & Pergerakan Stok.** Restructures the sidebar to match the approved sketch while keeping every existing feature reachable.

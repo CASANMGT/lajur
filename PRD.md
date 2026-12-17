@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.44.0
+# PRD - Lavishome v2.44.1
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** one company, two warehouses (Jakarta and Bali)
 **Locale:** Indonesian UI, IDR, Asia/Jakarta
-**Version:** 2.44.0 (schema 21)
+**Version:** 2.44.1 (schema 21)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -67,9 +67,9 @@ and one consistent set of quantities:
 
 Each persona signs in with their own account and PIN; the session determines the role. There is no role switcher. Demo PINs are `2468` (manager), `1357` (operator), `8642` (sales) until changed. This is a local gate, not server security.
 
-Role scope in v2.44.0: **operator** (Fauzi) can reach Dashboard, tasks, production WIP (Advanced + enabled), stock, stock movements, internal requests, supplier receiving, opname and simulation (Advanced); **sales** (Henny, Sales/Owner) can reach Dashboard, tasks, read-only stock, stock movements, invoices, internal sales, deliveries, catalog, projects, customers, samples and simulation (Advanced); **manager** (Henry admin/owner in Jakarta, Nicolas owner in Bali) can reach everything, with Simple/Advanced switching, reports, master data, drivers/transport/fleet assets and settings. Drivers are master data only and have no login account.
+Role scope in v2.44.1: **operator** (Fauzi) can reach Dashboard, tasks, production WIP (Advanced + enabled), stock, stock movements, internal requests, supplier receiving, opname and simulation (Advanced); **sales** (Henny, Sales/Owner) can reach Dashboard, tasks, read-only stock, stock movements, invoices, internal sales, deliveries, catalog, projects, customers, samples and simulation (Advanced); **manager** (Henry admin/owner in Jakarta, Nicolas owner in Bali) can reach everything, with Simple/Advanced switching, reports, master data, drivers/transport/fleet assets and settings. Drivers are master data only and have no login account.
 
-Sidebar navigation (v2.44.0): **Dashboard**; **DATA MANAGEMENT → Master Data** (Customer, Supplier, Produk & Barang, Katalog); **OPERATIONS → Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP); **BUSINESS TRANSACTIONS** (Penjualan, Pesanan, Pembayaran, Pengiriman, Proyek, Buku Sample, Pembelian); **REPORT & SYSTEM** (Laporan, Pengaturan, Panduan, Simulasi Data). Master Data and Operasional Gudang are collapsible; the group containing the active route opens automatically. Customer, Supplier and Produk & Barang deep-link to existing pages/tabs.
+Sidebar navigation (v2.44.1): **Dashboard**; **DATA MANAGEMENT → Master Data** (Customer, Supplier, Produk & Barang, Katalog); **OPERATIONS → Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP); **BUSINESS TRANSACTIONS** (Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek, Buku Sample; optional Pesanan at the end when enabled); **REPORT & SYSTEM** (Laporan, Pengaturan, Panduan, Simulasi Data). Master Data and Operasional Gudang are collapsible; the group containing the active route opens automatically. Customer, Supplier and Produk & Barang deep-link to existing pages/tabs.
 
 ### 3.1 Warehouse operator ("Operator Gudang")
 

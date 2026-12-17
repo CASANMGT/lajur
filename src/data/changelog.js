@@ -5,6 +5,15 @@
 
 export const CHANGELOG = [
   {
+    version: '2.44.1',
+    date: '2026-12-17',
+    name: 'Urutan Menu Business Transactions',
+    items: [
+      'Urutan BUSINESS TRANSACTIONS: Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek, Buku Sample.',
+      'Pesanan tetap tersedia di akhir grup saat modul Pesanan diaktifkan.',
+    ],
+  },
+  {
     version: '2.44.0',
     date: '2026-12-17',
     name: 'Menu Baru & Pergerakan Stok',

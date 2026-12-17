@@ -1198,10 +1198,9 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   assert.deepEqual(warehouseOps.children.slice(0, 3).map((c) => c.label), ['Stok & Roll', 'Pergerakan Stok', 'Tugas Operasi']);
   assert.equal(warehouseOps.children[1].id, 'pergerakan');
 
-  const business = NAV[3].items.map((i) => i.label);
-  for (const label of ['Penjualan', 'Pembayaran', 'Pengiriman', 'Proyek', 'Buku Sample', 'Pembelian']) {
-    assert.ok(business.includes(label), `missing business item ${label}`);
-  }
+  assert.deepEqual(NAV[3].items.map((i) => i.label), [
+    'Penjualan', 'Pembelian', 'Pembayaran', 'Pengiriman', 'Proyek', 'Buku Sample', 'Pesanan',
+  ]);
   const system = NAV[4].items.map((i) => i.label);
   for (const label of ['Laporan', 'Pengaturan', 'Panduan']) assert.ok(system.includes(label));
 
