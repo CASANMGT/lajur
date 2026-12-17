@@ -2,6 +2,21 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.43.1] — 2026-11-21
+
+**Release name: Audit Pembayaran & Opname.** Bug-fix patch after the QR/opname update.
+
+### Fixed
+
+- Editing an existing payment and changing its kind to **Pelunasan** now automatically sets the amount to the full remaining balance. Previously it kept the old/stale amount.
+- Audited QR mobile, opname presence/default metres, recount/investigation, and payment bank/method flows; no other blocking defects found.
+
+### Verification
+
+- `node --test`: **103 passed**; module check **63/63**; render check passes.
+
+---
+
 ## [2.43.0] — 2026-11-21
 
 **Release name: QR Kamera, Konfirmasi Opname & Meter Default.** Opens the camera immediately, removes forced keyboard focus, and shows a roll/lot confirmation with editable default metres.

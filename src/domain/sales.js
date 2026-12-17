@@ -554,12 +554,13 @@ export function updatePayment(db, { id, patch = {}, user }) {
   assert(inv.status === 'posted', 'INVALID_STATUS', 'Pembayaran hanya untuk faktur terbit.');
   const paidOthers = invoicePaid(inv) - Number(payment.amount || 0);
   const max = Math.max(0, inv.total - (inv.depositApplied ?? 0) - (inv.credited ?? 0) - paidOthers);
-  const amount = patch.amount === undefined ? payment.amount : money(patch.amount);
+  const nextKind = ['deposit', 'installment', 'full'].includes(patch.kind) ? patch.kind : payment.kind;
+  const amount = nextKind === 'full' ? max : (patch.amount === undefined ? payment.amount : money(patch.amount));
   assert(amount > 0, 'INVALID_AMOUNT', 'Nominal pembayaran harus lebih dari 0.');
   assert(amount <= max, 'OVERPAYMENT', `Pembayaran melebihi sisa tagihan (${max}).`);
   const fields = {
     amount,
-    kind: ['deposit', 'installment', 'full'].includes(patch.kind) ? patch.kind : payment.kind,
+    kind: nextKind,
     method: patch.method ?? payment.method,
     bank: patch.bank ?? payment.bank,
     reference: patch.reference ?? payment.reference,

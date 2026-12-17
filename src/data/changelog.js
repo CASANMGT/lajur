@@ -5,6 +5,15 @@
 
 export const CHANGELOG = [
   {
+    version: '2.43.1',
+    date: '2026-11-21',
+    name: 'Audit Pembayaran & Opname',
+    items: [
+      'Edit pembayaran menjadi Pelunasan otomatis mengambil seluruh sisa tagihan.',
+      'Audit QR mobile, opname, dan pembayaran tidak menemukan bug blocker lain.',
+    ],
+  },
+  {
     version: '2.43.0',
     date: '2026-11-21',
     name: 'QR Kamera, Konfirmasi Opname & Meter Default',
