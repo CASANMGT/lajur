@@ -34,6 +34,15 @@ function loadEnv(file) {
 loadEnv(path.join(root, '.env.local'));
 loadEnv(path.join(root, '.env'));
 
+const STRICT_CSP = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:";
+const SECURITY_HEADERS = {
+  'content-security-policy': STRICT_CSP,
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+};
+
 let apiHandler = null;
 
 const server = http.createServer(async (req, res) => {
@@ -78,11 +87,11 @@ const server = http.createServer(async (req, res) => {
     filePath = path.join(filePath, 'index.html');
   }
   if (!fs.existsSync(filePath)) {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Tidak ditemukan');
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS }).end('Tidak ditemukan');
     return;
   }
   const ext = path.extname(filePath);
-  res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store', ...SECURITY_HEADERS });
   fs.createReadStream(filePath).pipe(res);
 });
 

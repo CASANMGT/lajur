@@ -84,11 +84,11 @@ function renderAccount(ctx) {
         <div class="row-between"><span class="small muted">Sesi</span><span class="small">${user.expiresAt ? `Berakhir ${esc(new Date(user.expiresAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }))}` : '—'}</span></div>
         <div class="row-between"><span class="small muted">Status PIN</span><span class="small">${pinStatus(user.id).defaultPin ? 'PIN demo' : 'Sudah diubah'}</span></div>
       </div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Ganti PIN dari menu akun di kanan atas, atau gunakan formulir di samping.</div></div>
+      <div class="notice notice-info u-56f43562">${icon('alert')}<div>Ganti PIN dari menu akun di kanan atas, atau gunakan formulir di samping.</div></div>
     </section>
     <section class="card card-pad">
       <h2>Ganti PIN saya</h2>
-      <form data-pin-form class="stack-sm" style="margin-top:10px">
+      <form data-pin-form class="stack-sm u-d2c171b1">
         <div data-pin-error class="notice notice-danger" hidden></div>
         ${field('PIN saat ini', `<input class="input" type="password" inputmode="numeric" maxlength="6" name="current" autocomplete="current-password" />`)}
         ${field('PIN baru', `<input class="input" type="password" inputmode="numeric" maxlength="6" name="next" autocomplete="new-password" />`)}
@@ -101,7 +101,7 @@ function renderAccount(ctx) {
 
 function renderUsers(ctx) {
   const { db, user } = ctx;
-  return `<div class="row-between" style="margin-bottom:12px">
+  return `<div class="row-between u-da12f285">
       <div><h2>Pengguna & peran</h2><p class="xs muted">Peran menentukan menu dan aksi. Menonaktifkan akun langsung memutus sesi berikutnya.</p></div>
       <button class="btn btn-primary" type="button" data-act="new-user">${icon('plus')} Tambah pengguna</button>
     </div>
@@ -117,12 +117,12 @@ function renderUsers(ctx) {
             <td>${u.active === false ? badge('Nonaktif', 'danger') : badge('Aktif', 'ok')}</td>
             <td>${pin.defaultPin ? badge('PIN demo', 'warn') : badge('PIN diatur', 'muted')}</td>
             <td class="small">${esc(u.createdAt?.slice(0, 10) ?? '—')}</td>
-            <td class="right"><div class="row" style="justify-content:flex-end"><button class="btn btn-sm" data-edit-user="${u.id}">Edit</button><button class="btn btn-sm" data-reset-pin="${u.id}">Reset PIN</button></div></td>
+            <td class="right"><div class="row u-455f8cca"><button class="btn btn-sm" data-edit-user="${u.id}">Edit</button><button class="btn btn-sm" data-reset-pin="${u.id}">Reset PIN</button></div></td>
           </tr>`;
         }).join('')}</tbody>
       </table></div>
     </section>
-    <div class="notice notice-warn" style="margin-top:14px">${icon('alert')}<div><strong>${db.users.filter((u) => u.active !== false).length} akun aktif.</strong> Minimal satu manajer aktif harus tersisa. PIN tidak pernah ditampilkan setelah disimpan.</div></div>`;
+    <div class="notice notice-warn u-d6f2af6e">${icon('alert')}<div><strong>${db.users.filter((u) => u.active !== false).length} akun aktif.</strong> Minimal satu manajer aktif harus tersisa. PIN tidak pernah ditampilkan setelah disimpan.</div></div>`;
 }
 
 function renderPreferences(ctx) {
@@ -131,8 +131,8 @@ function renderPreferences(ctx) {
   return `<div class="grid grid-main">
     <section class="card card-pad">
       <h2>Preferensi operasional</h2>
-      <p class="small muted" style="margin-top:4px">Berlaku untuk dataset ini. Mode menentukan fitur yang ditampilkan; opsi lanjutan hanya muncul pada mode Lanjutan.</p>
-      <form data-pref-form class="stack" style="margin-top:14px">
+      <p class="small muted u-96ad6099">Berlaku untuk dataset ini. Mode menentukan fitur yang ditampilkan; opsi lanjutan hanya muncul pada mode Lanjutan.</p>
+      <form data-pref-form class="stack u-d6f2af6e">
         <div class="form-grid">
           ${field('Mode tampilan', `<select class="select" name="uiMode"><option value="simple" ${!advanced ? 'selected' : ''}>Sederhana — operasi dasar</option><option value="advanced" ${advanced ? 'selected' : ''}>Lanjutan — analitik, master, dokumen</option></select>`, { full: true, hint: 'Sederhana: stok, tugas, transfer, pembelian, faktur, pelanggan, sample, opname. Lanjutan menambah laporan, master, simulasi, WIP, faktur pajak, dan surat jalan.' })}
           ${field('Ambang stok rendah (m)', `<input class="input" name="lowStockM" inputmode="decimal" value="${(s.lowStockMm / 1000).toString().replace('.', ',')}" />`, { hint: 'Dipakai untuk penanda stok menipis.' })}
@@ -151,7 +151,7 @@ function renderPreferences(ctx) {
     </section>
     <section class="card card-pad">
       <h2>Efek opsi</h2>
-      <ul class="small muted" style="padding-left:16px;margin-top:8px;line-height:1.7">
+      <ul class="small muted u-495258d8">
         <li><strong>Mode Sederhana</strong> — menu inti gudang, pembelian, penjualan, pembayaran, pengiriman, pelanggan dan sample.</li>
         <li><strong>Mode Lanjutan</strong> — menambah laporan, master data, simulasi, dokumen pajak, dan WIP.</li>
         <li><strong>Stok rendah</strong> — penanda pada ringkasan stok (rencana: notifikasi).</li>
@@ -199,23 +199,23 @@ function renderData(ctx) {
   return `<div class="grid grid-2">
     <section class="card card-pad">
       <h2>Unduh & unggah database</h2>
-      <p class="small muted" style="margin-top:6px">Unduh seluruh dataset aktif ke JSON, atau unggah kembali. Restore memvalidasi referensi sebelum mengganti data.</p>
-      <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      <p class="small muted u-fe7b4979">Unduh seluruh dataset aktif ke JSON, atau unggah kembali. Restore memvalidasi referensi sebelum mengganti data.</p>
+      <div class="row u-77366bfd">
         <button class="btn" type="button" data-act="export-json">${icon('download')} Unduh database</button>
-        <label class="btn" style="cursor:pointer">${icon('upload')} Unggah database<input type="file" accept="application/json,.json" data-import hidden /></label>
+        <label class="btn u-3b6a3a65">${icon('upload')} Unggah database<input type="file" accept="application/json,.json" data-import hidden /></label>
         <button class="btn" type="button" data-act="open-changelog">${icon('listCheck')} Riwayat versi</button>
       </div>
-      <p class="small muted" style="margin-top:10px" data-last-backup>Backup terakhir: ${lastBackupLabel()}</p>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>File JSON memuat data operasional dan pengaturan, tetapi <strong>tidak</strong> memuat hash PIN. Unduh backup rutin (minimal mingguan) dan sebelum perubahan besar.</div></div>
+      <p class="small muted u-d2c171b1" data-last-backup>Backup terakhir: ${lastBackupLabel()}</p>
+      <div class="notice notice-info u-56f43562">${icon('alert')}<div>File JSON memuat data operasional dan pengaturan, tetapi <strong>tidak</strong> memuat hash PIN. Unduh backup rutin (minimal mingguan) dan sebelum perubahan besar.</div></div>
     </section>
     <section class="card card-pad">
       <h2>Reset dataset</h2>
-      <p class="small muted" style="margin-top:6px">Hanya untuk demo. Menghapus perubahan lokal.</p>
-      <div class="row" style="margin-top:12px">
+      <p class="small muted u-fe7b4979">Hanya untuk demo. Menghapus perubahan lokal.</p>
+      <div class="row u-56f43562">
         <button class="btn btn-danger" type="button" data-act="reset-main">Reset data utama</button>
         <button class="btn btn-danger" type="button" data-act="reset-sim">Reset simulasi</button>
       </div>
-      <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div>Reset tidak mengubah PIN akun. Gunakan reset PIN per pengguna bila perlu. Jika cloud aktif, reset akan ikut tersinkron.</div></div>
+      <div class="notice notice-warn u-56f43562">${icon('alert')}<div>Reset tidak mengubah PIN akun. Gunakan reset PIN per pengguna bila perlu. Jika cloud aktif, reset akan ikut tersinkron.</div></div>
     </section>
     <section class="card card-pad" data-local-privacy>
       <h2>Privasi &amp; retensi perangkat</h2>
@@ -231,23 +231,23 @@ function renderData(ctx) {
         <button class="btn btn-danger" type="button" data-act="wipe-local">${icon('trash')} Hapus data lokal perangkat</button>
       </div>
     </section>
-    <section class="card card-pad" style="grid-column:1/-1" data-archive="internal-import">
-      <div class="row-between" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <section class="card card-pad u-068a8ddc" data-archive="internal-import">
+      <div class="row-between u-d17e8c8a">
         <div>
           <h2>Arsip internal & impor</h2>
-          <p class="small muted" style="margin-top:4px">Data pembelian internal dan impor tidak lagi tampil di menu utama. Semua dokumen tetap tersimpan untuk riwayat, backup, dan audit.</p>
+          <p class="small muted u-96ad6099">Data pembelian internal dan impor tidak lagi tampil di menu utama. Semua dokumen tetap tersimpan untuk riwayat, backup, dan audit.</p>
         </div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">
+        <div class="row u-ca6f5db4">
           ${badge(`${internalPOs.length} PO internal`, internalPOs.length ? 'teal' : 'muted')}
           ${badge(`${internalInvoices.length} faktur internal`, internalInvoices.length ? 'teal' : 'muted')}
           ${badge(`${importPOs.length} PO impor`, importPOs.length ? 'copper' : 'muted')}
           ${badge(`${importShipments.length} pengiriman impor`, importShipments.length ? 'copper' : 'muted')}
         </div>
       </div>
-      <div class="grid grid-2" style="margin-top:12px">
+      <div class="grid grid-2 u-56f43562">
         <div>
           <h3 class="small">PO internal</h3>
-          <div class="table-wrap" style="margin-top:6px"><table class="data">
+          <div class="table-wrap u-fe7b4979"><table class="data">
             <thead><tr><th>Dokumen</th><th>Arah</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead>
             <tbody>${internalPOs.slice(0, 8).map((po) => `<tr>
               <td class="mono small">${esc(po.id)}${po.invoiceId ? ` · ${esc(po.invoiceId)}` : ''}</td>
@@ -257,11 +257,11 @@ function renderData(ctx) {
               <td class="xs">${esc(po.status ?? '—')}</td>
             </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada PO internal.</td></tr>'}</tbody>
           </table></div>
-          ${internalPOs.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${internalPOs.length}.</p>` : ''}
+          ${internalPOs.length > 8 ? `<p class="xs muted u-96ad6099">Menampilkan 8 dari ${internalPOs.length}.</p>` : ''}
         </div>
         <div>
           <h3 class="small">Faktur internal</h3>
-          <div class="table-wrap" style="margin-top:6px"><table class="data">
+          <div class="table-wrap u-fe7b4979"><table class="data">
             <thead><tr><th>Faktur</th><th>PT</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead>
             <tbody>${internalInvoices.slice(0, 8).map((inv) => `<tr>
               <td class="mono small">${esc(inv.id)}</td>
@@ -271,11 +271,11 @@ function renderData(ctx) {
               <td class="xs">${esc(inv.status ?? '—')}</td>
             </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada faktur internal.</td></tr>'}</tbody>
           </table></div>
-          ${internalInvoices.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${internalInvoices.length}.</p>` : ''}
+          ${internalInvoices.length > 8 ? `<p class="xs muted u-96ad6099">Menampilkan 8 dari ${internalInvoices.length}.</p>` : ''}
         </div>
         <div>
           <h3 class="small">PO impor</h3>
-          <div class="table-wrap" style="margin-top:6px"><table class="data">
+          <div class="table-wrap u-fe7b4979"><table class="data">
             <thead><tr><th>PO</th><th>Pemasok</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead>
             <tbody>${importPOs.slice(0, 8).map((po) => `<tr>
               <td class="mono small">${esc(po.id)}</td>
@@ -285,11 +285,11 @@ function renderData(ctx) {
               <td class="xs">${esc(po.status ?? '—')}</td>
             </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada PO impor.</td></tr>'}</tbody>
           </table></div>
-          ${importPOs.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${importPOs.length}.</p>` : ''}
+          ${importPOs.length > 8 ? `<p class="xs muted u-96ad6099">Menampilkan 8 dari ${importPOs.length}.</p>` : ''}
         </div>
         <div>
           <h3 class="small">Pengiriman impor</h3>
-          <div class="table-wrap" style="margin-top:6px"><table class="data">
+          <div class="table-wrap u-fe7b4979"><table class="data">
             <thead><tr><th>Referensi</th><th>PO</th><th>ETD → ETA</th><th class="num">Landed</th><th>Status</th></tr></thead>
             <tbody>${importShipments.slice(0, 8).map((s) => `<tr>
               <td class="mono small">${esc(s.reference ?? s.id)}</td>
@@ -299,29 +299,29 @@ function renderData(ctx) {
               <td class="xs">${esc(s.status ?? '—')}</td>
             </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada pengiriman impor.</td></tr>'}</tbody>
           </table></div>
-          ${importShipments.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${importShipments.length}.</p>` : ''}
+          ${importShipments.length > 8 ? `<p class="xs muted u-96ad6099">Menampilkan 8 dari ${importShipments.length}.</p>` : ''}
         </div>
       </div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('database')}<div>Arsip ini hanya-baca. Dokumen internal/impor tetap ikut diekspor, dibackup, dan disinkronkan.</div></div>
+      <div class="notice notice-info u-56f43562">${icon('database')}<div>Arsip ini hanya-baca. Dokumen internal/impor tetap ikut diekspor, dibackup, dan disinkronkan.</div></div>
     </section>
-    <section class="card card-pad" style="grid-column:1/-1" data-cloud-panel>
-      <div class="row-between" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <section class="card card-pad u-068a8ddc" data-cloud-panel>
+      <div class="row-between u-d17e8c8a">
         <div>
           <h2>Sinkronisasi cloud (Neon)</h2>
-          <p class="small muted" style="margin-top:6px">Akses cloud memakai sesi login server (cookie HttpOnly). Tidak ada kunci sinkronisasi di browser. Setiap push menyimpan snapshot revisi untuk restore.</p>
+          <p class="small muted u-fe7b4979">Akses cloud memakai sesi login server (cookie HttpOnly). Tidak ada kunci sinkronisasi di browser. Setiap push menyimpan snapshot revisi untuk restore.</p>
         </div>
         ${badge(`${toneLabel}${status.revision ? ` · rev ${status.revision}` : ''}`, tone)}
       </div>
-      ${!serverAuth ? `<div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div><strong>Mode lokal.</strong> Server autentikasi tidak terdeteksi. Data hanya tersimpan di perangkat ini.</div></div>` : `
-      <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      ${!serverAuth ? `<div class="notice notice-warn u-56f43562">${icon('alert')}<div><strong>Mode lokal.</strong> Server autentikasi tidak terdeteksi. Data hanya tersimpan di perangkat ini.</div></div>` : `
+      <div class="row u-77366bfd">
         <button class="btn btn-primary" type="button" data-act="cloud-sync-now">${icon('refresh')} Sinkron sekarang</button>
         <button class="btn" type="button" data-act="cloud-pull">${icon('download')} Tarik data cloud</button>
         ${status.state === 'conflict' ? `<button class="btn btn-primary" type="button" data-act="cloud-conflict-remote">${icon('download')} Tarik data cloud (konflik)</button><button class="btn btn-danger" type="button" data-act="cloud-conflict-local">${icon('upload')} Timpa dengan data lokal</button>` : ''}
         ${config ? `<button class="btn btn-danger" type="button" data-act="cloud-off">Matikan di perangkat ini</button>` : `<button class="btn" type="button" data-act="cloud-on">Aktifkan sinkron di perangkat ini</button>`}
       </div>
-      <p class="small" data-cloud-status style="margin-top:10px">${esc(status.message)}${status.at ? ` · ${esc(new Date(status.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }))}` : ''}</p>
-      <div class="notice notice-info" style="margin-top:10px">${icon('alert')}<div><strong>Konflik tidak ditimpa otomatis.</strong> Jika cloud berubah dari perangkat lain, pilih tarik data cloud atau timpa dengan data lokal. Server menyimpan 50 snapshot revisi terakhir; restore hanya untuk manajer.</div></div>
-      <div class="section-title" style="margin:16px 0 6px"><h2>Riwayat revisi</h2><span class="xs muted">50 snapshot terakhir</span></div>
+      <p class="small u-d2c171b1" data-cloud-status>${esc(status.message)}${status.at ? ` · ${esc(new Date(status.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }))}` : ''}</p>
+      <div class="notice notice-info u-d2c171b1">${icon('alert')}<div><strong>Konflik tidak ditimpa otomatis.</strong> Jika cloud berubah dari perangkat lain, pilih tarik data cloud atau timpa dengan data lokal. Server menyimpan 50 snapshot revisi terakhir; restore hanya untuk manajer.</div></div>
+      <div class="section-title u-cafd2827"><h2>Riwayat revisi</h2><span class="xs muted">50 snapshot terakhir</span></div>
       <div data-cloud-history><p class="small muted">Memuat riwayat revisi…</p></div>
       `}
     </section>
@@ -345,7 +345,7 @@ function openUser(ctx, existing = null) {
       ${field('Jabatan', `<input class="input" name="jobTitle" value="${esc(existing?.jobTitle ?? '')}" placeholder="Admin / Owner, Sales, Operation" />`)}
       ${editing ? `<label class="checkline"><input type="checkbox" name="active" ${existing.active !== false ? 'checked' : ''} ${existing.id === ctx.user.id ? 'disabled' : ''} /> Akun aktif</label>` : field('PIN awal (4-6 angka)', `<input class="input" type="password" inputmode="numeric" maxlength="6" name="pin" required />`)}
     </div>
-    ${editing ? `<p class="xs muted" style="margin-top:10px">PIN tidak diubah di sini. Gunakan “Reset PIN”.</p>` : ''}`,
+    ${editing ? `<p class="xs muted u-d2c171b1">PIN tidak diubah di sini. Gunakan “Reset PIN”.</p>` : ''}`,
     onSubmit: async (form, close) => {
       const name = form.name.value.trim();
       const role = form.role.value;

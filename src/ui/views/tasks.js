@@ -70,18 +70,18 @@ export function render(ctx) {
       actions: `${can(role, 'task.create') ? `<button class="btn btn-primary" type="button" data-act="new-task">${icon('plus')} Buat tugas</button>` : ''}
         ${tasks.length ? `<button class="btn" type="button" data-act="print-queue">${icon('printer')} Cetak antrean</button>` : ''}`,
     })}
-    ${!online ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('printer')}<div><strong>Penugasan online nonaktif.</strong> Cetak tiket tugas dan tulis petugas di tiket; pembaruan status tetap manual di aplikasi lewat Mulai / Selesai.</div></div>` : ''}
-    <div class="kpi-strip" style="margin-bottom:16px">
+    ${!online ? `<div class="notice notice-info u-2b583d73">${icon('printer')}<div><strong>Penugasan online nonaktif.</strong> Cetak tiket tugas dan tulis petugas di tiket; pembaruan status tetap manual di aplikasi lewat Mulai / Selesai.</div></div>` : ''}
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Aktif', value: String(stats.active), meta: `${stats.dueToday} jatuh tempo hari ini`, tone: 'accent', iconName: 'listCheck' })}
       ${statCard({ label: 'Dikerjakan', value: String(stats.inProgress), meta: `${stats.blocked} terhambat` })}
       ${statCard({ label: 'Lewat jatuh tempo', value: String(stats.overdue), meta: 'Perlu keputusan', tone: 'warn', iconName: 'clock' })}
       ${statCard({ label: 'Potong kain', value: String(stats.cutting), meta: `Selesai hari ini ${stats.doneToday}`, iconName: 'cut' })}
     </div>
 
-    ${cutting.length ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('cut')}<div><strong>${cutting.length} tugas potong kain aktif.</strong> Periksa roll, lot, dan sisa sebelum memotong. Tugas tidak mengubah stok; potongan dicatat lewat faktur/proyek.</div></div>` : ''}
+    ${cutting.length ? `<div class="notice notice-warn u-2b583d73">${icon('cut')}<div><strong>${cutting.length} tugas potong kain aktif.</strong> Periksa roll, lot, dan sisa sebelum memotong. Tugas tidak mengubah stok; potongan dicatat lewat faktur/proyek.</div></div>` : ''}
 
-    <div class="filterbar" style="grid-template-columns:auto 1fr 1.4fr auto">
-      <div class="row" style="gap:6px">
+    <div class="filterbar u-1f331945">
+      <div class="row u-f0abc1db">
         ${[['open', 'Aktif'], ['done', 'Selesai'], ['all', 'Semua']].map(([k, label]) => `<button class="chip" type="button" data-status="${k}" aria-pressed="${filter.status === k}">${label}</button>`).join('')}
       </div>
       <select class="select" id="task-type" aria-label="Jenis tugas">
@@ -99,19 +99,19 @@ export function render(ctx) {
       </div>
     </section>
 
-    <div class="grid grid-2" style="margin-top:16px">
+    <div class="grid grid-2 u-1b0f4999">
       <section class="card card-pad">
         <h2>Alur operasi</h2>
-        <div class="flow" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px">
+        <div class="flow u-e7e307af">
           ${['receive', 'cutting', 'sewing', 'qc'].map((k, i) => `<div class="flow-step ${i === 0 ? 'current' : ''}"><strong>${esc(TASK_TYPE[k].label)}</strong>${i === 0 ? 'Hari ini' : 'Berikutnya'}</div>`).join('')}
         </div>
-        <div class="flow" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="flow u-252197b3">
           ${['transfer', 'shipment', 'opname'].map((k) => `<div class="flow-step"><strong>${esc(TASK_TYPE[k].label)}</strong>Terjadwal</div>`).join('')}
         </div>
       </section>
       <section class="card card-pad">
         <h2>Aturan tugas</h2>
-        <ul class="small muted" style="padding-left:16px;margin:8px 0 0;line-height:1.7">
+        <ul class="small muted u-05c37544">
           <li>Tugas hanya koordinasi; stok berubah lewat penerimaan, transfer, faktur, atau opname.</li>
           <li>Bukti fisik (foto/dokumen) bersifat opsional dan disimpan sebagai metadata.</li>
           <li>Operator melihat tugas gudang aktif; manajer melihat semua dan dapat menugaskan ulang.</li>
@@ -151,7 +151,7 @@ function openTask(ctx, task) {
     submitLabel: 'Tutup',
     wide: true,
     body: `
-      <div class="row" style="margin-bottom:12px">${badge(TASK_STATUS[task.status].label, TASK_STATUS[task.status].tone)} ${badge(PRIORITY[task.priority]?.label ?? task.priority, PRIORITY[task.priority]?.tone ?? 'muted')} ${isOverdue(task) ? badge('Lewat jatuh tempo', 'danger') : ''}</div>
+      <div class="row u-da12f285">${badge(TASK_STATUS[task.status].label, TASK_STATUS[task.status].tone)} ${badge(PRIORITY[task.priority]?.label ?? task.priority, PRIORITY[task.priority]?.tone ?? 'muted')} ${isOverdue(task) ? badge('Lewat jatuh tempo', 'danger') : ''}</div>
       <div class="grid grid-3">
         <div><div class="xs muted">Petugas</div><div class="small strong">${esc(assignee?.name ?? 'Belum ditugaskan')}</div></div>
         <div><div class="xs muted">Jatuh tempo</div><div class="small ${isOverdue(task) ? 'strong' : ''}">${esc(task.dueDate)}</div></div>
@@ -160,15 +160,15 @@ function openTask(ctx, task) {
         ${roll ? `<div><div class="xs muted">Roll</div><a class="small mono" href="#/stok/${roll.id}">${esc(roll.id)}</a></div>` : ''}
         ${project ? `<div><div class="xs muted">Proyek</div><a class="small" href="#/proyek/${project.id}">${esc(project.name)}</a></div>` : ''}
       </div>
-      ${task.notes ? `<div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>${esc(task.notes)}</div></div>` : ''}
-      ${task.status === 'blocked' && task.blockedReason ? `<div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div><strong>Terhambat:</strong> ${esc(task.blockedReason)}</div></div>` : ''}
-      ${task.completionNote ? `<div class="notice notice-teal" style="margin-top:12px">${icon('checkCircle')}<div><strong>Selesai:</strong> ${esc(task.completionNote)}</div></div>` : ''}
-      ${task.attachments?.length ? `<div style="margin-top:12px"><div class="xs muted">Bukti fisik</div>${task.attachments.map((a) => `<div class="row-between small"><span>${icon('camera')} ${esc(a.name)}</span><span class="xs muted">${esc(a.by)}</span></div>`).join('')}</div>` : ''}
-      ${task.printedAt ? `<div class="notice notice-teal" style="margin-top:12px">${icon('printer')}<div><strong>Tiket sudah dicetak ${task.printCount ?? 1}×.</strong> ${esc(task.printedBy ?? '')} · ${esc(new Date(task.printedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}. Perbarui status manual di aplikasi.</div></div>` : ''}
+      ${task.notes ? `<div class="notice notice-info u-56f43562">${icon('alert')}<div>${esc(task.notes)}</div></div>` : ''}
+      ${task.status === 'blocked' && task.blockedReason ? `<div class="notice notice-warn u-56f43562">${icon('alert')}<div><strong>Terhambat:</strong> ${esc(task.blockedReason)}</div></div>` : ''}
+      ${task.completionNote ? `<div class="notice notice-teal u-56f43562">${icon('checkCircle')}<div><strong>Selesai:</strong> ${esc(task.completionNote)}</div></div>` : ''}
+      ${task.attachments?.length ? `<div class="u-56f43562"><div class="xs muted">Bukti fisik</div>${task.attachments.map((a) => `<div class="row-between small"><span>${icon('camera')} ${esc(a.name)}</span><span class="xs muted">${esc(a.by)}</span></div>`).join('')}</div>` : ''}
+      ${task.printedAt ? `<div class="notice notice-teal u-56f43562">${icon('printer')}<div><strong>Tiket sudah dicetak ${task.printCount ?? 1}×.</strong> ${esc(task.printedBy ?? '')} · ${esc(new Date(task.printedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}. Perbarui status manual di aplikasi.</div></div>` : ''}
       <hr class="divider" />
-      <div class="xs muted" style="margin-bottom:6px">Riwayat</div>
+      <div class="xs muted u-4e420aff">Riwayat</div>
       <ul class="timeline">${(task.history ?? []).map((h) => `<li><div class="t-head"><strong>${esc(h.action)}</strong><time>${esc(new Date(h.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</time></div><div class="t-body">${esc(h.by ?? '')}${h.note ? ` · ${esc(h.note)}` : ''}</div></li>`).join('')}</ul>
-      ${actions.length ? `<div class="row" style="margin-top:14px">${actions.join('')}</div>` : ''}
+      ${actions.length ? `<div class="row u-d6f2af6e">${actions.join('')}</div>` : ''}
     `,
     onSubmit: (form, close) => close(),
     onMount(form, close) {

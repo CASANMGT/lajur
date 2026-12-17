@@ -21,6 +21,22 @@ test('EN dictionary has no duplicate keys and no empty translations', () => {
   assert.ok(keys.size >= 650, `expected broad dictionary coverage, got ${keys.size}`);
 });
 
+test('coverage threshold: core UI vocabulary is present in the EN dictionary', () => {
+  const keys = new Set();
+  const re = /^\s*'((?:[^'\\]|\\.)+)':/gm;
+  let m;
+  while ((m = re.exec(body))) keys.add(m[1]);
+  const required = [
+    'Simpan', 'Batal', 'Hapus', 'Cari', 'Filter', 'Reset', 'Penjualan', 'Pembelian', 'Pembayaran', 'Pengiriman',
+    'Buku Sample', 'Master Data', 'Produk & Varian', 'Mode Lanjutan', 'Aksi', 'Status', 'Total', 'Faktur', 'Roll',
+    'Privasi & retensi perangkat', 'Enkripsi lokal aktif', 'Buka kunci data lokal', 'Masukkan passphrase lokal',
+    'Hapus data lokal perangkat', 'Aktifkan enkripsi lokal', 'Matikan enkripsi lokal',
+  ];
+  const missing = required.filter((key) => !keys.has(key));
+  assert.deepEqual(missing, [], `missing required EN dictionary keys: ${missing.join(', ')}`);
+  assert.ok(keys.size >= 739, `dictionary coverage threshold: expected at least 739 entries, got ${keys.size}`);
+});
+
 test('core navigation and action labels are translated in EN', () => {
   setLanguage('en');
   const required = {

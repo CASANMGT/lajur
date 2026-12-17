@@ -36,7 +36,7 @@ export function render(ctx) {
       sub: 'Draf → reservasi → faktur/keluar stok → serah terima. Faktur adalah satu-satunya peristiwa pengurangan stok.',
       actions: `${can(role, 'project.create') ? `<button class="btn btn-primary" type="button" data-act="new-project">${icon('plus')} Proyek baru</button>` : ''}`,
     })}
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Proyek aktif', value: String(active.length), meta: 'Belum serah terima', tone: 'accent', iconName: 'layers' })}
       ${statCard({ label: 'Kekurangan material', value: String(shortageCount), meta: 'Perlu alokasi / pembelian', tone: 'warn' })}
       ${statCard({ label: 'Lewat target', value: String(overdueCount), meta: 'Perlu keputusan', tone: 'warn' })}
@@ -58,7 +58,7 @@ export function render(ctx) {
         </table>
       </div>
       <div class="mobile-cards">
-        ${rows.map(({ p, customer, short, cost, overdue }) => `<a class="roll-card" href="#/proyek/${p.id}" style="color:inherit;text-decoration:none">
+        ${rows.map(({ p, customer, short, cost, overdue }) => `<a class="roll-card u-7bb41747" href="#/proyek/${p.id}">
           <div class="top"><span class="id">${esc(p.id)}</span>${badge(PROJECT_STATUS[p.status].label, PROJECT_STATUS[p.status].tone)}</div>
           <div class="small strong">${esc(p.name)}</div>
           <div class="xs muted">${esc(customer?.name ?? '')} · target ${esc(p.targetDate)}${overdue ? ' · lewat' : ''}</div>
@@ -93,7 +93,7 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/proyek">← Semua proyek</a>
-        <div class="row" style="margin-top:6px">
+        <div class="row u-fe7b4979">
           <h1>${esc(p.name)}</h1>
           ${badge(PROJECT_STATUS[p.status].label, PROJECT_STATUS[p.status].tone)}
         </div>
@@ -102,14 +102,14 @@ function renderDetail(ctx) {
       <div class="page-actions">${actions.join('')}</div>
     </div>
 
-    <div class="flow" style="margin-bottom:16px">
+    <div class="flow u-87c136df">
       ${progress.map((s) => `<div class="flow-step ${s.state === 'done' ? 'done' : s.state === 'current' ? 'current' : ''}">
         <strong>${esc(s.label)}</strong>${s.state === 'done' ? 'Selesai' : s.state === 'current' ? 'Sekarang' : 'Menunggu'}
       </div>`).join('')}
     </div>
 
-    ${short.length && p.status !== 'handover' ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>${short.length} kebutuhan belum lengkap.</strong> Lengkapi alokasi sebelum reservasi atau faktur.</div></div>` : ''}
-    ${p.status === 'issued' ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('check')}<div><strong>Stok sudah keluar lewat faktur ${esc(p.invoiceId)}.</strong> Serah terima tidak mengurangi stok lagi.</div></div>` : ''}
+    ${short.length && p.status !== 'handover' ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>${short.length} kebutuhan belum lengkap.</strong> Lengkapi alokasi sebelum reservasi atau faktur.</div></div>` : ''}
+    ${p.status === 'issued' ? `<div class="notice notice-info u-2b583d73">${icon('check')}<div><strong>Stok sudah keluar lewat faktur ${esc(p.invoiceId)}.</strong> Serah terima tidak mengurangi stok lagi.</div></div>` : ''}
 
     <div class="grid grid-main">
       <div class="stack">
@@ -139,10 +139,10 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <div class="row-between"><h2>Instruksi potong & packing</h2><span class="badge no-dot">Tercetak</span></div>
-          <p class="small" style="white-space:pre-wrap;margin-top:10px">${esc(p.instructions || 'Belum ada instruksi.')}</p>
+          <p class="small u-d9ae4f55">${esc(p.instructions || 'Belum ada instruksi.')}</p>
           <hr class="divider" />
           <div class="xs muted">Catatan proyek</div>
-          <p class="small" style="margin-top:4px">${esc(p.notes || '—')}</p>
+          <p class="small u-96ad6099">${esc(p.notes || '—')}</p>
         </section>
 
         <section class="card">
@@ -160,26 +160,26 @@ function renderDetail(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Ringkasan</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Pelanggan</span><a class="small" href="#/pelanggan/${p.customerId}">${esc(customer?.name)}</a></div>
             <div class="row-between"><span class="small muted">Target</span><span class="small">${esc(p.targetDate)}</span></div>
             <div class="row-between"><span class="small muted">HPP material</span><span class="small num">${fmt.money(cost)}</span></div>
             <div class="row-between"><span class="small muted">Kekurangan</span><span class="small">${short.length ? `${short.length} baris` : 'Tidak ada'}</span></div>
           </div>
-          <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Pemenuhan sebagian di luar cakupan demo: proyek difakturkan sebagai satu dokumen.</div></div>
+          <div class="notice notice-info u-56f43562">${icon('alert')}<div>Pemenuhan sebagian di luar cakupan demo: proyek difakturkan sebagai satu dokumen.</div></div>
         </section>
 
         <section class="card card-pad">
-          <div class="row-between"><h2>Lampiran & foto</h2><label class="btn btn-sm" style="cursor:pointer">${icon('upload')} Tambah<input type="file" accept="image/*,.pdf" data-attach hidden /></label></div>
-          <p class="xs muted" style="margin-top:6px">Demo menyimpan nama berkas saja; isi berkas tidak diunggah.</p>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="row-between"><h2>Lampiran & foto</h2><label class="btn btn-sm u-3b6a3a65">${icon('upload')} Tambah<input type="file" accept="image/*,.pdf" data-attach hidden /></label></div>
+          <p class="xs muted u-fe7b4979">Demo menyimpan nama berkas saja; isi berkas tidak diunggah.</p>
+          <div class="stack-sm u-d2c171b1">
             ${(p.attachments ?? []).length ? p.attachments.map((a) => `<div class="row-between"><span class="small">${esc(a.name)}</span><span class="xs muted">${esc(a.type || '')}</span></div>`).join('') : '<p class="small muted">Belum ada lampiran.</p>'}
           </div>
         </section>
 
         <section class="card card-pad">
           <h2>Ketersediaan gudang lain</h2>
-          <div class="stack-sm" style="margin-top:8px">
+          <div class="stack-sm u-8a77e5a3">
             ${p.requirements.filter((r) => r.kind === 'fabric').flatMap((req) => {
               const sku = byId(db.skus, req.skuId);
               return db.warehouses.map((wh) => {
@@ -219,9 +219,9 @@ export function openCreate(ctx) {
         ${field('Catatan', `<input class="input" name="notes" placeholder="Referensi desain, PIC, dsb." />`, { full: true })}
         ${field('Gudang alokasi', `<select class="select" name="warehouse">${warehouseOptions(db, defaultWh)}</select>`)}
       </div>
-      <div class="section-title" style="margin:18px 0 6px"><h3>Kebutuhan material</h3></div>
+      <div class="section-title u-66be9e2f"><h3>Kebutuhan material</h3></div>
       <div id="req-rows">
-        <div class="alloc-row" data-req style="grid-template-columns:1fr 100px .8fr 34px">
+        <div class="alloc-row u-6909a108" data-req>
           <select class="select req-kind" aria-label="Jenis"><option value="fabric">Kain</option><option value="part">Spare part</option></select>
           <input class="input req-qty" inputmode="decimal" placeholder="meter" aria-label="Jumlah" />
           <select class="select req-product" aria-label="Produk">${skuOptions}</select>
@@ -229,7 +229,7 @@ export function openCreate(ctx) {
         </div>
       </div>
       <button class="btn btn-sm" type="button" data-add-req>${icon('plus')} Tambah kebutuhan</button>
-      <div class="notice notice-info" style="margin-top:14px">${icon('alert')}<div>Kebutuhan kain wajib dialokasikan ke roll tertentu; spare part memakai pcs.</div></div>
+      <div class="notice notice-info u-d6f2af6e">${icon('alert')}<div>Kebutuhan kain wajib dialokasikan ke roll tertentu; spare part memakai pcs.</div></div>
     `,
     onMount(form) {
       const rows = form.querySelector('#req-rows');
@@ -243,7 +243,7 @@ export function openCreate(ctx) {
       };
       form.querySelectorAll('[data-req]').forEach(bind);
       form.querySelector('[data-add-req]').addEventListener('click', () => {
-        rows.insertAdjacentHTML('beforeend', `<div class="alloc-row" data-req style="grid-template-columns:1fr 100px .8fr 34px">
+        rows.insertAdjacentHTML('beforeend', `<div class="alloc-row u-6909a108" data-req>
           <select class="select req-kind" aria-label="Jenis"><option value="fabric">Kain</option><option value="part">Spare part</option></select>
           <input class="input req-qty" inputmode="decimal" placeholder="meter" aria-label="Jumlah" />
           <select class="select req-product" aria-label="Produk">${skuOptions}</select>

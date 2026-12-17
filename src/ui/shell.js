@@ -223,16 +223,16 @@ export function renderShell(ctx, contentHtml) {
       </div>
     </div>` : '';
   const storageBanner = storage.lastError ? `
-    <div class="notice notice-danger" role="alert" style="margin:0 0 12px">
+    <div class="notice notice-danger u-249d0105" role="alert">
       ${icon('alert')}<div><strong>Penyimpanan lokal gagal.</strong> Perubahan terakhir belum tersimpan di perangkat ini. Segera ekspor backup JSON dari Pengaturan → Data dan hapus foto/lampiran lama, lalu muat ulang.</div>
     </div>` : '';
   const conflictBanner = cloud.state === 'conflict' ? `
-    <div class="notice notice-warn" role="alert" style="margin:0 0 12px">
+    <div class="notice notice-warn u-249d0105" role="alert">
       ${icon('alert')}<div><strong>Konflik sinkron cloud.</strong> ${esc(cloud.message)} <button class="btn btn-sm" type="button" data-action="resolve-conflict">Pilih tindakan</button></div>
     </div>` : '';
   const defaultPin = user ? (isServerAuth() ? Boolean(user.defaultPin) : Boolean(pinStatus(user.id)?.defaultPin)) : false;
   const pinBanner = defaultPin ? `
-    <div class="notice notice-warn" role="status" data-default-pin-banner style="margin:0 0 12px">
+    <div class="notice notice-warn u-249d0105" role="status" data-default-pin-banner>
       ${icon('alert')}<div><strong>PIN default masih aktif.</strong> Wajib ganti PIN melalui menu Akun sebelum perangkat dipakai bersama. <button class="btn btn-sm" type="button" data-action="account">Ganti PIN sekarang</button></div>
     </div>` : '';
 
@@ -324,14 +324,14 @@ export function openNotificationCenter(ctx) {
     const phone = row.customer?.whatsapp || row.customer?.phone || '';
     const message = buildPaymentReminderMessage(db, row.invoice, row.customer);
     const waUrl = whatsappReminderUrl(phone, message);
-    return `<div class="card card-pad" style="margin-bottom:10px">
-      <div class="row-between" style="gap:10px;flex-wrap:wrap">
+    return `<div class="card card-pad u-761d3add">
+      <div class="row-between u-e4a4232f">
         <div>
-          <div class="row" style="gap:6px;flex-wrap:wrap"><strong class="mono">${esc(row.invoice.id)}</strong>${`<span class="badge badge-${row.tone === 'danger' ? 'danger' : row.tone === 'warn' ? 'warn' : 'info'} no-dot">${esc(row.label)}</span>`}</div>
+          <div class="row u-ca6f5db4"><strong class="mono">${esc(row.invoice.id)}</strong>${`<span class="badge badge-${row.tone === 'danger' ? 'danger' : row.tone === 'warn' ? 'warn' : 'info'} no-dot">${esc(row.label)}</span>`}</div>
           <div class="small strong">${esc(row.customer?.name ?? row.invoice.customerName)}</div>
           <div class="xs muted">Jatuh tempo ${esc(row.invoice.dueDate)} · sisa ${fmt.money(row.outstanding)}${row.overdue ? ` · lewat ${row.overdue} hari` : row.daysLeft === 0 ? ' · hari ini' : ` · ${row.daysLeft} hari lagi`}</div>
         </div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">
+        <div class="row u-ca6f5db4">
           ${waUrl
             ? `<a class="btn btn-sm btn-primary" href="${esc(waUrl)}" target="_blank" rel="noopener">${icon('phone')} Kirim Pengingat WhatsApp</a>`
             : `<button class="btn btn-sm" type="button" disabled title="Nomor WhatsApp customer belum diisi">${icon('phone')} WhatsApp</button>`}
@@ -341,7 +341,7 @@ export function openNotificationCenter(ctx) {
     </div>`;
   }).join('');
   const body = all.length
-    ? `<div class="notice notice-info" style="margin-bottom:12px">${icon('bell')}<div><strong>${all.length} pengingat pembayaran customer.</strong> Aturan: H-3 sebelum jatuh tempo, saat jatuh tempo, dan setiap 7 hari setelah lewat jatuh tempo.</div></div>${rows}`
+    ? `<div class="notice notice-info u-da12f285">${icon('bell')}<div><strong>${all.length} pengingat pembayaran customer.</strong> Aturan: H-3 sebelum jatuh tempo, saat jatuh tempo, dan setiap 7 hari setelah lewat jatuh tempo.</div></div>${rows}`
     : `<div class="empty">${icon('checkCircle')}<strong>Tidak ada pengingat jatuh tempo hari ini</strong><p>Pengingat muncul H-3 sebelum jatuh tempo, saat jatuh tempo, dan setiap 7 hari bila lewat jatuh tempo.</p></div>`;
   openModal({
     title: 'Pusat Notifikasi',
@@ -374,12 +374,12 @@ function openAccount(ctx) {
       </div>
       <hr class="divider" />
       <h3>Ganti PIN</h3>
-      <div class="form-grid" style="margin-top:8px">
+      <div class="form-grid u-8a77e5a3">
         ${field('PIN saat ini', `<input class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" name="pinCurrent" />`)}
         ${field('PIN baru', `<input class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" name="pinNext" />`)}
         ${field('Ulangi PIN baru', `<input class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" name="pinRepeat" />`)}
       </div>
-      <p class="xs muted" style="margin-top:8px">4–6 angka. Hindari 1234, 0000, atau angka berulang.</p>
+      <p class="xs muted u-8a77e5a3">4–6 angka. Hindari 1234, 0000, atau angka berulang.</p>
     `,
     extraFooter: `<button class="btn btn-danger" type="button" data-logout>${icon('logout')} Keluar</button>`,
     onMount(form) {
@@ -443,7 +443,7 @@ function openQuickOpname(ctx, session, line) {
     submitLabel: 'Simpan ke opname',
     autoFocus: false,
     body: `
-      <div class="card card-pad" style="background:var(--ivory-50);margin-bottom:12px">
+      <div class="card card-pad u-498ca687">
         <div class="row-between"><span class="muted">Roll</span><strong class="mono">${esc(line.rollId)}</strong></div>
         <div class="row-between"><span class="muted">Lot</span><strong class="mono">${esc(line.lot)}</strong></div>
         <div class="row-between"><span class="muted">Koleksi / motif</span><strong>${esc(sku?.collectionName ?? '—')} · ${esc(sku?.colourName || sku?.colourCode || '—')}</strong></div>
@@ -456,7 +456,7 @@ function openQuickOpname(ctx, session, line) {
       </select>`)}
       ${field('Meter fisik (bisa diubah)', `<input class="input" name="meter" inputmode="decimal" value="${defaultMm > 0 ? esc(String(defaultMm / 1000).replace('.', ',')) : ''}" placeholder="Contoh: 58,5" />`, { hint: 'Default dari meter sistem. Ubah kapan saja sebelum menyimpan.' })}
       <div class="notice notice-info">${icon('alert')}<div>Sesi ${esc(session.id)} · putaran ${session.countRound ?? 1}. Penghitung: ${esc(ctx.user.name)}. Opname tidak membuat RL/lot baru.</div></div>
-      <div class="row" style="margin-top:10px"><a class="btn btn-sm" href="#/opname/${session.id}">Buka sesi opname</a></div>
+      <div class="row u-d2c171b1"><a class="btn btn-sm" href="#/opname/${session.id}">Buka sesi opname</a></div>
     `,
     onSubmit(form, close) {
       const absent = form.mode.value === 'absent';
@@ -495,7 +495,7 @@ function openRollLookup(ctx, roll) {
         <div class="row-between"><span class="muted">Tersedia</span><strong>${fmtMetres(Number(roll.currentMm) - Number(roll.reservedMm || 0))}</strong></div>
         <div class="row-between"><span class="muted">Status</span><strong>${esc(roll.status)}</strong></div>
       </div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Tidak ada sesi opname aktif. Scan ini hanya menampilkan stok; buka detail roll untuk riwayat lengkap.</div></div>
+      <div class="notice notice-info u-56f43562">${icon('alert')}<div>Tidak ada sesi opname aktif. Scan ini hanya menampilkan stok; buka detail roll untuk riwayat lengkap.</div></div>
     `,
     onSubmit(form, close) {
       close();
@@ -519,7 +519,7 @@ function openCloudConflict() {
     wide: true,
     extraFooter: `<button class="btn btn-danger" type="button" data-conflict-local>Timpa dengan data lokal</button>`,
     body: `<div class="notice notice-warn">${icon('alert')}<div><strong>Revisi cloud ${esc(info.revision || current.revision || '—')}</strong>${info.updatedBy ? ` · diubah oleh ${esc(info.updatedBy)}` : ''}${info.updatedAt ? ` · ${esc(new Date(info.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}` : ''}.</div></div>
-      <p class="small" style="margin-top:10px">Pilih <strong>Tarik data cloud</strong> untuk memakai versi server dan membuang perubahan lokal yang belum terkirim. Pilih <strong>Timpa dengan data lokal</strong> hanya jika Anda yakin data perangkat ini yang benar.</p>`,
+      <p class="small u-d2c171b1">Pilih <strong>Tarik data cloud</strong> untuk memakai versi server dan membuang perubahan lokal yang belum terkirim. Pilih <strong>Timpa dengan data lokal</strong> hanya jika Anda yakin data perangkat ini yang benar.</p>`,
     onMount(form, close) {
       form.querySelector('[data-conflict-local]')?.addEventListener('click', async () => {
         const ok = await confirmAction({

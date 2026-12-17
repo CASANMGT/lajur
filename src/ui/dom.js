@@ -105,7 +105,7 @@ export function badge(label, tone = 'muted', { dot = true, className = '' } = {}
 
 export function swatch(sku, size = '') {
   if (sku?.swatch) {
-    return `<span class="swatch ${size}" style="background:${esc(sku.swatch)}" role="img" aria-label="Contoh warna ${esc(sku.colourName || sku.colourCode)}"></span>`;
+    return `<span class="swatch ${size}" data-dyn-style="background:${esc(sku.swatch)}" role="img" aria-label="Contoh warna ${esc(sku.colourName || sku.colourCode)}"></span>`;
   }
   return `<span class="swatch swatch-unset ${size}" role="img" aria-label="Swatch belum diset">?</span>`;
 }
@@ -237,7 +237,7 @@ export function openModal({
     <div class="modal-wrap" data-modal-wrap>
       <div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head">
-          <div style="flex:1">
+          <div class="u-97445a8d">
             <h2 id="modal-title">${esc(title)}</h2>
             ${description ? `<p>${esc(description)}</p>` : ''}
           </div>
@@ -245,7 +245,7 @@ export function openModal({
         </div>
         <form novalidate>
           <div class="modal-body">
-            <div data-modal-error class="notice notice-danger" role="alert" tabindex="-1" hidden style="margin-bottom:12px"></div>
+            <div data-modal-error class="notice notice-danger u-da12f285" role="alert" tabindex="-1" hidden></div>
             ${body}
           </div>
           <div class="modal-foot">
@@ -336,7 +336,7 @@ export function openDrawer({
     <button type="button" class="drawer-scrim scrim" data-modal-close aria-label="Tutup panel" tabindex="-1"></button>
     <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
       <div class="drawer-head">
-        <div class="titles" style="flex:1">
+        <div class="titles u-97445a8d">
           <h2 id="drawer-title">${esc(title)}</h2>
           ${description ? `<p>${esc(description)}</p>` : ''}
         </div>
@@ -344,7 +344,7 @@ export function openDrawer({
       </div>
       <form novalidate>
         <div class="drawer-body">
-          <div data-modal-error class="notice notice-danger" role="alert" tabindex="-1" hidden style="margin-bottom:12px"></div>
+          <div data-modal-error class="notice notice-danger u-da12f285" role="alert" tabindex="-1" hidden></div>
           ${body}
         </div>
         <div class="drawer-foot">
@@ -426,7 +426,7 @@ export function openImagePreview({ src, alt = '', title = 'Pratinjau gambar' } =
     <div class="modal-wrap" data-modal-wrap>
       <div class="modal image-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="modal-head">
-          <div style="flex:1"><h2>${esc(title)}</h2></div>
+          <div class="u-97445a8d"><h2>${esc(title)}</h2></div>
           <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">${icon('x')}</button>
         </div>
         <div class="modal-body image-body">
@@ -503,46 +503,11 @@ export function printDocument(title, innerHtml, { plain = false, pageSize = 'A4'
     return;
   }
   const origin = window.location.origin;
+  const pageRule = `@page { size: ${pageSize}; margin: ${margin ?? (plain ? '8mm' : '16mm')}; }`;
   win.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title>
-    <style>
-      @page { size: ${pageSize}; margin: ${margin ?? (plain ? '8mm' : '16mm')}; }
-      * { box-sizing: border-box; }
-      body { font: 12px/1.5 Inter, "Segoe UI", system-ui, sans-serif; color: #172b3a; margin: 0; padding-top: 56px; }
-      ${plain ? '.doc-head, .foot { display: none !important; }' : ''}
-      h1 { font-size: 18px; margin: 0 0 2px; letter-spacing: -0.02em; }
-      h2 { font-size: 14px; margin: 18px 0 6px; }
-      .doc-head { display: flex; justify-content: space-between; border-bottom: 1px solid #cfc6b6; padding-bottom: 10px; margin-bottom: 14px; }
-      .doc-head small { color: #62727c; }
-      .brand { font-weight: 800; letter-spacing: -0.03em; font-size: 20px; }
-      .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-      .meta div span { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: #62727c; }
-      .meta div strong { font-size: 12px; }
-      table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
-      th { text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: #62727c; border-bottom: 1px solid #cfc6b6; padding: 6px 6px; }
-      td { border-bottom: 1px solid #e4ded2; padding: 7px 6px; vertical-align: top; }
-      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-      .foot { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; font-size: 10px; color: #62727c; }
-      .sign { border-top: 1px solid #172b3a; margin-top: 44px; padding-top: 4px; }
-      .note { background: #f6f3ed; padding: 10px; border-radius: 6px; font-size: 10.5px; }
-      .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #eef4f2; font-size: 9px; font-weight: 600; }
-      .pdf-toolbar {
-        position: fixed; inset: 0 0 auto 0; z-index: 9999;
-        display: flex; align-items: center; justify-content: flex-end; gap: 8px;
-        padding: 10px 14px; background: #172b3a; color: #f6f3ed;
-        font: 12px/1.2 Inter, "Segoe UI", system-ui, sans-serif;
-      }
-      .pdf-toolbar strong { margin-right: auto; font-size: 12px; }
-      .pdf-toolbar button {
-        min-height: 36px; padding: 7px 12px; border-radius: 7px; border: 1px solid #4d7a78;
-        background: #4d7a78; color: #fff; font: inherit; cursor: pointer;
-      }
-      .pdf-toolbar button.secondary { background: transparent; color: #f6f3ed; }
-      .pdf-toolbar button:disabled { opacity: .6; cursor: wait; }
-      @media print {
-        body { padding-top: 0; }
-        .pdf-toolbar, .no-print { display: none !important; }
-      }
-    </style></head><body>
+    <link rel="stylesheet" href="${esc(origin)}/src/styles/print.css" />
+    <link rel="stylesheet" href="${esc(origin)}/src/styles/utilities.css" />
+    </head><body>
     <div class="pdf-toolbar" id="pdf-toolbar">
       <strong>Dokumen siap</strong>
       <button type="button" class="secondary" id="pdf-print">Cetak</button>
@@ -550,13 +515,18 @@ export function printDocument(title, innerHtml, { plain = false, pageSize = 'A4'
     </div>
     ${plain ? '' : `<div class="doc-head">
       <div><div class="brand">lavishome</div><small>PT Lavishome Tekstil Nusantara · Gudang Tekstil</small></div>
-      <div style="text-align:right"><small>${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</small></div>
+      <div class="u-54c2afb7"><small>${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</small></div>
     </div>`}
     ${innerHtml}
     ${plain ? '' : `<div class="foot"><div>Dibuat oleh<div class="sign">Nama & tanggal</div></div><div>Diperiksa<div class="sign">Nama & tanggal</div></div><div>Diterima<div class="sign">Nama & tanggal</div></div></div>`}
     <script type="module" src="${esc(origin)}/src/print-doc.js"></script>
     </body></html>`);
   win.document.close();
+  try {
+    const sheet = win.CSSStyleSheet ? new win.CSSStyleSheet() : new CSSStyleSheet();
+    sheet.insertRule(pageRule, 0);
+    win.document.adoptedStyleSheets = [sheet];
+  } catch { /* print.css @page A4 fallback remains */ }
   win.focus();
 }
 

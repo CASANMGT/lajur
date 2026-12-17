@@ -12,7 +12,7 @@ import { auditTrail } from '../../domain/master.js';
 import { buildSupplierPlanFromRows, importSupplierPlan } from '../../domain/supplier-plan.js';
 import { readSpreadsheetRows } from '../excel.js';
 import { BANKS } from '../../data/banks.js';
-import { pageHead, statCard, can } from './common.js';
+import { pageHead, statCard, can, listToolbar } from './common.js';
 import { pagerHtml as sharedPagerHtml } from './pagination.js';
 
 const PAGE_SIZE = 10;
@@ -212,7 +212,7 @@ function cardsHtml(role, rows, perfMap, activityMap) {
     return `<div class="roll-card cust-card" data-href="#/pemasok/${esc(supplier.id)}" role="link" tabindex="0">
       <div class="top">
         <span class="id">${esc(supplierCode(supplier))}</span>
-        <span class="row" style="gap:4px">${badge(originImport ? 'Impor' : 'Lokal', originImport ? 'copper' : 'teal', { dot: false })}${badge(status.label, status.tone, { dot: false })}</span>
+        <span class="row u-d7676839">${badge(originImport ? 'Impor' : 'Lokal', originImport ? 'copper' : 'teal', { dot: false })}${badge(status.label, status.tone, { dot: false })}</span>
       </div>
       <div class="small strong">${esc(supplier.name)}</div>
       <div class="xs muted">${esc([typeLabel(supplier), categoryOf(supplier), contact?.name, contact?.phone || supplier.phone].filter(Boolean).join(' · ') || '—')}</div>
@@ -280,13 +280,13 @@ export function render(ctx) {
     </div>
 
     <section class="card cust-card-wrap" id="supplier-table-card">
-      <div class="cust-toolbar">
-        <div class="search cust-search">
-          ${icon('search')}
-          <input class="input" id="supplier-search" type="search" placeholder="Cari kode, nama, alamat, atau kontak..." value="${esc(listState.q)}" aria-label="Cari supplier" />
-        </div>
-        <button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="supplier-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="supplier-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>
-      </div>
+      ${listToolbar({
+        searchAttr: 'id="supplier-search"',
+        searchValue: listState.q,
+        placeholder: 'Cari kode, nama, alamat, atau kontak...',
+        label: 'Cari supplier',
+        children: `<button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="supplier-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="supplier-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>`,
+      })}
       <div class="cust-filter-panel" id="supplier-filter-panel" ${listState.filterOpen ? '' : 'hidden'}>
         <div class="field">
           <label for="supplier-filter-status">Status</label>
@@ -363,12 +363,12 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/pemasok">← Semua supplier</a>
-        <div class="row" style="margin-top:6px"><h1>${esc(supplier.name)}</h1>${badge(statusInfo.label, statusInfo.tone, { dot: false })} ${badge(originImport ? 'Impor' : 'Lokal', originImport ? 'copper' : 'teal', { dot: false })} ${badge(categoryOf(supplier), 'muted', { dot: false })}</div>
+        <div class="row u-fe7b4979"><h1>${esc(supplier.name)}</h1>${badge(statusInfo.label, statusInfo.tone, { dot: false })} ${badge(originImport ? 'Impor' : 'Lokal', originImport ? 'copper' : 'teal', { dot: false })} ${badge(categoryOf(supplier), 'muted', { dot: false })}</div>
         <p class="sub">${esc(supplierCode(supplier))}${supplier.address ? ` · ${esc(supplier.address)}` : ''}${supplier.city ? ` · ${esc(supplier.city)}` : ''}</p>
       </div>
       <div class="page-actions">${actions.join('')}</div>
     </div>
-    ${!active ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Supplier nonaktif.</strong> Riwayat PO, tagihan, harga, dan performa tetap tersimpan, tetapi supplier tidak dapat dipilih untuk PO baru. Aktifkan kembali melalui tombol Aktifkan.</div></div>` : ''}
+    ${!active ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>Supplier nonaktif.</strong> Riwayat PO, tagihan, harga, dan performa tetap tersimpan, tetapi supplier tidak dapat dipilih untuk PO baru. Aktifkan kembali melalui tombol Aktifkan.</div></div>` : ''}
 
     <div class="grid grid-main">
       <div class="stack">
@@ -379,14 +379,14 @@ function renderDetail(ctx) {
               ? badge('Belum ada data', 'muted', { dot: false })
               : badge(`${perf.score} / 100 · ${perf.band.label}`, perf.band.tone, { dot: false })}
           </div>
-          <div class="kpi-strip supp-perf-strip" style="margin-top:12px">
+          <div class="kpi-strip supp-perf-strip u-56f43562">
             ${statCard({ label: 'PO terbit', value: String(perf?.poCount ?? 0), meta: 'Termasuk draf & selesai' })}
             ${statCard({ label: 'Penerimaan', value: String(perf?.receiptCount ?? 0), meta: 'Dokumen GR' })}
             ${statCard({ label: 'Tepat waktu', value: String(perf?.onTimeReceipts ?? 0), meta: 'Sesuai estimasi tiba' })}
             ${statCard({ label: 'Terlambat', value: String(perf?.lateReceipts ?? 0), meta: 'Lewat estimasi', tone: perf?.lateReceipts ? 'warn' : '' })}
             ${statCard({ label: 'Retur', value: String(perf?.returnCount ?? 0), meta: 'Retur pemasok', tone: perf?.returnCount ? 'warn' : '' })}
           </div>
-          <p class="xs muted" style="margin-top:10px">Rumus skor: 100 − (60 × porsi penerimaan terlambat) − (10 × retur, maksimal 30). Tanpa penerimaan, skor belum dihitung.</p>
+          <p class="xs muted u-d2c171b1">Rumus skor: 100 − (60 × porsi penerimaan terlambat) − (10 × retur, maksimal 30). Tanpa penerimaan, skor belum dihitung.</p>
         </section>
 
         <section class="card">
@@ -400,7 +400,7 @@ function renderDetail(ctx) {
               ${showMoney ? `<td class="num">${fmt.money(po.total ?? 0)}</td>` : ''}
               <td>${badge(PO_STATUS[po.status]?.label ?? po.status, PO_STATUS[po.status]?.tone ?? 'muted')}</td>
             </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('receipt')}<strong>Belum ada purchase order</strong></div>`}
+          </table></div>` : `<div class="empty u-ddaf9ee3">${icon('receipt')}<strong>Belum ada purchase order</strong></div>`}
         </section>
 
         <section class="card">
@@ -421,7 +421,7 @@ function renderDetail(ctx) {
                 <td>${badge(status.label, status.tone)}</td>
               </tr>`;
             }).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('receipt')}<strong>Belum ada tagihan</strong></div>`}
+          </table></div>` : `<div class="empty u-ddaf9ee3">${icon('receipt')}<strong>Belum ada tagihan</strong></div>`}
         </section>
 
         ${returns.length ? `<section class="card">
@@ -457,7 +457,7 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Jejak perubahan</h2>
-          <ul class="timeline" style="margin-top:10px">
+          <ul class="timeline u-d2c171b1">
             ${trail.length ? trail.map((entry) => `<li>
               <div class="t-head"><strong>${esc(entry.action)}</strong><time>${esc(fmt.datetime(entry.at))}</time></div>
               <div class="t-body">${esc(entry.userName)} · ${esc(entry.detail)}</div>
@@ -469,7 +469,7 @@ function renderDetail(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Informasi supplier</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             ${infoRow('Kode supplier', `<span class="mono">${esc(supplierCode(supplier))}</span>`)}
             ${infoRow('Tipe badan usaha', esc(typeLabel(supplier)))}
             ${infoRow('Kategori', esc(categoryOf(supplier)))}
@@ -497,28 +497,28 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <div class="row-between"><h2>Kontak</h2><span class="badge no-dot">${contacts.length}</span></div>
-          ${contacts.length ? `<div class="stack-sm" style="margin-top:10px">
+          ${contacts.length ? `<div class="stack-sm u-d2c171b1">
             ${contacts.map((contact) => `<div>
-              <div class="row" style="gap:6px;flex-wrap:wrap"><strong class="small">${esc(contact.name || 'Tanpa nama')}</strong>${contact.primary ? badge('Utama', 'teal', { dot: false }) : ''}${contact.role ? `<span class="xs muted">${esc(contact.role)}</span>` : ''}</div>
+              <div class="row u-ca6f5db4"><strong class="small">${esc(contact.name || 'Tanpa nama')}</strong>${contact.primary ? badge('Utama', 'teal', { dot: false }) : ''}${contact.role ? `<span class="xs muted">${esc(contact.role)}</span>` : ''}</div>
               <div class="xs muted">${esc([contact.phone, contact.email].filter(Boolean).join(' · ') || '—')}</div>
             </div>`).join('')}
-          </div>` : '<p class="small muted" style="margin-top:8px">Belum ada kontak.</p>'}
+          </div>` : '<p class="small muted u-8a77e5a3">Belum ada kontak.</p>'}
         </section>
 
         <section class="card card-pad">
           <div class="row-between"><h2>Rekening bank</h2><span class="badge no-dot">${banks.length}</span></div>
-          ${banks.length ? `<div class="stack-sm" style="margin-top:10px">
+          ${banks.length ? `<div class="stack-sm u-d2c171b1">
             ${banks.map((bank) => `<div>
-              <div class="row" style="gap:6px;flex-wrap:wrap"><strong class="small">${esc(bank.bankName || bank.bank || 'Bank')}</strong>${bank.primary ? badge('Utama', 'teal', { dot: false }) : ''}${bank.currency ? badge(bank.currency, 'muted', { dot: false }) : ''}</div>
+              <div class="row u-ca6f5db4"><strong class="small">${esc(bank.bankName || bank.bank || 'Bank')}</strong>${bank.primary ? badge('Utama', 'teal', { dot: false }) : ''}${bank.currency ? badge(bank.currency, 'muted', { dot: false }) : ''}</div>
               <div class="small mono">${esc(bank.accountNumber || '—')}</div>
               <div class="xs muted">${esc([bank.accountHolder, bank.branch].filter(Boolean).join(' · ') || '—')}</div>
             </div>`).join('')}
-          </div>` : '<p class="small muted" style="margin-top:8px">Belum ada rekening bank.</p>'}
+          </div>` : '<p class="small muted u-8a77e5a3">Belum ada rekening bank.</p>'}
         </section>
 
         <section class="card card-pad">
           <h2>Kebijakan supplier</h2>
-          <ul class="small muted" style="padding-left:16px;margin:8px 0 0;line-height:1.6">
+          <ul class="small muted u-9a798532">
             <li>Master supplier dipakai bersama oleh kedua PT.</li>
             <li>Supplier Nonaktif tetap menyimpan riwayat, tetapi tidak dapat dipilih untuk PO baru.</li>
             <li>Skor performa berasal dari penerimaan tepat waktu dan retur pemasok.</li>
@@ -557,9 +557,9 @@ function bankRowHtml(bank = {}, primary = false, defaultCurrency = 'IDR') {
       <input class="input b-branch" placeholder="Cabang (opsional)" value="${esc(bank.branch ?? '')}" aria-label="Cabang bank" />
     </div>
     <div class="repeat-foot">
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="row u-f78bd55b">
         <label class="checkline"><input type="radio" name="primaryBank" class="b-primary" ${primary ? 'checked' : ''} /> Rekening utama</label>
-        <select class="select b-currency" aria-label="Mata uang rekening" style="width:auto;min-height:30px;padding:0 24px 0 8px">
+        <select class="select b-currency u-79a8a688" aria-label="Mata uang rekening">
           ${['IDR', 'CNY', 'USD'].map((code) => `<option value="${code}" ${currency === code ? 'selected' : ''}>${code}</option>`).join('')}
         </select>
       </div>
@@ -613,7 +613,7 @@ function openSupplierDrawer(ctx, supplier = null, prefill = {}) {
       ${field('NIB', `<input class="input" name="nib" value="${val('nib')}" placeholder="Nomor Induk Berusaha" maxlength="24" />`)}
       <div class="field">
         <span class="field-label">Status PKP</span>
-        <label class="checkline" style="min-height:38px"><input type="checkbox" name="isPkp" ${supplier?.isPkp ? 'checked' : ''} /> Wajib pungut PPN (PKP)</label>
+        <label class="checkline u-b3a52872"><input type="checkbox" name="isPkp" ${supplier?.isPkp ? 'checked' : ''} /> Wajib pungut PPN (PKP)</label>
       </div>
       ${field('Incoterm', `<input class="input" name="incoterm" value="${val('incoterm')}" placeholder="FOB Ningbo" />`)}
       ${field('Pelabuhan', `<input class="input" name="port" value="${val('port')}" placeholder="Ningbo → Tanjung Priok" />`)}
@@ -624,7 +624,7 @@ function openSupplierDrawer(ctx, supplier = null, prefill = {}) {
       ${field('Catatan', `<input class="input" name="notes" value="${val('notes')}" />`)}
 
       <div class="supp-section span-2">
-        <div class="row-between" style="margin-bottom:8px">
+        <div class="row-between u-fdf33f23">
           <div><h3>Kontak</h3><p class="xs muted">PIC utama dipakai di kolom Kontak Person. Tambah kontak sales, finance, atau logistik bila perlu.</p></div>
           <button class="btn btn-sm" type="button" data-add-contact>${icon('plus')} Tambah kontak</button>
         </div>
@@ -632,7 +632,7 @@ function openSupplierDrawer(ctx, supplier = null, prefill = {}) {
       </div>
 
       <div class="supp-section span-2">
-        <div class="row-between" style="margin-bottom:8px">
+        <div class="row-between u-fdf33f23">
           <div><h3>Rekening bank</h3><p class="xs muted">Rekening utama dipakai untuk pembayaran; rekening lain disimpan sebagai referensi.</p></div>
           <button class="btn btn-sm" type="button" data-add-bank>${icon('plus')} Tambah rekening</button>
         </div>
@@ -798,7 +798,7 @@ function openSupplierImport(ctx) {
     wide: true,
     body: `<div class="form-grid">
       ${field('File Excel / CSV', `<input class="input" type="file" name="file" accept=".xlsx,.xls,.csv" />`, { hint: 'Header wajib: NAMA SUPPLIER atau KODE SUPPLIER. Maksimal 10 MB.' })}
-      <div class="span-2 row" style="margin:4px 0">
+      <div class="span-2 row u-557d84c0">
         <button class="btn btn-sm" type="button" data-read-suppliers>${icon('upload')} Baca file</button>
         <button class="btn btn-sm" type="button" data-download-supplier-template>${icon('download')} Unduh template CSV</button>
       </div>
@@ -825,7 +825,7 @@ function openSupplierImport(ctx) {
           return;
         }
         const duplicates = duplicatesOf(plan);
-        summary.innerHTML = `<div class="grid grid-3" style="margin:8px 0">
+        summary.innerHTML = `<div class="grid grid-3 u-f5554e45">
           ${statCard({ label: 'Supplier', value: String(plan.suppliers.length), meta: `${plan.suppliers.length - duplicates} baru` })}
           ${statCard({ label: 'Duplikat', value: String(duplicates), meta: 'Akan dilewati' })}
           ${statCard({ label: 'Sumber', value: /\.csv$/i.test(plan.source) ? 'CSV' : 'Excel', meta: esc(plan.source) })}

@@ -51,7 +51,7 @@ export function render(ctx) {
       sub: 'Saldo saat ini dihitung dari catatan yang sama dengan layar operasional. Bukan buku besar akuntansi.',
       actions: `<button class="btn" type="button" data-act="export-stock">${icon('download')} Ekspor stok</button>`,
     })}
-    <div class="notice notice-info" style="margin-bottom:14px">${icon('alert')}<div><strong>Laporan keuangan bersifat perusahaan.</strong> Laba per gudang memerlukan kebijakan atribusi eksplisit; transfer internal tidak pernah menghasilkan laba. Angka di sini adalah ringkasan manajemen, bukan laporan pajak/akuntansi lengkap.</div></div>
+    <div class="notice notice-info u-2b583d73">${icon('alert')}<div><strong>Laporan keuangan bersifat perusahaan.</strong> Laba per gudang memerlukan kebijakan atribusi eksplisit; transfer internal tidak pernah menghasilkan laba. Angka di sini adalah ringkasan manajemen, bukan laporan pajak/akuntansi lengkap.</div></div>
 
     <div class="tabs" role="tablist" aria-label="Jenis laporan">
       ${tabs.map(([k, label]) => `<button class="tab" type="button" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
@@ -110,7 +110,7 @@ function renderStock(ctx, value) {
       </table></div>
     </section>
 
-    <div class="grid grid-2" style="margin-top:16px">
+    <div class="grid grid-2 u-1b0f4999">
       <section class="card">
         <div class="card-head"><div><h2>Slow-moving & dormant</h2><p>Tidak terjual ≥ 90 hari.</p></div></div>
         <div class="table-wrap"><table class="data">
@@ -150,7 +150,7 @@ function renderSales(ctx, sales) {
           <div class="value">${Math.round(samples.rate)}%</div>
           <div class="meta">${samples.converted} dari ${samples.total} sample berujung pembelian</div>
         </div>
-        <div class="meter" style="margin:8px 0 12px"><i style="width:${Math.min(100, samples.rate)}%"></i></div>
+        <div class="meter u-6b4b69f4"><i data-dyn-style="width:${Math.min(100, samples.rate)}%"></i></div>
         <a class="btn btn-sm btn-block" href="#/pelanggan">Lihat pelanggan</a>
       </section>
     </div>
@@ -215,9 +215,9 @@ function renderProduction(ctx) {
       </section>
       <section class="card card-pad">
         <h2>Kapasitas</h2>
-        <div class="stack" style="margin-top:10px">
+        <div class="stack u-d2c171b1">
           ${capacity.map((c) => `<div><div class="row-between"><span class="small strong">${esc(c.label)}</span><span class="xs muted">${c.load}/${c.capacity} · ${c.days} hari</span></div>
-            <div class="meter" style="margin-top:4px"><i class="${c.utilPct > 100 ? 'danger' : c.utilPct > 70 ? 'warn' : ''}" style="width:${Math.min(100, c.utilPct)}%"></i></div>
+            <div class="meter u-96ad6099"><i class="${c.utilPct > 100 ? 'danger' : c.utilPct > 70 ? 'warn' : ''}" data-dyn-style="width:${Math.min(100, c.utilPct)}%"></i></div>
             <div class="xs muted">${fmt.money(c.rate)} / piece</div></div>`).join('')}
         </div>
       </section>
@@ -274,7 +274,7 @@ function renderFinance(ctx, ar, ap) {
       </section>
     </div>
 
-    <div class="grid grid-2" style="margin-top:16px">
+    <div class="grid grid-2 u-1b0f4999">
       <section class="card">
         <div class="card-head"><div><h2>Deposit pelanggan</h2><p>Kewajiban, bukan pendapatan.</p></div></div>
         <div class="table-wrap"><table class="data">
@@ -346,7 +346,7 @@ function renderControl(ctx) {
       </tr>`).join('')}</tbody>
     </table></div></section>
 
-    <div class="notice notice-warn" style="margin-top:14px">${icon('alert')}<div><strong>Batas demo.</strong> Audit ini lokal dan dapat diubah lewat devtools. Produksi membutuhkan audit append-only di server, idempotensi posting, dan dokumen terbit yang imutabel.</div></div>`;
+    <div class="notice notice-warn u-d6f2af6e">${icon('alert')}<div><strong>Batas demo.</strong> Audit ini lokal dan dapat diubah lewat devtools. Produksi membutuhkan audit append-only di server, idempotensi posting, dan dokumen terbit yang imutabel.</div></div>`;
 }
 
 /* -------------------------------------------------------------------------- */

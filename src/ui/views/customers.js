@@ -13,7 +13,7 @@ import { openStockShare } from './inventory.js';
 import { settingsOf } from '../../domain/settings.js';
 import { buildCustomerPlanFromRows, importCustomerPlan } from '../../domain/customer-plan.js';
 import { readExcelRows } from '../excel.js';
-import { pageHead, statCard, can } from './common.js';
+import { pageHead, statCard, can, listToolbar } from './common.js';
 import { pagerHtml as sharedPagerHtml } from './pagination.js';
 
 const PAGE_SIZE = 10;
@@ -164,7 +164,7 @@ function cardsHtml(role, rows) {
     return `<div class="roll-card cust-card" data-href="#/pelanggan/${esc(c.id)}" role="link" tabindex="0">
       <div class="top">
         <span class="id">${esc(customerCode(c))}</span>
-        <span class="row" style="gap:4px">${badge(type.label, type.tone, { dot: false })}${badge(status.label, status.tone, { dot: false })}</span>
+        <span class="row u-d7676839">${badge(type.label, type.tone, { dot: false })}${badge(status.label, status.tone, { dot: false })}</span>
       </div>
       <div class="small strong">${esc(c.name)}</div>
       <div class="xs muted">${esc([c.company && c.company !== c.name ? c.company : '', c.contactName, c.phone || c.whatsapp].filter(Boolean).join(' · ') || '—')}</div>
@@ -228,13 +228,13 @@ export function render(ctx) {
     </div>
 
     <section class="card cust-card-wrap" id="cust-table-card">
-      <div class="cust-toolbar">
-        <div class="search cust-search">
-          ${icon('search')}
-          <input class="input" id="cust-search" type="search" placeholder="Cari kode, nama, alamat, atau kontak..." value="${esc(listState.q)}" aria-label="Cari customer" />
-        </div>
-        <button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="cust-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="cust-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>
-      </div>
+      ${listToolbar({
+        searchAttr: 'id="cust-search"',
+        searchValue: listState.q,
+        placeholder: 'Cari kode, nama, alamat, atau kontak...',
+        label: 'Cari customer',
+        children: `<button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="cust-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="cust-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>`,
+      })}
       <div class="cust-filter-panel" id="cust-filter-panel" ${listState.filterOpen ? '' : 'hidden'}>
         <div class="field">
           <label for="cust-filter-status">Status</label>
@@ -297,12 +297,12 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/pelanggan">← Semua pelanggan</a>
-        <div class="row" style="margin-top:6px"><h1>${esc(c.name)}</h1>${badge(statusInfo.label, statusInfo.tone, { dot: false })} ${badge(CRM_STAGE[c.stage]?.label ?? c.stage, CRM_STAGE[c.stage]?.tone ?? 'muted')}</div>
+        <div class="row u-fe7b4979"><h1>${esc(c.name)}</h1>${badge(statusInfo.label, statusInfo.tone, { dot: false })} ${badge(CRM_STAGE[c.stage]?.label ?? c.stage, CRM_STAGE[c.stage]?.tone ?? 'muted')}</div>
         <p class="sub">${esc(c.company || '')} ${c.city ? `· ${esc(c.city)}` : ''} · PIC sales ${esc(byId(db.users, c.salespersonId)?.name ?? '—')}${c.contactName ? ` · PIC terima ${esc(c.contactName)}` : ''}</p>
       </div>
       <div class="page-actions">${actions.join('')}</div>
     </div>
-    ${!isCustomerActive(c) ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Pelanggan nonaktif.</strong> Riwayat, piutang, dan deposit tetap tersimpan. Aktifkan kembali melalui Edit atau tombol aktifkan di daftar customer untuk membuat transaksi baru.</div></div>` : ''}
+    ${!isCustomerActive(c) ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>Pelanggan nonaktif.</strong> Riwayat, piutang, dan deposit tetap tersimpan. Aktifkan kembali melalui Edit atau tombol aktifkan di daftar customer untuk membuat transaksi baru.</div></div>` : ''}
 
     <div class="grid grid-main">
       <div class="stack">
@@ -315,7 +315,7 @@ function renderDetail(ctx) {
               <td class="num">${fmt.money(inv.total)}</td><td class="num">${fmt.money(invoiceOutstanding(inv))}</td>
               <td>${badge(invoiceStatusLabel(inv), invoiceOutstanding(inv) ? 'warn' : 'ok')}</td>
             </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('receipt')}<strong>Belum ada faktur</strong></div>`}
+          </table></div>` : `<div class="empty u-ddaf9ee3">${icon('receipt')}<strong>Belum ada faktur</strong></div>`}
         </section>
 
         <section class="card">
@@ -336,7 +336,7 @@ function renderDetail(ctx) {
                 <td class="right">${!linked && can(role, 'sample.create') ? `<button class="btn btn-sm" data-act="link-sample" data-id="${s.id}">Kaitkan</button>` : ''}</td>
               </tr>`;
             }).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('spark')}<strong>Belum ada buku sample</strong></div>`}
+          </table></div>` : `<div class="empty u-ddaf9ee3">${icon('spark')}<strong>Belum ada buku sample</strong></div>`}
         </section>
 
         <section class="card">
@@ -353,7 +353,7 @@ function renderDetail(ctx) {
                     <div class="xs muted">dari ${fmt.money(d.amount)}</div>
                   </div>
                 </div>
-                <div class="row" style="margin-top:6px">
+                <div class="row u-fe7b4979">
                   ${depositBalance(d) > 0 && can(role, 'deposit.create') ? `<button class="btn btn-sm" data-act="refund" data-id="${d.id}">Refund</button>` : ''}
                   <span class="xs muted">${d.ledger.map((l) => `${l.type} ${fmt.money(l.amount)}`).join(' · ')}</span>
                 </div>
@@ -364,7 +364,7 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Aktivitas</h2>
-          <ul class="timeline" style="margin-top:10px">
+          <ul class="timeline u-d2c171b1">
             ${(c.activities ?? []).map((a) => `<li><div class="t-head"><strong>${esc(ACTIVITY_LABELS[a.type] ?? a.type)}</strong><time>${esc(a.date)}</time></div><div class="t-body">${esc(a.note)} · ${esc(a.by)}</div></li>`).join('') || '<li class="muted small">Belum ada aktivitas.</li>'}
           </ul>
         </section>
@@ -372,7 +372,7 @@ function renderDetail(ctx) {
 
       <div class="stack">
         <section class="card card-pad">
-          <div class="kpi-strip cols-2 kpi-compact" style="margin-bottom:10px">
+          <div class="kpi-strip cols-2 kpi-compact u-761d3add">
             ${statCard({ label: 'Piutang', value: fmt.money(receivable), iconName: 'wallet', compact: true })}
             ${statCard({ label: 'Deposit', value: fmt.money(openDeposit), iconName: 'wallet', tone: 'accent', compact: true })}
           </div>
@@ -403,13 +403,13 @@ function renderDetail(ctx) {
             <div><h2>Lokasi pengiriman</h2><p class="xs muted">${esc(c.address || 'Alamat belum diisi')}${c.city ? ` · ${esc(c.city)}` : ''}</p></div>
             ${c.address ? `<a class="btn btn-sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${icon('pin')} Buka Maps</a>` : ''}
           </div>
-          ${c.address ? `<iframe class="customer-map" title="Peta lokasi pengiriman ${esc(c.name)}" loading="lazy" src="https://www.google.com/maps?q=${encodeURIComponent(c.address)}&output=embed"></iframe>` : '<p class="small muted" style="margin-top:10px">Tambahkan alamat untuk menampilkan peta.</p>'}
-          <div class="row-between" style="margin-top:10px"><span class="small muted">PIC penerimaan</span><span class="small strong">${esc(c.contactName || '—')}</span></div>
+          ${c.address ? `<iframe class="customer-map" title="Peta lokasi pengiriman ${esc(c.name)}" loading="lazy" src="https://www.google.com/maps?q=${encodeURIComponent(c.address)}&output=embed"></iframe>` : '<p class="small muted u-d2c171b1">Tambahkan alamat untuk menampilkan peta.</p>'}
+          <div class="row-between u-d2c171b1"><span class="small muted">PIC penerimaan</span><span class="small strong">${esc(c.contactName || '—')}</span></div>
         </section>
 
         <section class="card card-pad">
           <h2>Kebijakan deposit</h2>
-          <ul class="small muted" style="padding-left:16px;margin:8px 0 0;line-height:1.6">
+          <ul class="small muted u-9a798532">
             <li>Deposit masuk sebagai kewajiban, bukan omzet.</li>
             <li>Refund buku sample butuh pembelian yang dikaitkan.</li>
             <li>Nilai yang sudah dipakai tidak bisa direfund lagi.</li>
@@ -595,10 +595,10 @@ function openRefund(ctx, c, deposit) {
     description: `Saldo deposit ${fmt.money(balance)}.`,
     submitLabel: 'Proses refund',
     body: `
-      ${deposit.kind === 'sample' && !linked ? `<div class="notice notice-danger" style="margin-bottom:10px">${icon('alert')}<div>Belum ada pembelian terkait. Refund buku sample diblokir sampai buku sample dikaitkan ke faktur.</div></div>` : ''}
+      ${deposit.kind === 'sample' && !linked ? `<div class="notice notice-danger u-761d3add">${icon('alert')}<div>Belum ada pembelian terkait. Refund buku sample diblokir sampai buku sample dikaitkan ke faktur.</div></div>` : ''}
       ${field('Nominal (Rp)', `<input class="input" name="amount" inputmode="numeric" value="${String(balance)}" />`)}
       ${field('Alasan', `<input class="input" name="reason" placeholder="Wajib diisi" />`)}
-      <div class="notice notice-info" style="margin-top:10px">${icon('alert')}<div>Refund tidak boleh melebihi saldo dan tidak boleh tumpang tindih dengan pemakaian deposit.</div></div>
+      <div class="notice notice-info u-d2c171b1">${icon('alert')}<div>Refund tidak boleh melebihi saldo dan tidak boleh tumpang tindih dengan pemakaian deposit.</div></div>
     `,
     onSubmit(form, close) {
       const amount = Number(String(form.amount.value).replace(/\D/g, ''));
@@ -662,7 +662,7 @@ function openCustomerImport(ctx) {
     body: `<div class="form-grid">
       ${field('Tanggal import', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
       ${field('File Excel', `<input class="input" type="file" name="file" accept=".xlsx,.xls" />`, { hint: 'Header wajib: NAMA LENGKAP KONTAK. Maksimal 10 MB.' })}
-      <div class="span-2 row" style="margin:4px 0"><button class="btn btn-sm" type="button" data-read-customers>${icon('upload')} Baca Excel</button></div>
+      <div class="span-2 row u-557d84c0"><button class="btn btn-sm" type="button" data-read-customers>${icon('upload')} Baca Excel</button></div>
       <div class="span-2" data-customer-status></div>
       <div class="span-2" data-customer-summary></div>
       <label class="checkline span-2"><input type="checkbox" name="confirm" /> Saya sudah memeriksa pratinjau pelanggan.</label>
@@ -684,7 +684,7 @@ function openCustomerImport(ctx) {
           && ((item.phone && String(customer.phone ?? '').replace(/\D/g, '') === item.phone)
             || String(customer.name).trim().toLowerCase() === item.name.toLowerCase())
         ))).length;
-        summary.innerHTML = `<div class="grid grid-3" style="margin:8px 0">
+        summary.innerHTML = `<div class="grid grid-3 u-f5554e45">
           ${statCard({ label: 'Pelanggan', value: String(plan.customers.length), meta: `${plan.customers.length - duplicates} baru` })}
           ${statCard({ label: 'Duplikat', value: String(duplicates), meta: 'Akan dilewati' })}
           ${statCard({ label: 'Sumber', value: 'Excel', meta: esc(plan.source) })}

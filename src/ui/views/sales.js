@@ -110,7 +110,7 @@ export function render(ctx) {
     })}
     ${salesTabsHtml('daftar')}
     ${roleHint(role, 'invoice.create', 'Membuat faktur adalah wewenang sales/CS atau manajer.')}
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Piutang', value: fmt.money(outstanding), meta: `${posted.filter((i) => invoiceOutstanding(i) > 0).length} faktur terbuka`, tone: 'warn', iconName: 'wallet' })}
       ${statCard({ label: 'Lewat jatuh tempo', value: fmt.money(overdue), meta: 'Perlu tindakan penagihan', tone: 'warn' })}
       ${statCard({ label: 'Penjualan bulan ini', value: fmt.money(monthTotal), meta: 'Faktur terbit' })}
@@ -126,7 +126,7 @@ export function render(ctx) {
     })}
 
     ${schedule.length ? `<div class="section-title"><h2>Jadwal surat jalan</h2><span class="small muted">Driver, tanggal, dan status pengiriman</span></div>
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Tanggal</th><th>Driver / kendaraan</th><th>Kurir</th><th>Pelanggan</th><th>Status</th><th>Faktur</th></tr></thead>
         <tbody>${schedule.map((d) => `<tr>
@@ -160,7 +160,7 @@ export function render(ctx) {
         </table>
       </div>
       <div class="mobile-cards">
-        ${invoices.map((inv) => `<a class="roll-card" href="#/penjualan/${inv.id}" style="color:inherit;text-decoration:none">
+        ${invoices.map((inv) => `<a class="roll-card u-7bb41747" href="#/penjualan/${inv.id}">
           <div class="top"><span class="id">${esc(inv.id)}</span>${badge(invoiceStatusLabel(inv), inv.status === 'void' ? 'danger' : invoiceOutstanding(inv) ? (daysBetween(inv.dueDate, todayJakarta()) > 0 ? 'danger' : 'warn') : 'ok')}</div>
           <div class="small strong">${esc(inv.customerName)}</div>
           <div class="xs muted">${esc(inv.date)} · jatuh tempo ${esc(inv.dueDate)}</div>
@@ -198,11 +198,11 @@ function renderPickingTab(ctx) {
       ${can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
   })}
   ${salesTabsHtml('picking')}
-  <div class="kpi-strip cols-2" style="margin-bottom:16px">
+  <div class="kpi-strip cols-2 u-87c136df">
     ${statCard({ label: 'Belum diambil', value: String(waiting), meta: `${all.length} faktur terbit berisi barang`, tone: waiting ? 'warn' : '', iconName: 'package' })}
     ${statCard({ label: 'Sudah diambil', value: String(done), meta: 'Siap dikirim / sudah dikirim', iconName: 'checkCircle' })}
   </div>
-  <div class="row" style="margin-bottom:12px">
+  <div class="row u-da12f285">
     ${[['all', 'Semua'], ['belum', 'Belum diambil'], ['sudah', 'Sudah diambil']].map(([k, label]) => `<button class="chip" type="button" data-pick-filter="${k}" aria-pressed="${pickFilter === k}">${label}</button>`).join('')}
   </div>
   <section class="card">
@@ -249,7 +249,7 @@ function renderReturnsTab(ctx) {
       ${can(role, 'invoice.create') ? `<button class="btn" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
   })}
   ${salesTabsHtml('retur')}
-  <div class="notice notice-info" style="margin-bottom:12px">${icon('refresh')}<div>Retur boleh sebagian per baris dan tidak boleh melebihi jumlah terjual. Barang kondisi baik dapat langsung tersedia atau masuk karantina; barang rusak selalu masuk karantina.</div></div>
+  <div class="notice notice-info u-da12f285">${icon('refresh')}<div>Retur boleh sebagian per baris dan tidak boleh melebihi jumlah terjual. Barang kondisi baik dapat langsung tersedia atau masuk karantina; barang rusak selalu masuk karantina.</div></div>
   <section class="card">
     <div class="card-head"><div><h2>Retur pelanggan</h2><p>${rows.length} dokumen · total kredit ${fmt.money(totalCredit)}</p></div>${can(role, 'return.create') && rows.length ? `<button class="btn btn-sm btn-primary" type="button" data-act="new-customer-return">${icon('plus')} Buat retur</button>` : ''}</div>
     <div class="table-wrap"><table class="data">
@@ -305,7 +305,7 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/penjualan">← Semua faktur</a>
-        <div class="row" style="margin-top:6px">
+        <div class="row u-fe7b4979">
           <h1 class="mono">${esc(inv.id)}</h1>
           ${badge(invoiceStatusLabel(inv), inv.status === 'void' ? 'danger' : out ? (days > 0 ? 'danger' : 'warn') : 'ok')}
           ${inv.status === 'draft' ? badge('Stok belum keluar', 'muted') : ''}
@@ -314,8 +314,8 @@ function renderDetail(ctx) {
       </div>
       <div class="page-actions">${actions.join('')}</div>
     </div>
-    ${inv.status === 'draft' ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('clock')}<div><strong>${inv.internalCompanyId && inv.companyId !== ctx.companyId ? 'Menunggu PT penjual.' : 'Draf.'}</strong> ${inv.internalCompanyId && inv.companyId !== ctx.companyId ? `Pembelian internal ini diterbitkan oleh ${esc((db.companies ?? []).find((c) => c.id === inv.companyId)?.name ?? 'PT penjual')}. Stok baru berpindah setelah faktur terbit.` : 'Stok belum berkurang. Penerbitan faktur adalah satu-satunya peristiwa pengeluaran stok.'}</div></div>` : ''}
-    ${inv.status === 'posted' && days > 0 && out > 0 ? `<div class="notice notice-danger" style="margin-bottom:14px">${icon('alert')}<div><strong>${days} hari lewat jatuh tempo.</strong> Sisa ${fmt.money(out)}.</div></div>` : ''}
+    ${inv.status === 'draft' ? `<div class="notice notice-warn u-2b583d73">${icon('clock')}<div><strong>${inv.internalCompanyId && inv.companyId !== ctx.companyId ? 'Menunggu PT penjual.' : 'Draf.'}</strong> ${inv.internalCompanyId && inv.companyId !== ctx.companyId ? `Pembelian internal ini diterbitkan oleh ${esc((db.companies ?? []).find((c) => c.id === inv.companyId)?.name ?? 'PT penjual')}. Stok baru berpindah setelah faktur terbit.` : 'Stok belum berkurang. Penerbitan faktur adalah satu-satunya peristiwa pengeluaran stok.'}</div></div>` : ''}
+    ${inv.status === 'posted' && days > 0 && out > 0 ? `<div class="notice notice-danger u-2b583d73">${icon('alert')}<div><strong>${days} hari lewat jatuh tempo.</strong> Sisa ${fmt.money(out)}.</div></div>` : ''}
 
     <div class="grid grid-main">
       <div class="stack">
@@ -335,14 +335,14 @@ function renderDetail(ctx) {
               </tr>`).join('')}</tbody>
             </table>
           </div>
-          <dl class="card-pad" style="margin:0">
+          <dl class="card-pad u-11696618">
             <div class="doc-total"><dt>Subtotal</dt><dd>${fmt.money(inv.subtotal)}</dd></div>
             ${inv.discount ? `<div class="doc-total"><dt>${inv.discountType === 'percent' ? `Diskon (${Number(inv.discountValue ?? 0).toLocaleString('id-ID')}%)` : 'Diskon'}</dt><dd>−${fmt.money(inv.discount)}</dd></div>` : ''}
             <div class="doc-total"><dt>Total</dt><dd>${fmt.money(inv.total)}</dd></div>
             ${inv.depositApplied ? `<div class="doc-total"><dt>Deposit</dt><dd>−${fmt.money(inv.depositApplied)}</dd></div>` : ''}
             ${inv.credited ? `<div class="doc-total"><dt>Retur</dt><dd>−${fmt.money(inv.credited)}</dd></div>` : ''}
             <div class="doc-total"><dt>Dibayar</dt><dd>${fmt.money(inv.payments?.reduce((a, p) => a + p.amount, 0) ?? 0)}</dd></div>
-            <div class="doc-total" style="font-size:15px"><dt class="strong">Sisa tagihan</dt><dd>${fmt.money(out)}</dd></div>
+            <div class="doc-total u-de00808e"><dt class="strong">Sisa tagihan</dt><dd>${fmt.money(out)}</dd></div>
           </dl>
         </section>
 
@@ -355,48 +355,48 @@ function renderDetail(ctx) {
             <tbody>${inv.payments.map((p) => `<tr>
               <td class="mono">${esc(p.id)}<div>${badge(PAYMENT_KIND[p.kind]?.label ?? 'Angsuran', PAYMENT_KIND[p.kind]?.tone ?? 'muted')}</div></td>
               <td>${esc(p.date)}</td>
-              <td><div class="row" style="gap:6px;align-items:center">${p.bank ? bankMarkHtml(bankById(p.bank), { small: true }) : ''}<span>${esc(p.method)}</span></div></td>
+              <td><div class="row u-aebb47c0">${p.bank ? bankMarkHtml(bankById(p.bank), { small: true }) : ''}<span>${esc(p.method)}</span></div></td>
               <td>${esc(p.reference || '—')}</td>
-              <td>${p.proofImage ? `<img src="${esc(p.proofImage)}" alt="Bukti ${esc(p.id)}" class="thumb zoomable" data-zoom="${esc(p.proofImage)}" data-zoom-title="Bukti ${esc(p.id)}" role="button" tabindex="0" style="width:48px;height:48px;object-fit:cover" />` : '<span class="muted xs">—</span>'}</td>
+              <td>${p.proofImage ? `<img src="${esc(p.proofImage)}" alt="Bukti ${esc(p.id)}" class="thumb zoomable u-44bab053" data-zoom="${esc(p.proofImage)}" data-zoom-title="Bukti ${esc(p.id)}" role="button" tabindex="0" />` : '<span class="muted xs">—</span>'}</td>
               <td class="num">${fmt.money(p.amount)}</td>
             </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('wallet')}<strong>Belum ada pembayaran</strong><p>Terima deposit, angsuran, atau pelunasan.</p></div>`}
+          </table></div>` : `<div class="empty u-ddaf9ee3">${icon('wallet')}<strong>Belum ada pembayaran</strong><p>Terima deposit, angsuran, atau pelunasan.</p></div>`}
         </section>
 
         <section class="card card-pad">
           <h2>Retur pelanggan</h2>
           ${db.returns.filter((r) => r.type === 'customer' && r.invoiceId === inv.id).length
-            ? `<div class="stack-sm" style="margin-top:10px">${db.returns.filter((r) => r.type === 'customer' && r.invoiceId === inv.id).map((r) => `<div class="row-between">
+            ? `<div class="stack-sm u-d2c171b1">${db.returns.filter((r) => r.type === 'customer' && r.invoiceId === inv.id).map((r) => `<div class="row-between">
                 <div><strong class="small">${esc(r.id)}</strong><div class="xs muted">${esc(r.reason)}</div></div>
                 <div class="right"><div class="small num">−${fmt.money(r.credit)}</div>${badge(RETURN_STATUS[r.status]?.label ?? r.status, RETURN_STATUS[r.status]?.tone ?? 'warn')}</div>
               </div>`).join('')}</div>`
-            : '<p class="small muted" style="margin-top:8px">Belum ada retur untuk faktur ini.</p>'}
+            : '<p class="small muted u-8a77e5a3">Belum ada retur untuk faktur ini.</p>'}
         </section>
       </div>
 
       <div class="stack">
         <section class="card card-pad">
           <h2>Ringkasan</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Pelanggan</span><a class="small" href="#/pelanggan/${inv.customerId}">${esc(inv.customerName)}</a></div>
             <div class="row-between"><span class="small muted">Proyek</span><span class="small">${inv.projectId ? `<a href="#/proyek/${inv.projectId}">${esc(inv.projectId)}</a>` : '—'}</span></div>
             <div class="row-between"><span class="small muted">Sales</span><span class="small">${esc(byId(db.users, inv.salespersonId)?.name ?? '—')}</span></div>
             <div class="row-between"><span class="small muted">Margin kotor</span><span class="small num">${fmt.money(margin.margin)}</span></div>
             <div class="row-between"><span class="small muted">HPP</span><span class="small num">${fmt.money(margin.cost)}</span></div>
           </div>
-          ${inv.notes ? `<hr class="divider" /><div class="xs muted">Catatan</div><p class="small" style="margin-top:4px">${esc(inv.notes)}</p>` : ''}
-          <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Margin dihitung dari snapshot harga pokok; bukan laba per gudang.</div></div>
+          ${inv.notes ? `<hr class="divider" /><div class="xs muted">Catatan</div><p class="small u-96ad6099">${esc(inv.notes)}</p>` : ''}
+          <div class="notice notice-info u-56f43562">${icon('alert')}<div>Margin dihitung dari snapshot harga pokok; bukan laba per gudang.</div></div>
         </section>
 
         ${advanced ? deliveryCard(inv, delivery, role) : ''}
 
         <section class="card card-pad">
           <h2>Deposit pelanggan</h2>
-          ${deposits.length ? `<div class="stack-sm" style="margin-top:10px">${deposits.map((d) => `<div class="row-between">
+          ${deposits.length ? `<div class="stack-sm u-d2c171b1">${deposits.map((d) => `<div class="row-between">
             <div><strong class="small">${esc(d.id)}</strong><div class="xs muted">${esc(DEPOSIT_KIND[d.kind]?.label ?? d.kind)} · ${esc(d.note)}</div></div>
             <span class="small num">${fmt.money(depositBalance(d))}</span>
-          </div>`).join('')}</div>` : '<p class="small muted" style="margin-top:8px">Tidak ada saldo deposit terbuka.</p>'}
-          <a class="btn btn-sm btn-block" style="margin-top:10px" href="#/pelanggan/${inv.customerId}">${icon('users')} Profil pelanggan</a>
+          </div>`).join('')}</div>` : '<p class="small muted u-8a77e5a3">Tidak ada saldo deposit terbuka.</p>'}
+          <a class="btn btn-sm btn-block u-d2c171b1" href="#/pelanggan/${inv.customerId}">${icon('users')} Profil pelanggan</a>
         </section>
       </div>
     </div>`;
@@ -408,21 +408,21 @@ function taxInvoiceCard(inv, tax, taxPreview, role) {
       <div><h2>Faktur pajak</h2><p class="xs muted">PPN 11% dihitung dari total faktur; harga tidak diinput ulang.</p></div>
       ${tax ? badge('Terbit', 'ok') : badge('Belum terbit', 'muted')}
     </div>
-    ${inv.status !== 'posted' ? `<p class="small muted" style="margin-top:8px">Faktur pajak dapat diterbitkan setelah faktur diposting.</p>` : tax ? `
-      <div class="stack-sm" style="margin-top:10px">
+    ${inv.status !== 'posted' ? `<p class="small muted u-8a77e5a3">Faktur pajak dapat diterbitkan setelah faktur diposting.</p>` : tax ? `
+      <div class="stack-sm u-d2c171b1">
         <div class="row-between"><span class="small muted">Nomor</span><span class="small mono">${esc(tax.number)}</span></div>
         <div class="row-between"><span class="small muted">NPWP</span><span class="small mono">${esc(tax.npwp || '—')}</span></div>
         <div class="row-between"><span class="small muted">DPP</span><span class="small num">${fmt.money(tax.dpp)}</span></div>
         <div class="row-between"><span class="small muted">PPN ${Number(tax.ratePercent).toLocaleString('id-ID')}%</span><span class="small num">${fmt.money(tax.ppn)}</span></div>
         <div class="row-between"><span class="small muted">Total termasuk PPN</span><span class="small num strong">${fmt.money(tax.total)}</span></div>
       </div>
-      <button class="btn btn-sm btn-block" style="margin-top:10px" data-act="print-tax">${icon('printer')} Cetak faktur pajak</button>` : `
-      <div class="stack-sm" style="margin-top:10px">
+      <button class="btn btn-sm btn-block u-d2c171b1" data-act="print-tax">${icon('printer')} Cetak faktur pajak</button>` : `
+      <div class="stack-sm u-d2c171b1">
         <div class="row-between"><span class="small muted">DPP (dari total)</span><span class="small num">${fmt.money(taxPreview.dpp)}</span></div>
         <div class="row-between"><span class="small muted">PPN ${Number(taxPreview.ratePercent).toLocaleString('id-ID')}%</span><span class="small num">${fmt.money(taxPreview.ppn)}</span></div>
         <div class="row-between"><span class="small muted">Total termasuk PPN</span><span class="small num strong">${fmt.money(taxPreview.total)}</span></div>
       </div>
-      ${can(role, 'invoice.create') ? `<button class="btn btn-sm btn-primary btn-block" style="margin-top:10px" data-act="issue-tax">${icon('receipt')} Terbitkan faktur pajak</button>` : ''}`}
+      ${can(role, 'invoice.create') ? `<button class="btn btn-sm btn-primary btn-block u-d2c171b1" data-act="issue-tax">${icon('receipt')} Terbitkan faktur pajak</button>` : ''}`}
   </section>`;
 }
 
@@ -434,29 +434,29 @@ function deliveryCard(inv, delivery, role) {
     </div>
     ${!delivery ? `
       ${inv.status === 'posted'
-        ? `<div class="notice notice-warn" style="margin-top:10px">${icon('alert')}<div><strong>Surat jalan wajib dibuat.</strong> Faktur sudah terbit tetapi belum memiliki surat jalan pengiriman.</div></div>`
-        : `<p class="small muted" style="margin-top:8px">Surat jalan dibuat setelah faktur terbit.</p>`}
-      ${inv.status === 'posted' && can(role, 'invoice.create') ? `<button class="btn btn-sm btn-primary btn-block" style="margin-top:10px" data-act="new-delivery">${icon('truck')} Buat surat jalan</button>` : ''}
+        ? `<div class="notice notice-warn u-d2c171b1">${icon('alert')}<div><strong>Surat jalan wajib dibuat.</strong> Faktur sudah terbit tetapi belum memiliki surat jalan pengiriman.</div></div>`
+        : `<p class="small muted u-8a77e5a3">Surat jalan dibuat setelah faktur terbit.</p>`}
+      ${inv.status === 'posted' && can(role, 'invoice.create') ? `<button class="btn btn-sm btn-primary btn-block u-d2c171b1" data-act="new-delivery">${icon('truck')} Buat surat jalan</button>` : ''}
     ` : `
-      <div class="stack-sm" style="margin-top:10px">
+      <div class="stack-sm u-d2c171b1">
         <div class="row-between"><span class="small muted">Surat jalan</span><span class="small mono">${esc(delivery.id)}</span></div>
         <div class="row-between"><span class="small muted">PIC pengiriman</span><span class="small">${esc(delivery.pic)}${delivery.picRole ? ` · ${esc({ manager: 'Manajer', sales: 'Sales', operator: 'Operator gudang', driver: 'Driver' }[delivery.picRole] ?? delivery.picRole)}` : ''}</span></div>
         <div class="row-between"><span class="small muted">Penerima</span><span class="small">${esc(delivery.recipientName || '—')}<div class="xs muted">${esc(delivery.recipientPhone || '')}</div></span></div>
         <div class="row-between"><span class="small muted">Kurir / layanan</span><span class="small">${courierMark(delivery.courier, { small: true })} ${esc(COURIERS[delivery.courier]?.label ?? delivery.courier ?? 'Internal')} · ${esc(delivery.service || 'REG')}${delivery.trackingRef
-          ? `<div class="row" style="gap:4px;justify-content:flex-end"><span class="xs muted mono">${esc(delivery.trackingRef)}</span><button class="btn btn-sm btn-ghost" type="button" data-copy-resi="${delivery.id}" title="Salin no. resi">${icon('copy')}</button>${cekResiUrl(delivery) ? `<a class="btn btn-sm btn-ghost" href="${esc(cekResiUrl(delivery))}" target="_blank" rel="noopener" title="Cek resi pihak ketiga">Cek resi</a>` : ''}</div>`
+          ? `<div class="row u-904297c4"><span class="xs muted mono">${esc(delivery.trackingRef)}</span><button class="btn btn-sm btn-ghost" type="button" data-copy-resi="${delivery.id}" title="Salin no. resi">${icon('copy')}</button>${cekResiUrl(delivery) ? `<a class="btn btn-sm btn-ghost" href="${esc(cekResiUrl(delivery))}" target="_blank" rel="noopener" title="Cek resi pihak ketiga">Cek resi</a>` : ''}</div>`
           : delivery.courier === 'internal' ? `<div class="xs muted mono">No. SJ ${esc(delivery.id)}</div>` : ''}</span></div>
-        ${deliveryTrackingUrl(delivery) ? `<div class="row-between"><span class="small muted">Lacak paket</span><span class="row" style="gap:6px;justify-content:flex-end"><a class="small strong" href="${esc(deliveryTrackingUrl(delivery))}" target="_blank" rel="noopener">${esc(trackingLabel(delivery) || 'Buka link lacak')} →</a><button class="btn btn-sm btn-ghost" type="button" data-copy-link="${delivery.id}" title="Salin link lacak">${icon('copy')} Salin link</button></span></div>` : ''}
+        ${deliveryTrackingUrl(delivery) ? `<div class="row-between"><span class="small muted">Lacak paket</span><span class="row u-44c157e5"><a class="small strong" href="${esc(deliveryTrackingUrl(delivery))}" target="_blank" rel="noopener">${esc(trackingLabel(delivery) || 'Buka link lacak')} →</a><button class="btn btn-sm btn-ghost" type="button" data-copy-link="${delivery.id}" title="Salin link lacak">${icon('copy')} Salin link</button></span></div>` : ''}
         <div class="row-between"><span class="small muted">Hari kirim</span><span class="small">${esc(weekdayName(delivery.date))}</span></div>
         <div class="row-between"><span class="small muted">Estimasi tiba</span><span class="small">${esc(delivery.eta || '—')}</span></div>
-        ${delivery.awbImage ? `<div class="reward"><img src="${esc(delivery.awbImage)}" alt="Foto resi ${esc(delivery.trackingRef || delivery.id)}" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px;border:1px solid #e4ded2" /></div>` : ''}
+        ${delivery.awbImage ? `<div class="reward"><img src="${esc(delivery.awbImage)}" alt="Foto resi ${esc(delivery.trackingRef || delivery.id)}"  class="u-abb0af11"/></div>` : ''}
         <div class="row-between"><span class="small muted">Transport / armada</span><span class="small">${esc(delivery.transportName || '—')}</span></div>
         <div class="row-between"><span class="small muted">Berat / roll / lot</span><span class="small">${delivery.weightKg ? `${delivery.weightKg} kg` : '—'} · ${delivery.rollCount ?? delivery.pieces ?? '—'} roll · ${delivery.lotCount ?? '—'} lot</span></div>
         ${delivery.courier === 'internal' ? `<div class="row-between"><span class="small muted">Pengemudi / kendaraan</span><span class="small">${esc(delivery.driver || '-')}${delivery.vehicleName ? ` · ${esc(delivery.vehicleName)}` : delivery.vehicleType ? ` · ${esc(VEHICLE_TYPES[delivery.vehicleType]?.label ?? delivery.vehicleType)}` : ''}${delivery.plateNumber ? ` · ${esc(delivery.plateNumber)}` : ''}</span></div>` : `<div class="row-between"><span class="small muted">Driver</span><span class="small">Ditentukan ekspedisi pihak ketiga</span></div>`}
         <div class="row-between"><span class="small muted">Alamat</span><span class="small right">${esc(delivery.address || '—')}</span></div>
         ${delivery.receivedBy ? `<div class="row-between"><span class="small muted">Diterima oleh</span><span class="small">${esc(delivery.receivedBy)}</span></div>` : ''}
       </div>
-      ${delivery.status === 'delivered' ? `<div class="notice notice-info" style="margin-top:10px">${icon('truck')}<div><strong>Paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan.</div></div>` : ''}
-      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      ${delivery.status === 'delivered' ? `<div class="notice notice-info u-d2c171b1">${icon('truck')}<div><strong>Paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan.</div></div>` : ''}
+      <div class="row u-b9dbb76b">
         <button class="btn btn-sm" data-act="print-delivery">${icon('printer')} Surat jalan</button>
         ${deliveryTrackingUrl(delivery) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(delivery))}" target="_blank" rel="noopener">${icon('link')} Lacak paket</a>` : ''}
         ${delivery.status !== 'confirmed' ? `<button class="btn btn-sm" data-act="notify-arrival">${icon('bell')} Notifikasi tiba</button>` : ''}
@@ -525,7 +525,7 @@ function buildInvoiceForm(ctx, presetRollId = null, docType = 'invoice', options
     const collectionId = sku?.collectionId ?? defaultFabricCollection;
     const reserved = Number(selected?.reservedMm || 0);
     const whole = reserved === 0;
-    return `<div class="alloc-row" data-fab style="grid-template-columns:1.05fr 1.05fr 1.3fr .8fr .7fr .8fr 34px">
+    return `<div class="alloc-row u-811da1cd" data-fab>
       <select class="select fab-collection" aria-label="Koleksi">${collectionOptions(collectionId)}</select>
       <select class="select fab-motif" aria-label="Motif / warna">${motifOptions(collectionId, sku?.id)}</select>
       <select class="select fab-roll" aria-label="Roll kain">${selected ? rollOptionsFor(sku?.id, selected.id) : ''}</select>
@@ -536,7 +536,7 @@ function buildInvoiceForm(ctx, presetRollId = null, docType = 'invoice', options
     </div>`;
   };
 
-  const partRow = () => `<div class="alloc-row" data-part style="grid-template-columns:1.6fr .6fr .8fr 34px">
+  const partRow = () => `<div class="alloc-row u-a98712d3" data-part>
     <select class="select part-id" aria-label="Spare part">${partOptions}</select>
     <input class="input part-qty" inputmode="numeric" placeholder="pcs" aria-label="Jumlah pcs" />
     <input class="input part-price" inputmode="numeric" placeholder="harga" aria-label="Harga satuan" />
@@ -571,20 +571,20 @@ function buildInvoiceForm(ctx, presetRollId = null, docType = 'invoice', options
         ${!isOrder ? field('Diskon', `<input class="input" name="discountValue" inputmode="decimal" value="0" />`, { hint: 'Nominal rupiah atau persen dari subtotal.' }) : ''}
         ${field('Catatan', `<input class="input" name="notes" placeholder="Referensi proyek / instruksi" />`, { full: true })}
       </div>
-      <div class="section-title" style="margin:18px 0 6px"><h3>Kain</h3><span class="xs muted">${rolls.length} roll tersedia di gudang ini</span></div>
-      <div class="xs muted" style="display:grid;grid-template-columns:1.05fr 1.05fr 1.3fr .8fr .7fr .8fr 34px;gap:8px;margin-bottom:4px">
+      <div class="section-title u-66be9e2f"><h3>Kain</h3><span class="xs muted">${rolls.length} roll tersedia di gudang ini</span></div>
+      <div class="xs muted u-9236addb">
         <span>Koleksi</span><span>Motif / warna</span><span>Roll</span><span>Mode</span><span>Meter</span><span>Harga/m</span><span></span>
       </div>
       <div id="fab-rows">${rolls.length ? fabricRow() : `<p class="small muted">Tidak ada roll tersedia untuk gudang ini.</p>`}</div>
       <button class="btn btn-sm" type="button" data-add-fab ${rolls.length ? '' : 'disabled'}>${icon('plus')} Tambah kain</button>
-      <div class="section-title" style="margin:18px 0 6px"><h3>Spare part</h3><span class="xs muted">Satuan pcs</span></div>
+      <div class="section-title u-66be9e2f"><h3>Spare part</h3><span class="xs muted">Satuan pcs</span></div>
       <div id="part-rows"></div>
       <button class="btn btn-sm" type="button" data-add-part ${partOptions ? '' : 'disabled'}>${icon('plus')} Tambah spare part</button>
-      <div class="card card-pad" style="margin-top:16px;background:#fbf8f1">
+      <div class="card card-pad u-51c6999a">
         <div class="row-between"><span class="small muted">Subtotal</span><strong id="inv-subtotal" class="num">Rp 0</strong></div>
-        <div class="row-between" style="margin-top:4px"><span class="small muted">Total setelah diskon</span><strong id="inv-total" class="num" style="font-size:1.1rem">Rp 0</strong></div>
+        <div class="row-between u-96ad6099"><span class="small muted">Total setelah diskon</span><strong id="inv-total" class="num u-f15bdb61">Rp 0</strong></div>
       </div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>${isOrder ? 'Pesanan tidak mengeluarkan stok. Konversi ke faktur adalah satu-satunya peristiwa pengeluaran stok.' : 'Faktur terbit mengeluarkan stok satu kali. Roll utuh hanya bisa dipilih jika tidak ada reservasi.'}</div></div>
+      <div class="notice notice-info u-56f43562">${icon('alert')}<div>${isOrder ? 'Pesanan tidak mengeluarkan stok. Konversi ke faktur adalah satu-satunya peristiwa pengeluaran stok.' : 'Faktur terbit mengeluarkan stok satu kali. Roll utuh hanya bisa dipilih jika tidak ada reservasi.'}</div></div>
     `,
     bind(form, close, showError) {
       const fabRows = form.querySelector('#fab-rows');
@@ -857,12 +857,12 @@ function openPaymentLedger(ctx) {
         <td class="small">${esc(payment.date)}<div class="xs muted">${esc(payment.at ? new Date(payment.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '')}</div></td>
         <td><strong class="small">${esc(invoice?.customerName ?? payment.customerId ?? '—')}</strong><div class="xs muted mono">${esc(payment.invoiceId)}</div></td>
         <td>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</td>
-        <td class="small"><div class="row" style="gap:6px;align-items:center">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div><div class="xs muted">${esc(payment.by || '')}</div></td>
-        <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)} · ${esc(invoice?.customerName ?? '')}" role="button" tabindex="0" style="width:56px;height:56px;object-fit:cover" />` : '<span class="xs muted">Belum ada bukti</span>'}</td>
+        <td class="small"><div class="row u-aebb47c0">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div><div class="xs muted">${esc(payment.by || '')}</div></td>
+        <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable u-156abe70" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)} · ${esc(invoice?.customerName ?? '')}" role="button" tabindex="0" />` : '<span class="xs muted">Belum ada bukti</span>'}</td>
         <td class="num strong">${fmt.money(payment.amount)}</td>
       </tr>`).join('') || `<tr><td colspan="6"><div class="empty">${icon('wallet')}<strong>Belum ada pembayaran</strong><p>Pembayaran muncul di sini setelah dicatat dari faktur.</p></div></td></tr>`}</tbody>
     </table></div>
-    <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Bukti foto disimpan bersama pembayaran. Gunakan Ctrl+V di form pembayaran untuk menempel screenshot dari clipboard.</div></div>`,
+    <div class="notice notice-info u-56f43562">${icon('alert')}<div>Bukti foto disimpan bersama pembayaran. Gunakan Ctrl+V di form pembayaran untuk menempel screenshot dari clipboard.</div></div>`,
     onSubmit(form, close) { close(); },
   });
 }
@@ -877,13 +877,13 @@ export function openPayment(ctx, inv) {
     body: `
       ${field('Jenis pembayaran', `<select class="select" name="kind">${Object.entries(PAYMENT_KIND).map(([k, v]) => `<option value="${k}" ${k === 'installment' ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>`, { hint: 'Pelunasan otomatis membayar seluruh sisa tagihan.' })}
       ${field('Nominal (Rp)', `<input class="input" name="amount" inputmode="numeric" value="${formatAmount(out)}" />`, { hint: 'Boleh sebagian untuk deposit atau angsuran.' })}
-      <div class="span-2 small" data-pay-remaining style="margin-top:-4px;margin-bottom:8px">Sisa setelah bayar: <strong>Rp 0</strong></div>
+      <div class="span-2 small u-e3dbd839" data-pay-remaining>Sisa setelah bayar: <strong>Rp 0</strong></div>
       ${field('Metode', `<select class="select" name="method"><option value="transfer">Transfer bank</option><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="giro">Giro</option></select>`)}
-      ${field('Bank pengirim', `<div class="row" style="gap:8px;flex-wrap:nowrap"><select class="select" name="bank" style="flex:1">${BANKS.map((bank) => `<option value="${bank.id}">${esc(bank.name)}</option>`).join('')}</select><span data-bank-preview>${bankMarkHtml(BANKS[0])}</span></div>`, { hint: 'Logo bank membantu membedakan bukti transfer.' })}
+      ${field('Bank pengirim', `<div class="row u-0be02031"><select class="select u-97445a8d" name="bank">${BANKS.map((bank) => `<option value="${bank.id}">${esc(bank.name)}</option>`).join('')}</select><span data-bank-preview>${bankMarkHtml(BANKS[0])}</span></div>`, { hint: 'Logo bank membantu membedakan bukti transfer.' })}
       ${field('No. transfer / referensi', `<input class="input" name="reference" placeholder="Contoh: TRF-20261120-001" />`)}
       ${field('Tanggal bayar', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
       ${field('Bukti transfer (foto)', `<input class="input" type="file" name="proof" accept="image/*" />`, { hint: 'Pilih file, atau tempel screenshot dengan Ctrl+V.', full: true })}
-      <div class="span-2" data-proof-preview hidden style="margin-bottom:10px"><img alt="Pratinjau bukti pembayaran" style="max-width:100%;max-height:220px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff" /></div>
+      <div class="span-2 u-761d3add" data-proof-preview hidden><img alt="Pratinjau bukti pembayaran"  class="u-6b5cd12a"/></div>
       ${field('Catatan', `<input class="input" name="note" placeholder="Keterangan penerimaan" />`, { full: true })}
     `,
     onMount(form) {
@@ -959,8 +959,8 @@ function returnLinesHtml(db, inv) {
       const remaining = sold - returnedQty(db, inv.id, l.id);
       return `<tr>
         <td>${esc(l.description)}<div class="xs muted">Sisa dapat diretur: ${l.kind === 'fabric' ? fmt.m(remaining) : `${fmt.pcs(remaining)} pcs`}</div></td>
-        <td class="num" style="width:130px"><input class="input ret-qty" data-line="${l.id}" data-kind="${l.kind}" inputmode="decimal" placeholder="0" ${remaining <= 0 ? 'disabled' : ''} /></td>
-        <td><select class="select ret-cond" data-line="${l.id}" style="min-height:38px"><option value="good">Baik</option><option value="damaged">Rusak</option></select></td>
+        <td class="num u-c6fffdfe"><input class="input ret-qty" data-line="${l.id}" data-kind="${l.kind}" inputmode="decimal" placeholder="0" ${remaining <= 0 ? 'disabled' : ''} /></td>
+        <td><select class="select ret-cond u-b3a52872" data-line="${l.id}"><option value="good">Baik</option><option value="damaged">Rusak</option></select></td>
       </tr>`;
     }).join('')}</tbody>
   </table></div>`;
@@ -983,7 +983,7 @@ function openCustomerReturn(ctx, presetInvoiceId = null) {
     submitLabel: 'Posting retur',
     body: `
       ${locked
-        ? `<p class="small" style="margin-bottom:10px"><strong>Faktur ${esc(selectedId)}</strong> · ${esc(selectedInvoice?.customerName ?? '')}</p>`
+        ? `<p class="small u-761d3add"><strong>Faktur ${esc(selectedId)}</strong> · ${esc(selectedInvoice?.customerName ?? '')}</p>`
         : field('Faktur terbit', `<select class="select" name="invoice">${selectable.map((inv) => `<option value="${esc(inv.id)}" ${inv.id === selectedId ? 'selected' : ''}>${esc(inv.id)} · ${esc(inv.customerName)} · ${esc(inv.date)}</option>`).join('')}</select>`, { hint: 'Hanya faktur terbit yang masih memiliki sisa dapat diretur.' })}
       <div data-ret-lines>${returnLinesHtml(ctx.db, selectedInvoice)}</div>
       ${field('Alasan retur', `<input class="input" name="reason" placeholder="Contoh: kelebihan potong / salah warna" />`)}
@@ -1065,7 +1065,7 @@ function openIssueTax(ctx, inv) {
     description: 'Nilai DPP dan PPN dihitung otomatis dari total faktur. Tidak ada input harga manual.',
     submitLabel: 'Terbitkan faktur pajak',
     body: `
-      <div class="table-wrap" style="margin-bottom:14px"><table class="data">
+      <div class="table-wrap u-2b583d73"><table class="data">
         <tbody>
           <tr><td>DPP</td><td class="num strong">${fmt.money(preview.dpp)}</td></tr>
           <tr><td>PPN ${Number(preview.ratePercent).toLocaleString('id-ID')}%</td><td class="num strong">${fmt.money(preview.ppn)}</td></tr>
@@ -1137,7 +1137,7 @@ function deliveryFields(db, delivery, customer, user = null, invoice = null) {
     ${field('Estimasi tiba', `<input class="input" type="date" name="eta" value="${esc(delivery?.eta ?? '')}" />`, { hint: 'Perkiraan tanggal barang tiba di pelanggan.' })}
     ${field('Penerima', `<input class="input" name="recipientName" value="${esc(delivery?.recipientName ?? customer?.name ?? '')}" placeholder="Nama penerima" />`)}
     ${field('Telepon penerima', `<input class="input" name="recipientPhone" value="${esc(delivery?.recipientPhone ?? customer?.phone ?? '')}" />`)}
-    ${field('Kurir / pihak ketiga', `<div class="row" style="gap:8px;flex-wrap:nowrap"><select class="select" name="courier" style="flex:1">${Object.entries(COURIERS).map(([k, v]) => `<option value="${k}" ${delivery?.courier === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select><span data-courier-preview>${courierMark(delivery?.courier ?? 'internal')}</span></div>`)}
+    ${field('Kurir / pihak ketiga', `<div class="row u-0be02031"><select class="select u-97445a8d" name="courier">${Object.entries(COURIERS).map(([k, v]) => `<option value="${k}" ${delivery?.courier === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select><span data-courier-preview>${courierMark(delivery?.courier ?? 'internal')}</span></div>`)}
     ${field('Layanan', `<select class="select" name="service">${servicesForCourier(delivery?.courier ?? 'internal').map((s) => `<option value="${s}" ${delivery?.service === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`)}
     <div class="span-2" data-internal-fleet>
       <div class="form-grid">
@@ -1172,8 +1172,8 @@ function deliveryFields(db, delivery, customer, user = null, invoice = null) {
       <input type="hidden" name="awbRemove" value="0" />
       <div data-awb-status hidden></div>
       <div data-awb-preview ${delivery?.awbImage ? '' : 'hidden'}>
-        ${delivery?.awbImage ? `<img src="${esc(delivery.awbImage)}" alt="Foto resi ${esc(delivery.trackingRef || delivery.id)}" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff" />` : ''}
-        ${delivery?.awbImage ? `<button class="btn btn-sm btn-danger" type="button" data-awb-remove style="margin-top:8px">Hapus foto resi</button>` : ''}
+        ${delivery?.awbImage ? `<img src="${esc(delivery.awbImage)}" alt="Foto resi ${esc(delivery.trackingRef || delivery.id)}"  class="u-e616b204"/>` : ''}
+        ${delivery?.awbImage ? `<button class="btn btn-sm btn-danger u-8a77e5a3" type="button" data-awb-remove>Hapus foto resi</button>` : ''}
       </div>
     </div>
     ${field('Berat (kg)', `<input class="input" name="weightKg" inputmode="decimal" value="${delivery?.weightKg ?? estimate.totalKg}" />`, { hint: `Estimasi otomatis ${estimate.totalKg.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg dari roll/lot.` })}
@@ -1181,21 +1181,21 @@ function deliveryFields(db, delivery, customer, user = null, invoice = null) {
     ${field('Ongkir (Rp)', `<input class="input" name="shippingCost" inputmode="numeric" value="${delivery?.shippingCost ?? 0}" />`)}
     ${field('Asuransi (Rp)', `<input class="input" name="insurance" inputmode="numeric" value="${delivery?.insurance ?? 0}" />`)}
     ${field('COD (Rp)', `<input class="input" name="codAmount" inputmode="numeric" value="${delivery?.codAmount ?? 0}" />`)}
-    <div class="span-2 card card-pad" style="background:var(--ivory-50)">
+    <div class="span-2 card card-pad u-09aebd86">
       <div class="row-between"><strong>Estimasi berat per roll / lot</strong><span class="small num">${estimate.totalKg.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg · ${estimate.rolls} roll · ${estimate.lots} lot</span></div>
-      <div class="table-wrap" style="margin-top:8px"><table class="data" style="font-size:12px">
+      <div class="table-wrap u-8a77e5a3"><table class="data u-6cb285c6">
         <thead><tr><th>Roll</th><th>Lot</th><th>Qty</th><th class="num">Estimasi</th></tr></thead>
         <tbody>${estimateRows || '<tr><td colspan="4" class="muted">Tidak ada baris kain.</td></tr>'}</tbody>
       </table></div>
-      <p class="xs muted" style="margin-top:6px">Berat dihitung dari lebar kain × GSM. Potongan lebih pendek otomatis lebih ringan; berat final bisa berbeda saat ditimbang.</p>
+      <p class="xs muted u-fe7b4979">Berat dihitung dari lebar kain × GSM. Potongan lebih pendek otomatis lebih ringan; berat final bisa berbeda saat ditimbang.</p>
     </div>
     <div class="span-2" data-driver-schedule hidden></div>
     <div class="span-2">
       ${field('Alamat kirim', `<input class="input" name="address" list="delivery-addresses" value="${esc(address)}" placeholder="Ketik alamat, pilih saran" />`, { hint: 'Autocomplete dari alamat pelanggan dan pengiriman sebelumnya.' })}
       ${addressSuggestions(db, address)}
-      <div class="map-preview" style="margin-top:10px">
+      <div class="map-preview u-d2c171b1">
         <iframe data-map-frame title="Peta alamat pengiriman" loading="lazy" src="${esc(mapEmbed(address))}"></iframe>
-        <div class="row-between" style="margin-top:6px">
+        <div class="row-between u-fe7b4979">
           <span class="xs muted">Pratinjau peta — periksa titik sebelum kirim.</span>
           <a class="small strong" data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || 'Jakarta')}" target="_blank" rel="noopener">Buka peta</a>
         </div>
@@ -1340,7 +1340,7 @@ function bindDeliveryFields(form, db, currentDelivery = null) {
       if (awbPreviewUrl) URL.revokeObjectURL(awbPreviewUrl);
       awbPreviewUrl = URL.createObjectURL(file);
       awbPreview.hidden = false;
-      awbPreview.innerHTML = `<img src="${awbPreviewUrl}" alt="Pratinjau foto resi" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff" /><button class="btn btn-sm btn-danger" type="button" data-awb-remove style="margin-top:8px">Hapus foto resi</button>`;
+      awbPreview.innerHTML = `<img src="${awbPreviewUrl}" alt="Pratinjau foto resi"  class="u-e616b204"/><button class="btn btn-sm btn-danger u-8a77e5a3" type="button" data-awb-remove>Hapus foto resi</button>`;
     }
     showAwbStatus('Membaca barcode/teks nomor resi di browser…', 'info');
     try {

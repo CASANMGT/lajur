@@ -164,13 +164,13 @@ export function render() {
       title: 'Panduan proses bisnis',
       sub: 'Langkah input dari stok sampai surat jalan, buku sample, katalog, dan laporan.',
     })}
-    <div class="notice notice-info" style="margin-bottom:14px">${icon('listCheck')}<div>Setiap langkah memakai data demo yang bisa Anda ubah. Ikuti urutan, atau lompat ke bagian yang dibutuhkan.</div></div>
+    <div class="notice notice-info u-2b583d73">${icon('listCheck')}<div>Setiap langkah memakai data demo yang bisa Anda ubah. Ikuti urutan, atau lompat ke bagian yang dibutuhkan.</div></div>
     <div class="stack">
       ${steps.map((step, index) => `<details class="card guide-step" ${index < 2 ? 'open' : ''}>
-        <summary style="cursor:pointer;padding:14px 16px;display:flex;gap:10px;align-items:center">
+        <summary class="u-956179ea">
           <span class="badge no-dot">${index + 1}</span><strong>${esc(step.title)}</strong>
         </summary>
-        <div class="card-pad" style="border-top:1px solid var(--line)">${step.body}</div>
+        <div class="card-pad u-2d94f11d">${step.body}</div>
       </details>`).join('')}
     </div>`;
 }

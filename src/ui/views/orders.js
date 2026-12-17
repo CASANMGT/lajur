@@ -42,14 +42,14 @@ export function render(ctx) {
       sub: 'Pesanan mencadangkan stok tetapi tidak memotongnya. Konversi ke faktur adalah satu-satunya peristiwa pengeluaran stok.',
       actions: `${enabled && can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-order">${icon('plus')} Buat pesanan</button>` : ''}`,
     })}
-    ${!enabled ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div>Pesanan penjualan dinonaktifkan di <a href="#/pengaturan">Pengaturan → Preferensi</a>.</div></div>` : ''}
-    <div class="kpi-strip" style="margin-bottom:16px">
+    ${!enabled ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div>Pesanan penjualan dinonaktifkan di <a href="#/pengaturan">Pengaturan → Preferensi</a>.</div></div>` : ''}
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Draf', value: String(stats.draft), meta: 'Masih dapat diubah' })}
       ${statCard({ label: 'Dikonfirmasi', value: String(stats.confirmed), meta: 'Siap difakturkan', tone: 'accent' })}
       ${statCard({ label: 'Menjadi faktur', value: String(stats.converted), meta: 'Stok sudah keluar' })}
       ${statCard({ label: 'Nilai pesanan aktif', value: fmt.money(stats.value), meta: 'Draf + dikonfirmasi', tone: 'warn' })}
     </div>
-    <div class="row" style="margin-bottom:12px">
+    <div class="row u-da12f285">
       ${[['all', 'Semua'], ['draft', 'Draf'], ['confirmed', 'Dikonfirmasi'], ['converted', 'Menjadi faktur'], ['cancelled', 'Dibatalkan']].map(([k, label]) => `<button class="chip" type="button" data-order-status="${k}" aria-pressed="${filter === k}">${label}</button>`).join('')}
     </div>
 
@@ -64,7 +64,7 @@ export function render(ctx) {
           <td class="num">${fmt.money(o.total)}</td>
           <td>${badge(ORDER_STATUS[o.status].label, ORDER_STATUS[o.status].tone)}</td>
           <td>${o.invoiceId ? `<a class="mono xs" href="#/penjualan/${o.invoiceId}">${esc(o.invoiceId)}</a>` : '—'}</td>
-          <td class="right"><div class="row" style="justify-content:flex-end">
+          <td class="right"><div class="row u-455f8cca">
             <a class="btn btn-sm btn-ghost" href="#/pesanan/${o.id}">Lihat</a>
             ${o.status === 'draft' ? `<button class="btn btn-sm" data-edit="${o.id}">Edit</button>` : ''}
             ${o.status === 'draft' ? `<button class="btn btn-sm" data-confirm="${o.id}">Konfirmasi</button>` : ''}
@@ -79,7 +79,7 @@ export function render(ctx) {
           <div class="small strong">${esc(o.customerName)}</div>
           <div class="xs muted">${esc(o.date)} · ${o.lines.length} baris · ${fmt.money(o.total)}</div>
           <div class="xs muted">Dibuat oleh ${esc(creatorOf(db, o))}</div>
-          <div class="row" style="margin-top:4px;flex-wrap:wrap">
+          <div class="row u-474c217f">
             <a class="btn btn-sm" href="#/pesanan/${o.id}">Lihat</a>
             ${o.status === 'draft' ? `<button class="btn btn-sm" data-edit="${o.id}">Edit</button>` : ''}
             ${o.status === 'draft' ? `<button class="btn btn-sm" data-confirm="${o.id}">Konfirmasi</button>` : ''}
@@ -115,7 +115,7 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/pesanan">← Semua pesanan</a>
-        <div class="row" style="margin-top:6px"><h1 class="mono" style="font-family:var(--font-mono);font-size:1.5rem">${esc(order.id)}</h1>${badge(ORDER_STATUS[order.status].label, ORDER_STATUS[order.status].tone)}</div>
+        <div class="row u-fe7b4979"><h1 class="mono u-03fe4a30">${esc(order.id)}</h1>${badge(ORDER_STATUS[order.status].label, ORDER_STATUS[order.status].tone)}</div>
         <p class="sub">${esc(customer?.name ?? order.customerName)} · ${esc(order.date)} · dibuat oleh <strong>${esc(creator?.name ?? creatorOf(db, order))}</strong>${project ? ` · ${esc(project.name)}` : ''}</p>
       </div>
       <div class="page-actions">${actions}</div>
@@ -143,7 +143,7 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Riwayat pesanan</h2>
-          <ul class="timeline" style="margin-top:10px">
+          <ul class="timeline u-d2c171b1">
             ${(order.history ?? []).slice().reverse().map((h) => `<li><div class="t-head"><strong>${esc(h.action)}</strong><time>${esc(new Date(h.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</time></div><div class="t-body">${esc(h.by)}${h.note ? ` · ${esc(h.note)}` : ''}</div></li>`).join('') || '<li class="muted small">Belum ada riwayat.</li>'}
           </ul>
         </section>
@@ -152,7 +152,7 @@ function renderDetail(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Ringkasan</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Pelanggan</span><a class="small" href="#/pelanggan/${order.customerId}">${esc(customer?.name ?? order.customerName)}</a></div>
             <div class="row-between"><span class="small muted">Proyek</span><span class="small">${project ? `<a href="#/proyek/${project.id}">${esc(project.name)}</a>` : '—'}</span></div>
             <div class="row-between"><span class="small muted">Dibuat oleh</span><span class="small">${esc(creator?.name ?? creatorOf(db, order))}<div class="xs muted">${esc(creator?.role ?? order.userId ?? '—')}</div></span></div>
@@ -165,8 +165,8 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Cadangan stok</h2>
-          <p class="xs muted" style="margin-top:6px">Pesanan ini mencadangkan kain dan part. Cadangan dilepas jika dibatalkan, dan dikonsumsi satu kali saat faktur terbit.</p>
-          <div class="stack-sm" style="margin-top:10px">
+          <p class="xs muted u-fe7b4979">Pesanan ini mencadangkan kain dan part. Cadangan dilepas jika dibatalkan, dan dikonsumsi satu kali saat faktur terbit.</p>
+          <div class="stack-sm u-d2c171b1">
             ${order.lines.filter((l) => l.kind === 'fabric').map((l) => {
               const roll = db.rolls.find((r) => r.id === l.rollId);
               const held = (roll?.reservations ?? []).filter((r) => r.ref === order.id).reduce((a, r) => a + r.qtyMm, 0);
@@ -177,8 +177,8 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Dokumen</h2>
-          <p class="small muted" style="margin-top:6px">Cetak “Pesanan Penjualan” untuk dikirim ke pelanggan. Dokumen ini bukan faktur pajak; stok baru keluar saat faktur diterbitkan.</p>
-          <button class="btn btn-sm btn-block" type="button" data-act="print" style="margin-top:10px">${icon('printer')} Cetak pesanan penjualan</button>
+          <p class="small muted u-fe7b4979">Cetak “Pesanan Penjualan” untuk dikirim ke pelanggan. Dokumen ini bukan faktur pajak; stok baru keluar saat faktur diterbitkan.</p>
+          <button class="btn btn-sm btn-block u-d2c171b1" type="button" data-act="print">${icon('printer')} Cetak pesanan penjualan</button>
         </section>
       </div>
     </div>`;
@@ -209,7 +209,7 @@ function openEditOrder(ctx, order) {
     .map((p) => `<option value="${p.id}" data-price="${p.sellPrice}" ${selected === p.id ? 'selected' : ''}>${esc(p.sku)} · ${esc(p.name)}</option>`)
     .join('');
 
-  const fabricRow = (line = null) => `<div class="alloc-row" data-fab style="grid-template-columns:1.5fr .7fr .6fr .8fr 34px">
+  const fabricRow = (line = null) => `<div class="alloc-row u-e048d7e1" data-fab>
     <select class="select fab-roll" aria-label="Roll kain">${rollOptions(line?.rollId ?? '')}</select>
     <select class="select fab-mode" aria-label="Mode"><option value="cut" ${line?.mode !== 'whole' ? 'selected' : ''}>Potong</option><option value="whole" ${line?.mode === 'whole' ? 'selected' : ''}>Roll utuh</option></select>
     <input class="input fab-qty" inputmode="decimal" placeholder="meter" aria-label="Panjang" value="${line ? String((line.qtyMm ?? 0) / 1000).replace('.', ',') : ''}" ${line?.mode === 'whole' ? 'disabled' : ''} />
@@ -217,7 +217,7 @@ function openEditOrder(ctx, order) {
     <button class="icon-btn" type="button" data-remove aria-label="Hapus baris">${icon('x')}</button>
   </div>`;
 
-  const partRow = (line = null) => `<div class="alloc-row" data-part style="grid-template-columns:1.6fr .6fr .8fr 34px">
+  const partRow = (line = null) => `<div class="alloc-row u-a98712d3" data-part>
     <select class="select part-id" aria-label="Spare part">${partOptions(line?.partId ?? '')}</select>
     <input class="input part-qty" inputmode="numeric" placeholder="pcs" aria-label="Jumlah pcs" value="${line?.qtyPcs ?? ''}" />
     <input class="input part-price" inputmode="numeric" placeholder="harga" aria-label="Harga satuan" value="${line?.unitPrice ?? ''}" />
@@ -237,16 +237,16 @@ function openEditOrder(ctx, order) {
         ${field('Tanggal pesanan', `<input class="input" type="date" name="date" value="${esc(order.date)}" />`)}
         ${field('Catatan', `<input class="input" name="notes" value="${esc(order.notes ?? '')}" placeholder="Referensi proyek / instruksi" />`, { full: true })}
       </div>
-      <div class="section-title" style="margin:18px 0 6px"><h3>Kain</h3><span class="xs muted">Harga dan panjang dapat diubah</span></div>
+      <div class="section-title u-66be9e2f"><h3>Kain</h3><span class="xs muted">Harga dan panjang dapat diubah</span></div>
       <div id="fab-rows">${order.lines.filter((l) => l.kind === 'fabric').map(fabricRow).join('')}</div>
       <button class="btn btn-sm" type="button" data-add-fab>${icon('plus')} Tambah kain</button>
-      <div class="section-title" style="margin:18px 0 6px"><h3>Spare part</h3><span class="xs muted">Satuan pcs</span></div>
+      <div class="section-title u-66be9e2f"><h3>Spare part</h3><span class="xs muted">Satuan pcs</span></div>
       <div id="part-rows">${order.lines.filter((l) => l.kind === 'part').map(partRow).join('')}</div>
       <button class="btn btn-sm" type="button" data-add-part>${icon('plus')} Tambah spare part</button>
-      <div class="card card-pad" style="margin-top:16px;background:#fbf8f1">
-        <div class="row-between"><span class="small muted">Total pesanan</span><strong id="order-total" class="num" style="font-size:1.1rem">${fmt.money(order.total)}</strong></div>
+      <div class="card card-pad u-51c6999a">
+        <div class="row-between"><span class="small muted">Total pesanan</span><strong id="order-total" class="num u-f15bdb61">${fmt.money(order.total)}</strong></div>
       </div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Menyimpan perubahan melepas cadangan lama dan mencadangkan ulang sesuai baris baru. Stok fisik belum keluar.</div></div>
+      <div class="notice notice-info u-56f43562">${icon('alert')}<div>Menyimpan perubahan melepas cadangan lama dan mencadangkan ulang sesuai baris baru. Stok fisik belum keluar.</div></div>
     `,
     onMount(form) {
       const fabRows = form.querySelector('#fab-rows');

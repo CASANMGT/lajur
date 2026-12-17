@@ -21,7 +21,7 @@ export function render(ctx) {
            <button class="btn" type="button" data-act="exit">${icon('logout')} Kembali ke data utama</button>`
         : `<button class="btn btn-primary" type="button" data-act="start">${icon('flask')} Mulai simulasi</button>`,
     })}
-    <div class="notice ${dataset === 'sim' ? 'notice-warn' : 'notice-teal'}" style="margin-bottom:16px">
+    <div class="notice ${dataset === 'sim' ? 'notice-warn' : 'notice-teal'} u-87c136df">
       ${icon('flask')}
       <div>
         <strong>${dataset === 'sim' ? 'Simulasi aktif.' : 'Anda berada di data utama.'}</strong>
@@ -38,30 +38,30 @@ export function render(ctx) {
             <h2>Siklus wajib: 60 → 10 → 50 → pembayaran</h2>
             ${badge(dataset === 'sim' ? 'Dataset simulasi' : 'Belum aktif', dataset === 'sim' ? 'copper' : 'muted')}
           </div>
-          <div class="flow" style="margin-top:14px">
+          <div class="flow u-d6f2af6e">
             ${CYCLE_STEPS.map((s, i) => `<div class="flow-step ${i < step ? 'done' : i === step && step < 3 ? 'current' : ''}">
               <strong>${i + 1}. ${esc(s.label)}</strong>${esc(s.detail)}
             </div>`).join('')}
           </div>
 
           ${summary ? `
-            <div class="kpi-strip cols-3 kpi-compact" style="margin-top:14px;margin-bottom:0">
+            <div class="kpi-strip cols-3 kpi-compact u-001ece37">
               ${statCard({ label: 'Roll', value: summary.roll?.id ?? '—', valueHtml: summary.roll ? `<a href="#/stok/${encodeURIComponent(summary.roll.id)}">${esc(summary.roll.id)}</a>` : '', meta: summary.roll ? `${fmt.m(summary.roll.originalMm)} awal` : '', iconName: 'spool', compact: true })}
               ${statCard({ label: 'Sisa setelah potong', value: summary.remainingMm !== null ? fmt.m(summary.remainingMm) : '—', meta: summary.remainingMm !== null ? 'fisik saat ini' : '', iconName: 'box', compact: true })}
               ${statCard({ label: 'Faktur', value: summary.invoice?.id ?? '—', valueHtml: summary.invoice ? `<a href="#/penjualan/${encodeURIComponent(summary.invoice.id)}">${esc(summary.invoice.id)}</a>` : '', meta: summary.invoice ? fmt.money(summary.total) : '', iconName: 'receipt', compact: true })}
             </div>
-            ${summary.step >= 3 ? `<div class="notice notice-teal" style="margin-top:14px">${icon('check')}<div><strong>Siklus selesai.</strong> 60 m diterima, 10 m terjual, sisa 50 m, pembayaran ${fmt.money(summary.paymentAmount)} tercatat. Ulangi untuk menguji beberapa siklus.</div></div>` : ''}
+            ${summary.step >= 3 ? `<div class="notice notice-teal u-d6f2af6e">${icon('check')}<div><strong>Siklus selesai.</strong> 60 m diterima, 10 m terjual, sisa 50 m, pembayaran ${fmt.money(summary.paymentAmount)} tercatat. Ulangi untuk menguji beberapa siklus.</div></div>` : ''}
             <hr class="divider" />
             <div class="xs muted">Log siklus #${summary.run}</div>
-            <ul class="timeline" style="margin-top:8px">
+            <ul class="timeline u-8a77e5a3">
               ${(summary.log ?? []).map((l) => `<li><div class="t-head"><strong>Langkah ${l.step + 1}</strong><time>${esc(new Date(l.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }))}</time></div><div class="t-body">${esc(l.text)}</div></li>`).join('') || '<li class="muted small">Belum dijalankan.</li>'}
             </ul>
-          ` : `<div class="empty" style="padding:32px 16px">${icon('flask')}<strong>Simulasi belum dibuat</strong><p>Mulai untuk membuat dataset kedua yang terpisah dari data utama.</p></div>`}
+          ` : `<div class="empty u-e5486aa9">${icon('flask')}<strong>Simulasi belum dibuat</strong><p>Mulai untuk membuat dataset kedua yang terpisah dari data utama.</p></div>`}
         </section>
 
         <section class="card card-pad">
           <h2>Yang diuji</h2>
-          <ul class="small muted" style="padding-left:16px;margin:8px 0 0;line-height:1.7">
+          <ul class="small muted u-05c37544">
             <li>Penerimaan 60 m membuat roll baru dengan lot dan harga pokok.</li>
             <li>Potongan 10 m mempertahankan identitas roll induk dan membuat piece terjual.</li>
             <li>Sisa 50 m berasal dari record yang sama — bukan angka hardcode.</li>
@@ -74,7 +74,7 @@ export function render(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Status dataset</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Aktif</span><span class="small">${esc(db.meta.label)}</span></div>
             <div class="row-between"><span class="small muted">Roll</span><span class="small">${db.rolls.length}</span></div>
             <div class="row-between"><span class="small muted">Faktur</span><span class="small">${db.invoices.length}</span></div>
@@ -91,8 +91,8 @@ export function render(ctx) {
 
         <section class="card card-pad">
           <h2>Batas simulasi</h2>
-          <p class="small muted" style="margin-top:8px">Data disimpan di localStorage perangkat. Tidak ada autentikasi, sinkronisasi, atau transaksi bersama. Jangan masukkan data pelanggan nyata.</p>
-          <div class="notice notice-info" style="margin-top:10px">${icon('alert')}<div>Simulasi memakai satu peran manajer internal untuk menyetujui PO dan transfer, karena alur demo membutuhkan persetujuan.</div></div>
+          <p class="small muted u-8a77e5a3">Data disimpan di localStorage perangkat. Tidak ada autentikasi, sinkronisasi, atau transaksi bersama. Jangan masukkan data pelanggan nyata.</p>
+          <div class="notice notice-info u-d2c171b1">${icon('alert')}<div>Simulasi memakai satu peran manajer internal untuk menyetujui PO dan transfer, karena alur demo membutuhkan persetujuan.</div></div>
         </section>
       </div>
     </div>`;

@@ -34,6 +34,7 @@ const copyDir = (rel, { required = true } = {}) => {
 copyFile('index.html');
 copyDir('assets');
 copyFile('src/print-doc.js');
+copyFile('src/style-runtime.js');
 copyFile('src/version.js');
 copyFile('src/data/stock-13nov2026.json');
 copyDir('src/vendor');

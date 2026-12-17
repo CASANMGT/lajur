@@ -47,7 +47,7 @@ export function renderTab(ctx) {
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
   return `
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Buku sample aktif', value: String(active), meta: `${db.samples.length} total buku sample`, tone: 'accent', iconName: 'spark' })}
       ${statCard({ label: 'Konversi', value: `${rate}%`, meta: `${converted} berujung pembelian` })}
       ${statCard({ label: 'Stok buku sample', value: String(stockTotal), meta: `${stocks.length} koleksi siap`, iconName: 'layers' })}
@@ -55,10 +55,10 @@ export function renderTab(ctx) {
       ${statCard({ label: 'Refund tercatat', value: fmt.money(deposits.reduce((a, d) => a + d.refunded, 0)), meta: 'Tidak boleh melebihi saldo' })}
     </div>
 
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="card-head"><div><h2>Katalog & stok buku sample</h2><p>Buku sample diprocure dari pabrik per koleksi, bukan dipotong dari roll. Harga, deposit, dan jumlah stok tersedia untuk pelanggan.</p></div><span class="badge no-dot">${stockTotal} pcs</span></div>
-      <div class="card-pad" style="padding-top:0">
-        <div class="row" style="margin-bottom:10px">
+      <div class="card-pad u-4260ebea">
+        <div class="row u-761d3add">
           ${[['all', 'Semua stok'], ['available', 'Tersedia'], ['unavailable', 'Habis / tidak tersedia']].map(([k, label]) => `<button class="chip" type="button" data-stock-filter="${k}" aria-pressed="${filter.stock === k}">${label}</button>`).join('')}
         </div>
       </div>
@@ -81,7 +81,7 @@ export function renderTab(ctx) {
             <td class="num">${s.minQty ?? 1}</td>
             <td class="small">${esc(warehouse?.name ?? s.location ?? '—')}<div class="xs muted">${esc(stockCompany?.name ?? '—')} · ${esc(s.location || '')}</div></td>
             <td>${s.qty <= 0 ? badge('Habis', 'danger') : s.qty <= (s.minQty ?? 1) ? badge('Menipis', 'warn') : badge('Tersedia', 'ok')}</td>
-            <td class="right"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
+            <td class="right"><div class="row u-3dc9a022">
               ${s.qty > 0 && can(role, 'sample.create') && (s.companyId ?? warehouse?.companyId) !== ctx.companyId ? `<button class="btn btn-sm" type="button" data-request-sample="${s.id}">${icon('transfer')} Minta sample</button>` : ''}
               ${s.qty > 0 && can(role, 'sample.create') ? `<button class="btn btn-sm btn-primary" type="button" data-give-stock="${s.id}">Beri buku sample</button>` : ''}
               ${role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-stock="${s.id}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-stock="${s.id}">Hapus</button>` : ''}
@@ -92,7 +92,7 @@ export function renderTab(ctx) {
       </table></div>
     </section>
 
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="card-head"><div><h2>Permintaan sample antar-PT</h2><p>Bali dapat meminta stok sample Jakarta, gratis atau berbayar. PT pemilik menyetujui, lalu stok berpindah ke Bali.</p></div><span class="badge no-dot">${requests.length}</span></div>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Tanggal</th><th>Dari</th><th>Ke</th><th>Koleksi</th><th class="num">Qty</th><th>Harga</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
@@ -108,13 +108,13 @@ export function renderTab(ctx) {
             <td class="num">${r.qty} pcs</td>
             <td class="small">${r.pricing === 'paid' ? fmt.money(r.amount) : 'Gratis'}<div class="xs muted">tanpa deposit</div></td>
             <td>${badge(r.status === 'approved' ? 'Disetujui' : r.status === 'rejected' ? 'Ditolak' : 'Menunggu', r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'danger' : 'warn')}<div class="xs muted">${esc(r.history?.at(-1)?.action ?? '')}</div></td>
-            <td class="right">${r.status === 'requested' && r.fromCompanyId === ctx.companyId && role === 'manager' ? `<div class="row" style="justify-content:flex-end"><button class="btn btn-sm btn-primary" data-approve-sample="${r.id}">Setujui</button><button class="btn btn-sm btn-danger" data-reject-sample="${r.id}">Tolak</button></div>` : ''}</td>
+            <td class="right">${r.status === 'requested' && r.fromCompanyId === ctx.companyId && role === 'manager' ? `<div class="row u-455f8cca"><button class="btn btn-sm btn-primary" data-approve-sample="${r.id}">Setujui</button><button class="btn btn-sm btn-danger" data-reject-sample="${r.id}">Tolak</button></div>` : ''}</td>
           </tr>`;
         }).join('') || `<tr><td colspan="8"><div class="empty">${icon('transfer')}<strong>Belum ada permintaan sample</strong><p>Gunakan tombol Minta sample pada stok PT lain.</p></div></td></tr>`}</tbody>
       </table></div>
     </section>
 
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="card-head"><div><h2>Ringkasan buku sample pelanggan</h2><p>Berapa buku sample yang diambil, berapa yang berujung pembelian, dan total pembelian pelanggan.</p></div><span class="badge no-dot">${customerStats.length}</span></div>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Pelanggan</th><th class="num">Buku sample</th><th class="num">Belum beli</th><th class="num">Konversi</th><th class="num">Pembelian</th><th>Terakhir</th></tr></thead>
@@ -131,8 +131,8 @@ export function renderTab(ctx) {
 
     <section class="card">
       <div class="card-head"><div><h2>Riwayat distribusi buku sample</h2><p>Koleksi, pelanggan, jenis, nomor stok, dan hasil konversi.</p></div><span class="badge no-dot">${samples.length}</span></div>
-      <div class="card-pad" style="padding-top:0">
-        <div class="row" style="margin-bottom:10px">
+      <div class="card-pad u-4260ebea">
+        <div class="row u-761d3add">
           ${[['all', 'Semua'], ['converted', 'Terkonversi'], ['unconverted', 'Belum konversi']].map(([k, label]) => `<button class="chip" type="button" data-history-filter="${k}" aria-pressed="${filter.history === k}">${label}</button>`).join('')}
         </div>
       </div>
@@ -166,7 +166,7 @@ export function renderTab(ctx) {
             <div class="top"><span class="id">${esc(s.id)}</span>${badge(SAMPLE_MODE[s.mode].label, SAMPLE_MODE[s.mode].tone)}</div>
             <div class="small strong">${esc(customer?.name ?? '')}</div>
             <div class="xs muted">${esc(collection?.name ?? sku?.collectionName)} · ${s.stockId ? '1 pcs' : fmt.m(s.qtyMm)} · ${esc(s.stockId || s.rollId || '—')}</div>
-            <div class="row" style="margin-top:4px">${s.linkedInvoiceId ? badge(`Terkonversi ${s.linkedInvoiceId}`, 'ok') : badge('Belum beli', 'muted')} ${!s.linkedInvoiceId && can(role, 'sample.create') ? `<button class="btn btn-sm" type="button" data-link="${s.id}">Kaitkan</button>` : ''}</div>
+            <div class="row u-96ad6099">${s.linkedInvoiceId ? badge(`Terkonversi ${s.linkedInvoiceId}`, 'ok') : badge('Belum beli', 'muted')} ${!s.linkedInvoiceId && can(role, 'sample.create') ? `<button class="btn btn-sm" type="button" data-link="${s.id}">Kaitkan</button>` : ''}</div>
           </div>`;
         }).join('') || `<div class="empty">${icon('spark')}<strong>Belum ada buku sample</strong></div>`}
       </div>
@@ -194,7 +194,7 @@ export function renderTab(ctx) {
       </div>
     </section>
 
-    <div class="notice notice-info" style="margin-top:14px">${icon('alert')}<div><strong>Aturan.</strong> Buku sample adalah stok pabrik per koleksi dan tidak memotong roll. Deposit buku sample hanya dapat direfund setelah ada pembelian terkait. Deposit indent memerlukan persetujuan manajer.</div></div>`;
+    <div class="notice notice-info u-d6f2af6e">${icon('alert')}<div><strong>Aturan.</strong> Buku sample adalah stok pabrik per koleksi dan tidak memotong roll. Deposit buku sample hanya dapat direfund setelah ada pembelian terkait. Deposit indent memerlukan persetujuan manajer.</div></div>`;
 }
 
 export function render(ctx) {
@@ -237,7 +237,7 @@ function openRefund(ctx, deposit) {
     body: `
       ${field('Nominal (Rp)', `<input class="input" name="amount" inputmode="numeric" value="${balance}" />`)}
       ${field('Alasan', `<input class="input" name="reason" placeholder="Wajib diisi" />`)}
-      ${deposit.kind === 'sample' ? `<div class="notice notice-warn" style="margin-top:10px">${icon('alert')}<div>Refund buku sample memerlukan pembelian yang sudah dikaitkan.</div></div>` : ''}
+      ${deposit.kind === 'sample' ? `<div class="notice notice-warn u-d2c171b1">${icon('alert')}<div>Refund buku sample memerlukan pembelian yang sudah dikaitkan.</div></div>` : ''}
     `,
     onSubmit(form, close) {
       ctx.store.update((db) => refundDeposit(db, {
@@ -335,7 +335,7 @@ function openEditStock(ctx, stock) {
       ${field('Gudang lokasi', `<select class="select" name="warehouse">${warehouseOptions(ctx.db, stock.warehouseId || warehouses[0]?.id)}</select>`)}
       ${field('Detail lokasi / showroom', `<input class="input" name="location" value="${esc(stock.location ?? '')}" placeholder="Showroom Jakarta" />`)}
       ${field('Foto buku sample (ganti)', `<input class="input" type="file" name="photo" accept="image/*" />`, { full: true, hint: 'Maksimal 800 KB. Foto saat ini tetap dipakai jika tidak memilih file baru.' })}
-      ${stock.photo ? `<div class="span-2 row" style="align-items:center;gap:10px"><img src="${esc(stock.photo)}" alt="Foto buku sample" class="thumb" data-zoom="${esc(stock.photo)}" data-zoom-title="Foto buku sample" role="button" tabindex="0" /><label class="checkline"><input type="checkbox" name="removePhoto" /> Hapus foto buku sample</label></div>` : ''}
+      ${stock.photo ? `<div class="span-2 row u-d57ae4c4"><img src="${esc(stock.photo)}" alt="Foto buku sample" class="thumb" data-zoom="${esc(stock.photo)}" data-zoom-title="Foto buku sample" role="button" tabindex="0" /><label class="checkline"><input type="checkbox" name="removePhoto" /> Hapus foto buku sample</label></div>` : ''}
     </div>`,
     async onSubmit(form, close) {
       const qty = Number(form.qty.value || 0);

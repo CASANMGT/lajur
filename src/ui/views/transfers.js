@@ -20,9 +20,9 @@ const STATUS_ORDER = ['submitted', 'approved', 'dispatched', 'partially_received
 function progressLine(db, t) {
   const totals = transferTotals(t);
   return `<div class="meter" aria-hidden="true">
-    <i class="done" style="width:${totals.requestedMm ? (totals.dispatchedMm / totals.requestedMm) * 100 : 0}%"></i>
+    <i class="done" data-dyn-style="width:${totals.requestedMm ? (totals.dispatchedMm / totals.requestedMm) * 100 : 0}%"></i>
   </div>
-  <div class="xs muted" style="margin-top:4px">${fmt.m(totals.dispatchedMm)} dikirim · ${fmt.m(totals.receivedMm)} diterima · ${fmt.m(totals.inTransitMm)} transit</div>`;
+  <div class="xs muted u-96ad6099">${fmt.m(totals.dispatchedMm)} dikirim · ${fmt.m(totals.receivedMm)} diterima · ${fmt.m(totals.inTransitMm)} transit</div>`;
 }
 
 export function render(ctx) {
@@ -46,9 +46,9 @@ export function render(ctx) {
       sub: 'PO internal tanpa pemasok. Persetujuan tidak mereservasi stok; ketersediaan diperiksa ulang saat kirim.',
       actions: `${can(role, 'transfer.create') ? `<a class="btn btn-primary" href="#/transfer?new=1">${icon('plus')} Buat permintaan</a>` : ''}`,
     })}
-    <div class="notice notice-teal" style="margin-bottom:14px">${icon('transfer')}<div><strong>Transfer internal tidak menciptakan pendapatan, piutang, atau utang.</strong> Barang dalam perjalanan disimpan terpisah sampai diterima, dan total meter serta harga pokok tetap.</div></div>
+    <div class="notice notice-teal u-2b583d73">${icon('transfer')}<div><strong>Transfer internal tidak menciptakan pendapatan, piutang, atau utang.</strong> Barang dalam perjalanan disimpan terpisah sampai diterima, dan total meter serta harga pokok tetap.</div></div>
 
-    <div class="row" style="margin-bottom:14px;gap:6px">
+    <div class="row u-1bf98436">
       <button class="chip" type="button" data-status="all" aria-pressed="${statusFilter === 'all'}">Semua <span class="muted">${db.transfers.length}</span></button>
       ${STATUS_ORDER.filter((s) => counts[s]).map((s) => `<button class="chip" type="button" data-status="${s}" aria-pressed="${statusFilter === s}">${esc(TRANSFER_STATUS[s].label)} <span class="muted">${counts[s]}</span></button>`).join('')}
     </div>
@@ -56,7 +56,7 @@ export function render(ctx) {
     <section class="card">
       <div class="table-wrap desktop-table">
         <table class="data">
-          <thead><tr><th>Permintaan</th><th>Rute</th><th class="hide-sm">Butuh</th><th style="min-width:190px">Progres</th><th class="num">Diminta</th><th>Status</th></tr></thead>
+          <thead><tr><th>Permintaan</th><th>Rute</th><th class="hide-sm">Butuh</th><th class="u-2cdf7177">Progres</th><th class="num">Diminta</th><th>Status</th></tr></thead>
           <tbody>
             ${list.map((t) => {
               const totals = transferTotals(t);
@@ -75,7 +75,7 @@ export function render(ctx) {
       <div class="mobile-cards">
         ${list.map((t) => {
           const totals = transferTotals(t);
-          return `<a class="roll-card" href="#/transfer/${t.id}" style="color:inherit;text-decoration:none">
+          return `<a class="roll-card u-7bb41747" href="#/transfer/${t.id}">
             <div class="top"><span class="id">${esc(t.id)}</span>${badge(TRANSFER_STATUS[t.status].label, TRANSFER_STATUS[t.status].tone)}</div>
             <div class="small strong">${esc(warehouseOf(db, t.fromWarehouseId)?.code)} → ${esc(warehouseOf(db, t.toWarehouseId)?.code)}</div>
             <div class="xs muted">Butuh ${esc(t.neededBy)} · ${esc(t.reason).slice(0, 46)}</div>
@@ -132,7 +132,7 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/transfer">← Semua permintaan</a>
-        <div class="row" style="margin-top:6px">
+        <div class="row u-fe7b4979">
           <h1 class="mono">${esc(t.id)}</h1>
           ${badge(TRANSFER_STATUS[t.status].label, TRANSFER_STATUS[t.status].tone)}
         </div>
@@ -152,13 +152,13 @@ function renderDetail(ctx) {
           </div>
           ${t.status === 'rejected' ? `<div class="notice notice-danger">${icon('alert')}<div><strong>Ditolak.</strong> ${esc(t.rejectionNote)}</div></div>` : ''}
           ${t.status === 'cancelled' ? `<div class="notice notice-warn">${icon('alert')}<div>Dibatalkan sebelum pengiriman.</div></div>` : ''}
-          <div class="kpi-strip" style="margin-top:12px">
+          <div class="kpi-strip u-56f43562">
             ${statCard({ label: 'Diminta', value: fmt.m(totals.requestedMm) })}
             ${statCard({ label: 'Dikirim', value: fmt.m(totals.dispatchedMm) })}
             ${statCard({ label: 'Diterima', value: fmt.m(totals.receivedMm), tone: 'accent' })}
             ${statCard({ label: 'Belum kirim', value: fmt.m(totals.outstandingMm), meta: `${fmt.m(totals.inTransitMm)} masih transit`, tone: 'warn' })}
           </div>
-          <p class="xs muted" style="margin-top:10px">Belum kirim = diminta − dikirim (bukan dari jumlah diterima). Transit = dikirim − diterima. Ini mencegah pengiriman ganda.</p>
+          <p class="xs muted u-d2c171b1">Belum kirim = diminta − dikirim (bukan dari jumlah diterima). Transit = dikirim − diterima. Ini mencegah pengiriman ganda.</p>
         </section>
 
         <section class="card">
@@ -172,7 +172,7 @@ function renderDetail(ctx) {
                 const canDispatch = ['approved', 'dispatched', 'partially_received'].includes(t.status) && s.outstandingMm > 0 && can(role, 'transfer.dispatch');
                 return `<tr>
                   <td><div class="cell-main"><div class="txt"><strong>${esc(sku?.collectionName)} ${esc(sku?.colourName || sku?.colourCode)}</strong><span>${esc(sku?.code)}</span></div></div>
-                    ${line.allocations.length ? `<div class="xs muted" style="margin-top:4px">${line.allocations.map((a) => `<a class="mono" href="#/stok/${a.rollId}">${esc(a.rollId)}</a> ${fmt.m(a.dispatchedMm)}`).join(' · ')}</div>` : ''}
+                    ${line.allocations.length ? `<div class="xs muted u-96ad6099">${line.allocations.map((a) => `<a class="mono" href="#/stok/${a.rollId}">${esc(a.rollId)}</a> ${fmt.m(a.dispatchedMm)}`).join(' · ')}</div>` : ''}
                   </td>
                   <td class="num">${fmt.m(line.requestedMm)}</td>
                   <td class="num">${fmt.m(line.dispatchedMm)}</td>
@@ -188,7 +188,7 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Jejak dokumen</h2>
-          <ul class="timeline" style="margin-top:10px">
+          <ul class="timeline u-d2c171b1">
             ${(t.history ?? []).map((h) => `<li><div class="t-head"><strong>${esc(h.action)}</strong><time>${esc(new Date(h.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</time></div><div class="t-body">${esc(h.by ?? '')}${h.note ? ` · ${esc(h.note)}` : ''}</div></li>`).join('')}
           </ul>
         </section>
@@ -197,7 +197,7 @@ function renderDetail(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Informasi</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Diminta oleh</span><span class="small">${esc(t.requestedByName)}</span></div>
             <div class="row-between"><span class="small muted">Dibuat</span><span class="small">${esc(t.createdDate)}</span></div>
             <div class="row-between"><span class="small muted">Disetujui</span><span class="small">${esc(t.approvedBy || '—')}</span></div>
@@ -208,12 +208,12 @@ function renderDetail(ctx) {
           </div>
           <hr class="divider" />
           <div class="xs muted">Alasan</div>
-          <p class="small" style="margin-top:4px">${esc(t.reason || '—')}</p>
+          <p class="small u-96ad6099">${esc(t.reason || '—')}</p>
         </section>
 
         <section class="card card-pad">
           <h2>Barang dalam perjalanan</h2>
-          <p class="xs muted" style="margin:4px 0 10px">Fisik berada di kendaraan, bukan di gudang asal maupun tujuan.</p>
+          <p class="xs muted u-af1d237b">Fisik berada di kendaraan, bukan di gudang asal maupun tujuan.</p>
           ${transit.length ? `<div class="stack-sm">${transit.map((r) => `<div class="row-between">
             <a class="mono small" href="#/stok/${r.id}">${esc(r.id)}</a>
             <span class="small">${fmt.m(r.currentMm)} · lot ${esc(r.lot)}</span>
@@ -222,7 +222,7 @@ function renderDetail(ctx) {
 
         <section class="card card-pad">
           <h2>Kebijakan</h2>
-          <ul class="small muted" style="padding-left:16px;margin:8px 0 0;line-height:1.6">
+          <ul class="small muted u-9a798532">
             <li>Persetujuan tidak memesan stok; cek ulang saat kirim.</li>
             <li>Pembatalan hanya sebelum ada pengiriman.</li>
             <li>Barang rusak/hilang di transit butuh alur terpisah (belum tersedia).</li>
@@ -250,15 +250,15 @@ function openDispatch(ctx, lineId = null) {
     wide: true,
     submitLabel: 'Kirim ke transit',
     body: `
-      <div class="notice notice-info" style="margin-bottom:12px">${icon('alert')}<div>Pengiriman memindahkan meter ke <strong>transit</strong>. Stok gudang asal berkurang, gudang tujuan belum bertambah sampai diterima.</div></div>
+      <div class="notice notice-info u-da12f285">${icon('alert')}<div>Pengiriman memindahkan meter ke <strong>transit</strong>. Stok gudang asal berkurang, gudang tujuan belum bertambah sampai diterima.</div></div>
       ${rolls.length ? `<div class="table-wrap"><table class="data">
-        <thead><tr><th>Roll</th><th>Lot</th><th>Rak</th><th class="num">Tersedia</th><th class="num" style="width:120px">Kirim (m)</th></tr></thead>
+        <thead><tr><th>Roll</th><th>Lot</th><th>Rak</th><th class="num">Tersedia</th><th class="num u-465bfea3">Kirim (m)</th></tr></thead>
         <tbody>${rolls.map((r) => `<tr>
           <td class="mono">${esc(r.id)}</td>
           <td>${esc(r.lot)}</td>
           <td>${esc(r.bin || '—')}</td>
           <td class="num">${fmt.m(availableMmOf(r))}</td>
-          <td><input class="input" style="min-height:36px;text-align:right" inputmode="decimal" name="roll:${r.id}" placeholder="0" aria-label="Kirim dari ${esc(r.id)}" /></td>
+          <td><input class="input u-f77913b2" inputmode="decimal" name="roll:${r.id}" placeholder="0" aria-label="Kirim dari ${esc(r.id)}" /></td>
         </tr>`).join('')}</tbody>
       </table></div>` : `<div class="notice notice-danger">${icon('alert')}<div>Tidak ada roll tersedia di gudang sumber. Selesaikan reservasi atau pilih gudang lain.</div></div>`}
       ${field('Catatan pengiriman', `<input class="input" name="note" placeholder="Contoh: kirim bertahap, roll dipotong 5 m" />`)}
@@ -308,7 +308,7 @@ function openReceive(ctx, lineId = null) {
       ${field('Rak tujuan (opsional)', `<input class="input" name="bin" placeholder="Contoh: B-01-03" />`)}
       ${field('Catatan', `<input class="input" name="note" placeholder="Kondisi barang, jumlah roll, dsb." />`)}
       ${field('Bukti fisik (opsional)', `<input class="input" type="file" name="proof" accept="image/*,.pdf" />`, { hint: 'Foto surat jalan / barang diterima. Demo menyimpan metadata saja.' })}
-      <div class="notice notice-info" style="margin-top:12px">${icon('box')}<div>Penerimaan tidak mengubah jumlah diminta. Outstanding pengiriman tetap dihitung dari jumlah diminta − dikirim.</div></div>
+      <div class="notice notice-info u-56f43562">${icon('box')}<div>Penerimaan tidak mengubah jumlah diminta. Outstanding pengiriman tetap dihitung dari jumlah diminta − dikirim.</div></div>
     `,
     onSubmit(form, close) {
       const qty = parseM(form.qty.value);
@@ -350,7 +350,7 @@ export function openCreate(ctx) {
   const skuOptions = db.skus.filter((s) => s.active).map((s) => `<option value="${s.id}">${esc(s.collectionName)} ${esc(s.colourName || s.colourCode)} — ${esc(s.code)}</option>`).join('');
   const projectOptions = db.projects.filter((p) => ['draft', 'reserved'].includes(p.status)).map((p) => `<option value="${p.id}">${esc(p.id)} · ${esc(p.name)}</option>`).join('');
 
-  const lineRow = () => `<div class="alloc-row" data-line-row style="grid-template-columns:1fr 110px 36px">
+  const lineRow = () => `<div class="alloc-row u-74c59243" data-line-row>
     <select class="select tl-sku" aria-label="Produk">${skuOptions}</select>
     <input class="input tl-qty" inputmode="decimal" placeholder="m" aria-label="Jumlah meter" />
     <button class="icon-btn" type="button" data-remove-row aria-label="Hapus baris">${icon('x')}</button>
@@ -370,15 +370,15 @@ export function openCreate(ctx) {
         ${field('Ongkir antar gudang (Rp)', `<input class="input" name="shippingCost" inputmode="numeric" placeholder="0" />`, { hint: 'Masuk ke HPP roll di gudang tujuan.' })}
         ${field('Alasan / referensi', `<input class="input" name="reason" placeholder="Contoh: permintaan customer Bandung" />`, { full: true })}
       </div>
-      <div class="section-title" style="margin:20px 0 8px"><h3>Material</h3><span class="xs muted">Satuan meter</span></div>
+      <div class="section-title u-7d7fdeed"><h3>Material</h3><span class="xs muted">Satuan meter</span></div>
       <div id="line-rows">${lineRow()}</div>
       <button class="btn btn-sm" type="button" data-add-row>${icon('plus')} Tambah baris</button>
-      <div class="notice notice-info" style="margin-top:14px">${icon('alert')}<div>Permintaan tidak memesan stok. Saat menyetujui, manajer hanya menyetujui kebutuhan; ketersediaan dicek ulang saat pengiriman. Ongkir menambah nilai roll yang diterima di gudang tujuan.</div></div>
+      <div class="notice notice-info u-d6f2af6e">${icon('alert')}<div>Permintaan tidak memesan stok. Saat menyetujui, manajer hanya menyetujui kebutuhan; ketersediaan dicek ulang saat pengiriman. Ongkir menambah nilai roll yang diterima di gudang tujuan.</div></div>
     `,
     onMount(form) {
       const rows = form.querySelector('#line-rows');
       form.querySelector('[data-add-row]').addEventListener('click', () => {
-        rows.insertAdjacentHTML('beforeend', `<div class="alloc-row" data-line-row style="grid-template-columns:1fr 110px 36px">
+        rows.insertAdjacentHTML('beforeend', `<div class="alloc-row u-74c59243" data-line-row>
           <select class="select tl-sku" aria-label="Produk">${skuOptions}</select>
           <input class="input tl-qty" inputmode="decimal" placeholder="m" aria-label="Jumlah meter" />
           <button class="icon-btn" type="button" data-remove-row aria-label="Hapus baris">${icon('x')}</button>

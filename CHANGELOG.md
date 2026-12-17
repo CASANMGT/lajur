@@ -2,6 +2,29 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.79.0] – 2026-12-18
+
+**Release name: Batch E1/E2: Strict CSP (style-src self), Shared Toolbars & Master Ops Split.**
+
+### Batch E1 — CSP phase 2 (DONE)
+- **670 inline style attributes** dimigrasi: 648 static → **203 utility classes** di `src/styles/utilities.css` (di-link dari `index.html` dan print popup); 21 dynamic → `data-dyn-style` + `src/style-runtime.js` yang menerapkan deklarasi lewat CSSOM (`style.setProperty`) + MutationObserver (aman di bawah CSP `style-src 'self'`).
+- **3 blok `<style>` print** (`tag-sheet`, `sj-sheet`, `dm`) dan style print popup dipindah ke **`src/styles/print.css`**; `printDocument` memuat CSS eksternal same-origin + `adoptedStyleSheets` untuk `@page` dinamis; `print-doc.js` memakai `applyDynamicStyles`.
+- `index.html` noscript pakai class; `tools/serve.mjs` mengirim **CSP strict** (`style-src 'self'`) untuk validasi E2E.
+- `vercel.json`: **`style-src 'self'`** (tanpa `unsafe-inline`). `tools/csp-audit.mjs` kini menegakkan 0 inline style attrs, 0 `<style>`, 0 `setAttribute('style')`, dan CSP strict; baseline 0.
+- E2E baru: **print popup + dynamic styles work under strict CSP** (popup CSS eksternal, `@page` adopted sheet, bar chart via CSSOM, nol CSP error); semua 10 E2E lolos dengan header CSP strict.
+
+### Batch E2 — Code health & polish (partial)
+- **CODE-01**: `master-ops.js` (22 KB) diekstrak dari `master.js`: drivers/transports/fleet, kategori/koleksi manager, gudang/warehouseCard, `renderOperational`/`mountOperational`. `master.js` 103→81 KB; `inventory.js` 96 KB, `sales.js` 106 KB masih besar.
+- **UX-01**: `listToolbar` dipakai bersama di Pelanggan, Pemasok, dan Stok (join Penjualan/Pembelian); blok analitik dashboard (grafik 6 bulan + puncak + legend) sudah ada; panel filter Pelanggan/Pemasok masih toggle vs field inline.
+- **I18N-01**: test ambang cakupan kamus EN (min. 739 entri + kosakata inti) ditambah; 739 entri unik.
+- **A11Y-02**: checklist perangkat nyata + visual regression ditulis di `A11Y-CHECKLIST.md`; eksekusi perangkat nyata & baseline screenshot **belum**.
+
+### Verification
+- Unit **145 passed**; lint OK; CSP audit **0 inline styles**, strict CSP; 81 modul; render check; budget raw entry 85 KB/CSS 67/initial 152/chunks 60/max 82; gzip 28/13/41/23; brotli 24/12/36/21.
+- E2E **10 passed** (termasuk print popup strict CSP, enkripsi, wipe, axe 22 rute). Laporan: **`AUDIT-COUNCIL-v2.79.md`**.
+
+---
+
 ## [2.78.0] – 2026-12-18
 
 **Release name: Batch D: AES-GCM Local Encryption, Unlock Screen & Neon Branch CI.** Melanjutkan Batch D dari jadwal council.

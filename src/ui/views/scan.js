@@ -29,40 +29,40 @@ export function renderScan(app, route, user = null) {
   const totalCut = allCuts.reduce((a, m) => a + (Number(m.qtyMm) || 0), 0);
   const detailHref = roll ? `#/stok/${encodeURIComponent(roll.id)}` : '#/stok';
   app.innerHTML = `
-    <div class="content" style="max-width:760px;margin:0 auto;padding:20px">
-      <div class="row-between" style="margin-bottom:16px">
-        <a class="brand" href="#/ringkasan" style="pointer-events:none">
+    <div class="content u-5800f54b">
+      <div class="row-between u-87c136df">
+        <a class="brand u-8b13642d" href="#/ringkasan">
           <span class="brand-word"><strong>lavishome</strong><span>Gudang tekstil</span></span>
         </a>
         ${badge('Scan stok', 'teal')}
       </div>
       ${roll ? `
         <section class="card card-pad">
-          <div class="row-between" style="align-items:flex-start">
+          <div class="row-between u-0486f781">
             <div>
               <div class="eyebrow">STATUS STOK ROLL</div>
-              <h1 class="mono" style="font-size:1.7rem">${esc(roll.id)}</h1>
-              <p class="sub" style="margin:4px 0 0">${esc(sku?.collectionName ?? '—')} · ${esc(sku?.motive || sku?.clothType || '')} · ${esc(sku?.colourName || sku?.colourCode || '')}</p>
+              <h1 class="mono u-93f5237e">${esc(roll.id)}</h1>
+              <p class="sub u-63e775fe">${esc(sku?.collectionName ?? '—')} · ${esc(sku?.motive || sku?.clothType || '')} · ${esc(sku?.colourName || sku?.colourCode || '')}</p>
             </div>
             ${badge(roll.transit ? 'Transit' : roll.status === 'available' ? 'Tersedia' : roll.status, roll.transit ? 'info' : roll.status === 'available' ? 'ok' : 'warn')}
           </div>
-          <div class="grid grid-3" style="margin-top:16px">
-            <div><div class="xs muted">Stok aktual</div><div class="strong num" style="font-size:1.35rem">${fmt.m(roll.currentMm)}</div></div>
+          <div class="grid grid-3 u-1b0f4999">
+            <div><div class="xs muted">Stok aktual</div><div class="strong num u-9097287e">${fmt.m(roll.currentMm)}</div></div>
             <div><div class="xs muted">Tersedia</div><div class="strong num">${fmt.m(availableMm(roll))}</div></div>
             <div><div class="xs muted">Total dipotong</div><div class="strong num">${fmt.m(totalCut)}</div></div>
             <div><div class="xs muted">Lokasi</div><div class="strong">${esc(wh?.code ?? '—')} · ${esc(roll.bin || '—')}</div></div>
             <div><div class="xs muted">Lot</div><div class="strong mono">${esc(roll.lot)}</div></div>
             <div><div class="xs muted">Lebar</div><div class="strong">${esc(sku?.widthCm ?? '—')} cm</div></div>
           </div>
-          <div class="notice ${user ? 'notice-info' : 'notice-warn'}" style="margin-top:16px">
+          <div class="notice ${user ? 'notice-info' : 'notice-warn'} u-1b0f4999">
             ${icon('alert')}
             <div><strong>${user ? 'Buka detail lengkap' : 'Login diperlukan untuk aksi stok'}.</strong>
               ${user ? 'Anda sudah login; detail penuh tersedia.' : 'Halaman scan ini hanya menampilkan status. Login untuk membuka detail roll, mutasi, dan aksi gudang.'}
-              <div style="margin-top:10px"><a class="btn btn-primary btn-sm" href="${detailHref}">${user ? 'Buka detail stok' : 'Login / buka detail'}</a></div>
+              <div class="u-d2c171b1"><a class="btn btn-primary btn-sm" href="${detailHref}">${user ? 'Buka detail stok' : 'Login / buka detail'}</a></div>
             </div>
           </div>
         </section>
-        <section class="card" style="margin-top:16px">
+        <section class="card u-1b0f4999">
           <div class="card-head"><div><h2>Riwayat potong & sisa</h2><p>Setiap potongan dan sisa meter setelah potong.</p></div><span class="badge no-dot">${cuts.length} potong</span></div>
           <div class="card-pad">
             ${cuts.length ? `<div class="table-wrap"><table class="data">
@@ -75,7 +75,7 @@ export function renderScan(app, route, user = null) {
                 <td class="small mono">${esc(m.ref || '—')}</td>
                 <td class="small">${esc(m.note || m.type || '')}</td>
               </tr>`).join('')}</tbody>
-            </table></div>` : `<div class="empty" style="padding:18px">${icon('cut')}<strong>Belum ada potongan</strong><p>Stok roll masih ${fmt.m(roll.currentMm)}.</p></div>`}
+            </table></div>` : `<div class="empty u-8e11ed66">${icon('cut')}<strong>Belum ada potongan</strong><p>Stok roll masih ${fmt.m(roll.currentMm)}.</p></div>`}
           </div>
         </section>
       ` : `
@@ -88,8 +88,8 @@ export function renderScan(app, route, user = null) {
           </div>
         </section>
       `}
-      ${roll && !user ? `<div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Riwayat potong, referensi dokumen, dan catatan hanya tersedia setelah login.</div></div>` : ''}
-      <p class="xs muted" style="text-align:center;margin-top:20px">QR ${esc(code || '—')} · Lavishome · data demo lokal</p>
+      ${roll && !user ? `<div class="notice notice-info u-56f43562">${icon('alert')}<div>Riwayat potong, referensi dokumen, dan catatan hanya tersedia setelah login.</div></div>` : ''}
+      <p class="xs muted u-c7b10102">QR ${esc(code || '—')} · Lavishome · data demo lokal</p>
     </div>`;
   document.title = roll ? `Scan ${roll.id} - Lavishome` : 'Scan stok - Lavishome';
 }

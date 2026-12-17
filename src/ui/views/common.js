@@ -7,7 +7,7 @@ import { movementTypeLabel } from '../../domain/inventory.js';
 
 export function courierMark(courier, { small = false } = {}) {
   const brand = courierBrand(courier);
-  return `<span class="courier-mark${small ? ' sm' : ''}" style="--brand:${esc(brand.color)};--brand-fg:${esc(brand.fg)}" title="${esc(brand.label)}">${esc(brand.short)}</span>`;
+  return `<span class="courier-mark${small ? ' sm' : ''}" data-dyn-style="--brand:${esc(brand.color)};--brand-fg:${esc(brand.fg)}" title="${esc(brand.label)}">${esc(brand.short)}</span>`;
 }
 
 export function pageHead({ eyebrow = '', title, sub = '', actions = '' }) {
@@ -119,7 +119,7 @@ export function can(role, capability) {
 
 export function roleHint(role, capability, text) {
   if (can(role, capability)) return '';
-  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('alert')}<div><strong>Peran demo.</strong> ${esc(text)}</div></div>`;
+  return `<div class="notice notice-info u-da12f285">${icon('alert')}<div><strong>Peran demo.</strong> ${esc(text)}</div></div>`;
 }
 
 export function barChart(series) {
@@ -127,7 +127,7 @@ export function barChart(series) {
   return `<div class="bar-chart" role="img" aria-label="Grafik penjualan ${series.length} bulan terakhir">
     ${series.map((s) => `
       <div class="bar" title="${esc(s.label)}: ${new Intl.NumberFormat('id-ID').format(s.revenue)}">
-        <i style="height:${Math.max(3, Math.round((s.revenue / max) * 100))}%"></i>
+        <i data-dyn-style="height:${Math.max(3, Math.round((s.revenue / max) * 100))}%"></i>
         <span>${esc(s.label)}</span>
       </div>`).join('')}
   </div>`;

@@ -43,7 +43,7 @@ export function openQrScanner({ title = 'Scan QR', description = 'Arahkan kamera
     wide: true,
     autoFocus: false,
     body: `<div class="stack">
-      <video data-qr-video autoplay muted playsinline aria-label="Pratinjau kamera scan QR" style="width:100%;max-height:320px;border-radius:10px;background:#172b3a;object-fit:cover"></video>
+      <video data-qr-video autoplay muted playsinline aria-label="Pratinjau kamera scan QR" class="u-d08f3a4a"></video>
       <p class="small" data-qr-status role="status" aria-live="polite">Meminta izin kamera…</p>
       ${field('Atau ketik roll ID', `<div class="row"><input class="input" name="manual" placeholder="RL-0029" /><button class="btn" type="button" data-scan-manual>${icon('scan')} Cari</button></div>`)}
       ${field('Atau upload foto QR', `<input class="input" type="file" name="qrFile" accept="image/*" />`, { hint: 'Berguna bila kamera tidak tersedia.' })}

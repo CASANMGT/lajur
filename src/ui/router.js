@@ -10,6 +10,7 @@ import { renderShell, mountShell, ROUTE_META, canAccess } from './shell.js';
 import { ADVANCED_VIEWS, isAdvancedMode } from '../domain/features.js';
 import { icon, toast, closeModal, openImagePreview, esc } from './dom.js';
 import { applyLanguage, observeLanguage, setLanguage, translateText } from './i18n.js';
+import { applyDynamicStyles, observeDynamicStyles } from '../style-runtime.js';
 import * as login from './views/login.js';
 
 // Route-level code splitting: only the active view's module is loaded.
@@ -98,6 +99,7 @@ function focusSelectorFor(el) {
 }
 
 function enhanceRenderedDom(route) {
+  applyDynamicStyles(document);
   document.querySelectorAll('tr[data-href]').forEach((tr) => {
     if (!tr.hasAttribute('tabindex')) tr.setAttribute('tabindex', '0');
     if (!tr.hasAttribute('role')) tr.setAttribute('role', 'link');
@@ -254,8 +256,8 @@ function errorPanel(err) {
     <div class="error-box" role="alert">
       <h3>Layar gagal dirender</h3>
       <p class="small">${esc(err?.message ?? 'Kesalahan tidak dikenal.')}</p>
-      <details class="small" style="margin-top:8px"><summary>Detail teknis</summary><pre>${esc(String(err?.stack ?? '').slice(0, 600))}</pre></details>
-      <button class="btn btn-sm" type="button" data-action="reload-app" style="margin-top:12px">Muat ulang aplikasi</button>
+      <details class="small u-8a77e5a3"><summary>Detail teknis</summary><pre>${esc(String(err?.stack ?? '').slice(0, 600))}</pre></details>
+      <button class="btn btn-sm u-56f43562" type="button" data-action="reload-app">Muat ulang aplikasi</button>
     </div>`;
 }
 
@@ -465,6 +467,7 @@ async function waitForUnlock() {
 }
 
 export async function start() {
+  observeDynamicStyles();
   store.init();
   if (store.needsUnlock()) await waitForUnlock();
   await store.hydrate();

@@ -66,7 +66,7 @@ export function render(ctx) {
     <div class="tabs" role="tablist">
       ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
-    ${tab === 'daftar' ? `<div class="kpi-strip cols-3" style="margin-bottom:16px">
+    ${tab === 'daftar' ? `<div class="kpi-strip cols-3 u-87c136df">
       ${statCard({ label: 'PO berjalan', value: String(db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length), meta: 'Belum diterima lengkap' })}
       ${statCard({ label: 'Menunggu persetujuan', value: String(db.purchaseOrders.filter((p) => p.status === 'draft').length), meta: 'Draf PO' })}
       ${statCard({
@@ -94,7 +94,7 @@ function renderPoTab(ctx) {
     })}
     <div class="table-wrap desktop-table">
       <table class="data">
-        <thead><tr><th>PO</th><th>Pemasok</th><th class="hide-sm">Estimasi</th><th style="min-width:150px">Diterima</th>${showMoney ? '<th class="num">Total</th>' : ''}<th>Status</th></tr></thead>
+        <thead><tr><th>PO</th><th>Pemasok</th><th class="hide-sm">Estimasi</th><th class="u-c6cca584">Diterima</th>${showMoney ? '<th class="num">Total</th>' : ''}<th>Status</th></tr></thead>
         <tbody>${rows.map((po) => {
           const lines = po.lines;
           const ordered = lines.reduce((a, l) => a + (l.qtyMm ?? 0) + (l.qtyPcs ?? 0), 0);
@@ -104,7 +104,7 @@ function renderPoTab(ctx) {
             <td><span class="mono strong">${esc(po.id)}</span><div class="xs muted">${esc(po.date)}</div></td>
             <td>${esc(po.supplierName)}</td>
             <td class="hide-sm">${esc(po.expectedDate)}${po.expectedDate < todayJakarta() && ['approved', 'partial'].includes(po.status) ? ' <span class="badge badge-warn no-dot">lewat</span>' : ''}</td>
-            <td><div class="meter"><i style="width:${pct}%" class="${pct < 100 ? 'warn' : ''}"></i></div><div class="xs muted">${pct}%</div></td>
+            <td><div class="meter"><i data-dyn-style="width:${pct}%" class="${pct < 100 ? 'warn' : ''}"></i></div><div class="xs muted">${pct}%</div></td>
             ${showMoney ? `<td class="num">${fmt.money(po.total)}</td>` : ''}
             <td>${badge(PO_STATUS[po.status].label, PO_STATUS[po.status].tone)}</td>
           </tr>`;
@@ -112,7 +112,7 @@ function renderPoTab(ctx) {
       </table>
     </div>
     <div class="mobile-cards">
-      ${rows.map((po) => `<a class="roll-card" href="#/pembelian/${po.id}" style="color:inherit;text-decoration:none">
+      ${rows.map((po) => `<a class="roll-card u-7bb41747" href="#/pembelian/${po.id}">
         <div class="top"><span class="id">${esc(po.id)}</span>${badge(PO_STATUS[po.status].label, PO_STATUS[po.status].tone)}</div>
         <div class="small strong">${esc(po.supplierName)}</div>
         <div class="xs muted">Estimasi ${esc(po.expectedDate)} · ${esc(po.note || '')}</div>
@@ -126,7 +126,7 @@ function renderReceiptTab(ctx) {
   const { db, role } = ctx;
   const pending = db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status));
   const rows = [...db.goodsReceipts].sort((a, b) => (a.date < b.date ? 1 : -1));
-  return `${pending.length ? `<section class="card" style="margin-bottom:16px">
+  return `${pending.length ? `<section class="card u-87c136df">
       <div class="card-head"><div><h2>PO menunggu penerimaan</h2><p>Catat barang datang sebagian atau lengkap. Penerimaan melebihi sisa PO ditolak.</p></div><span class="badge no-dot">${pending.length}</span></div>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>PO</th><th>Pemasok</th><th class="hide-sm">Estimasi</th><th>Aksi</th></tr></thead>
@@ -138,7 +138,7 @@ function renderReceiptTab(ctx) {
         </tr>`).join('')}</tbody>
       </table></div>
     </section>` : ''}
-    <div class="notice notice-info" style="margin-bottom:12px">${icon('box')}<div>Semua penerimaan barang — dari PO maupun <strong>Tambah stok</strong> langsung. Penerimaan langsung tidak membuat utang pemasok.</div></div>
+    <div class="notice notice-info u-da12f285">${icon('box')}<div>Semua penerimaan barang — dari PO maupun <strong>Tambah stok</strong> langsung. Penerimaan langsung tidak membuat utang pemasok.</div></div>
     <section class="card">
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Dokumen</th><th>Jenis</th><th>Asal</th><th class="hide-sm">Gudang</th><th class="hide-sm">Tanggal</th><th class="num">Nilai</th></tr></thead>
@@ -172,7 +172,7 @@ function renderReturnTab(ctx) {
     .filter((r) => r.type === 'supplier')
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
   const totalCredit = rows.reduce((a, r) => a + Number(r.credit || 0), 0);
-  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('refresh')}<div>Retur pembelian mengurangi tagihan pemasok terkait dan mengeluarkan roll/spare part dari stok. Boleh retur sebagian per roll atau per pcs.</div></div>
+  return `<div class="notice notice-info u-da12f285">${icon('refresh')}<div>Retur pembelian mengurangi tagihan pemasok terkait dan mengeluarkan roll/spare part dari stok. Boleh retur sebagian per roll atau per pcs.</div></div>
     <section class="card">
       <div class="card-head"><div><h2>Retur ke pemasok</h2><p>${rows.length} dokumen retur · total kredit ${fmt.money(totalCredit)}</p></div>${can(role, 'po.receive') && rows.length ? `<button class="btn btn-sm btn-primary" type="button" data-act="new-supplier-return">${icon('plus')} Buat retur</button>` : ''}</div>
       <div class="table-wrap"><table class="data">
@@ -200,12 +200,12 @@ function renderInternalPurchases(ctx) {
     .filter((inv) => inv.internalCompanyId === ctx.companyId && !inv.internalPOId)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   const source = (db.companies ?? []).find((c) => c.id !== ctx.companyId && c.active !== false);
-  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('transfer')}<div><strong>Contoh alur PO internal.</strong> Bali membuka stok Jakarta → masukkan roll ke PO → harga internal otomatis lebih murah dari penjualan luar → Jakarta menyetujui & mengirim → Bali menerima. Tidak ada deposit; ini transaksi antar-PT.</div></div>
-    <div class="row" style="margin-bottom:12px">
+  return `<div class="notice notice-info u-da12f285">${icon('transfer')}<div><strong>Contoh alur PO internal.</strong> Bali membuka stok Jakarta → masukkan roll ke PO → harga internal otomatis lebih murah dari penjualan luar → Jakarta menyetujui & mengirim → Bali menerima. Tidak ada deposit; ini transaksi antar-PT.</div></div>
+    <div class="row u-da12f285">
       ${can(role, 'invoice.create') && source ? `<button class="btn btn-primary" type="button" data-act="new-internal-po">${icon('plus')} Buat PO internal</button>` : ''}
       <span class="small muted">${pos.length} PO internal · ${purchases.length} faktur internal lama</span>
     </div>
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="table-wrap"><table class="data">
         <thead><tr><th>PO internal</th><th>Arah</th><th>Tanggal</th><th class="num">Total internal</th><th>Status</th><th>Baris</th><th><span class="sr-only">Aksi</span></th></tr></thead>
         <tbody>${pos.map((po) => {
@@ -220,7 +220,7 @@ function renderInternalPurchases(ctx) {
             <td class="num">${fmt.money(po.total)}<div class="xs muted">hemat ${Number(po.discountPct) || 0}%</div></td>
             <td>${badge(IPO_STATUS[po.status]?.label ?? po.status, IPO_STATUS[po.status]?.tone ?? 'muted')}${po.trackingRef ? `<div class="xs muted mono">${esc(po.trackingRef)}</div>` : ''}</td>
             <td class="num">${po.lines.length}</td>
-            <td class="right"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
+            <td class="right"><div class="row u-3dc9a022">
               ${isSeller && po.status === 'requested' ? `<button class="btn btn-sm btn-primary" data-ship-ipo="${po.id}">Setujui & kirim</button>` : ''}
               ${isBuyer && po.status === 'shipped' ? `<button class="btn btn-sm btn-primary" data-receive-ipo="${po.id}">Konfirmasi terima</button>` : ''}
               ${isBuyer && po.status === 'requested' ? `<button class="btn btn-sm btn-danger" data-cancel-ipo="${po.id}">Batal</button>` : ''}
@@ -244,7 +244,7 @@ function renderInternalPurchases(ctx) {
 function renderShipmentTab(ctx) {
   const { db } = ctx;
   const rows = [...db.shipments].sort((a, b) => (a.eta < b.eta ? -1 : 1));
-  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('globe')}<div><strong>Impor & kurs.</strong> Nilai PO dalam mata uang pemasok; HPP roll memakai kurs saat PO + landed cost pengiriman. Pembayaran pemasok impor dicatat dalam CNY.</div></div>
+  return `<div class="notice notice-info u-da12f285">${icon('globe')}<div><strong>Impor & kurs.</strong> Nilai PO dalam mata uang pemasok; HPP roll memakai kurs saat PO + landed cost pengiriman. Pembayaran pemasok impor dicatat dalam CNY.</div></div>
     <section class="card">
       <div class="table-wrap desktop-table"><table class="data">
         <thead><tr><th>Pengiriman</th><th>PO / Pemasok</th><th>Moda</th><th>ETD → ETA</th><th class="num">Nilai PO</th><th class="num">Landed</th><th>Status</th></tr></thead>
@@ -264,7 +264,7 @@ function renderShipmentTab(ctx) {
         }).join('') || `<tr><td colspan="7"><div class="empty">${icon('ship')}<strong>Belum ada pengiriman</strong><p>Buat dari PO impor.</p></div></td></tr>`}</tbody>
       </table></div>
       <div class="mobile-cards">
-        ${rows.map((s) => `<a class="roll-card" href="#/pembelian/${s.poId}" style="color:inherit;text-decoration:none">
+        ${rows.map((s) => `<a class="roll-card u-7bb41747" href="#/pembelian/${s.poId}">
           <div class="top"><span class="id">${esc(s.reference)}</span>${badge(SHIPMENT_STATUS[s.status].label, SHIPMENT_STATUS[s.status].tone)}</div>
           <div class="small strong">${esc(s.poId)} · ${esc(byId(db.suppliers, s.supplierId)?.name ?? '')}</div>
           <div class="xs muted">${esc(s.etd)} → ${esc(s.eta)} · ${esc(SHIPMENT_MODE[s.mode]?.label ?? s.mode)}</div>
@@ -300,7 +300,7 @@ function renderPoDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/pembelian">← Semua pembelian</a>
-        <div class="row" style="margin-top:6px"><h1 class="mono">${esc(po.id)}</h1>${badge(PO_STATUS[po.status].label, PO_STATUS[po.status].tone)} ${po.currency !== 'IDR' ? badge(`Impor ${po.currency}`, 'copper') : ''}</div>
+        <div class="row u-fe7b4979"><h1 class="mono">${esc(po.id)}</h1>${badge(PO_STATUS[po.status].label, PO_STATUS[po.status].tone)} ${po.currency !== 'IDR' ? badge(`Impor ${po.currency}`, 'copper') : ''}</div>
         <p class="sub">${esc(supplier?.name)} · estimasi ${esc(po.expectedDate)} · termin ${esc(po.termsDays)} hari ${showMoney ? `· ${po.currency !== 'IDR' ? `${esc(po.currency)} ${po.totalForeign.toLocaleString('id-ID')} @ ${fmt.money(po.fxRate)} ≈ ${fmt.money(po.total)}` : fmt.money(po.total)}` : ''}</p>
       </div>
       <div class="page-actions">${actions.join('')}</div>
@@ -330,23 +330,23 @@ function renderPoDetail(ctx) {
         ${advanced && shipment ? `<section class="card">
           <div class="card-head"><div><h2>Pengiriman impor</h2><p>${esc(shipment.reference)} · ${esc(SHIPMENT_MODE[shipment.mode]?.label ?? shipment.mode)}</p></div>${badge(SHIPMENT_STATUS[shipment.status].label, SHIPMENT_STATUS[shipment.status].tone)}</div>
           <div class="card-pad">
-            <div class="flow" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+            <div class="flow u-fc154194">
               ${shipmentProgress(shipment).map((s) => `<div class="flow-step ${s.state === 'done' ? 'done' : s.state === 'current' ? 'current' : ''}"><strong>${esc(s.label)}</strong>${s.state === 'done' ? 'Selesai' : s.state === 'current' ? 'Sekarang' : 'Menunggu'}</div>`).join('')}
             </div>
-            <div class="grid grid-3" style="margin-top:10px">
+            <div class="grid grid-3 u-d2c171b1">
               <div><div class="xs muted">ETD / ETA</div><div class="small">${esc(shipment.etd)} → ${esc(shipment.eta)}</div></div>
               <div><div class="xs muted">Kontainer</div><div class="small mono">${esc(shipment.container || '—')}</div></div>
               ${showMoney ? `<div><div class="xs muted">Landed cost</div><div class="small strong">${fmt.money(shipment.landedCostIdr)}</div></div>` : ''}
             </div>
-            ${showMoney ? `<div class="grid grid-4" style="margin-top:10px">
+            ${showMoney ? `<div class="grid grid-4 u-d2c171b1">
               <div><div class="xs muted">Freight</div><div class="small num">${fmt.money(shipment.costs.freightIdr)}</div></div>
               <div><div class="xs muted">Asuransi</div><div class="small num">${fmt.money(shipment.costs.insuranceIdr)}</div></div>
               <div><div class="xs muted">Bea masuk</div><div class="small num">${fmt.money(shipment.costs.dutyIdr)}</div></div>
               <div><div class="xs muted">Lain-lain</div><div class="small num">${fmt.money(shipment.costs.otherIdr)}</div></div>
             </div>` : ''}
-            ${landed ? `<div class="notice notice-teal" style="margin-top:10px">${icon('box')}<div><strong>Landed cost dialokasikan ke HPP.</strong> Penerimaan berikutnya memakai harga pokok termasuk freight/duty per unit.</div></div>` : ''}
-            ${shipment.attachments?.length ? `<div class="row" style="margin-top:8px">${shipment.attachments.map((a) => badge(`${a.name}`, 'muted')).join('')}</div>` : ''}
-            <div class="row" style="margin-top:10px"><a class="btn btn-sm" href="#/pembelian?tab=pengiriman">${icon('ship')} Semua pengiriman</a></div>
+            ${landed ? `<div class="notice notice-teal u-d2c171b1">${icon('box')}<div><strong>Landed cost dialokasikan ke HPP.</strong> Penerimaan berikutnya memakai harga pokok termasuk freight/duty per unit.</div></div>` : ''}
+            ${shipment.attachments?.length ? `<div class="row u-8a77e5a3">${shipment.attachments.map((a) => badge(`${a.name}`, 'muted')).join('')}</div>` : ''}
+            <div class="row u-d2c171b1"><a class="btn btn-sm" href="#/pembelian?tab=pengiriman">${icon('ship')} Semua pengiriman</a></div>
           </div>
         </section>` : advanced && po.currency !== 'IDR' ? `<div class="notice notice-info">${icon('ship')}<div><strong>Belum ada pengiriman.</strong> Jalankan mode Lanjutan untuk melacak BL/container, ETD/ETA, bea cukai, dan landed cost.</div></div>` : ''}
 
@@ -361,14 +361,14 @@ function renderPoDetail(ctx) {
               ${showMoney ? `<td class="num">${fmt.money(r.total)}</td>` : ''}
               ${showMoney && advanced ? `<td>${r.supplierInvoiceId ? `<a class="mono xs" href="#/pembayaran?tab=keluar">${esc(r.supplierInvoiceId)}</a>` : '—'}</td>` : ''}
             </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('truck')}<strong>Belum diterima</strong><p>Terima sebagian atau lengkap saat barang tiba.</p></div>`}
+          </table></div>` : `<div class="empty u-ddaf9ee3">${icon('truck')}<strong>Belum diterima</strong><p>Terima sebagian atau lengkap saat barang tiba.</p></div>`}
         </section>
       </div>
 
       <div class="stack">
         <section class="card card-pad">
           <h2>Ringkasan</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Pemasok</span><span class="small">${esc(supplier?.name)}</span></div>
             <div class="row-between"><span class="small muted">Kontak</span><span class="small">${esc(supplier?.contact)}</span></div>
             <div class="row-between"><span class="small muted">Dibuat</span><span class="small">${esc(po.date)}</span></div>
@@ -381,7 +381,7 @@ function renderPoDetail(ctx) {
         </section>
         <section class="card card-pad">
           <h2>Kebijakan</h2>
-          <ul class="small muted" style="padding-left:16px;margin:8px 0 0;line-height:1.6">
+          <ul class="small muted u-9a798532">
             <li>Nomor penerimaan tidak boleh ganda.</li>
             <li>Penerimaan melebihi sisa PO ditolak.</li>
             <li>Demo membuat tagihan otomatis; produksi memisahkan GR dan bill.</li>
@@ -416,7 +416,7 @@ function openInternalPO(ctx) {
     const roll = rolls.find((r) => r.id === selectedId) ?? defaultRoll;
     const price = roll ? priceOf(roll) : { list: 0, internal: 0 };
     const whole = Number(roll?.reservedMm || 0) === 0;
-    return `<div class="alloc-row" data-ipo-row style="grid-template-columns:1.35fr .65fr .55fr .7fr .8fr 34px">
+    return `<div class="alloc-row u-3d93a70f" data-ipo-row>
       <select class="select ipo-roll" aria-label="Roll">${rolls.map((r) => {
         const p = priceOf(r);
         return `<option value="${r.id}" data-list="${p.list}" data-internal="${p.internal}" data-current="${r.currentMm}" data-reserved="${r.reservedMm || 0}" ${r.id === roll?.id ? 'selected' : ''}>${esc(r.id)} · ${esc(byId(db.skus, r.skuId)?.collectionName ?? '')} · ${fmt.m(availableMm(r))}</option>`;
@@ -437,13 +437,13 @@ function openInternalPO(ctx) {
     body: `
       ${field('PT penjual', `<input class="input" value="${esc(source.name)}" disabled />`)}
       ${field('Perkiraan tiba', `<input class="input" type="date" name="expectedDate" value="${todayJakarta()}" />`)}
-      <div class="span-2 xs muted" style="display:grid;grid-template-columns:1.35fr .65fr .55fr .7fr .8fr 34px;gap:8px;margin:14px 0 4px">
+      <div class="span-2 xs muted u-a51215a5">
         <span>Roll Jakarta</span><span>Mode</span><span>Meter</span><span>Harga luar/m</span><span>Harga internal</span><span></span>
       </div>
       <div class="span-2" id="ipo-rows">${rolls.length ? row() : '<p class="small muted">Tidak ada stok Jakarta yang tersedia.</p>'}</div>
-      <div class="span-2 row" style="margin-top:8px"><button class="btn btn-sm" type="button" data-add-ipo ${rolls.length ? '' : 'disabled'}>${icon('plus')} Tambah roll</button></div>
+      <div class="span-2 row u-8a77e5a3"><button class="btn btn-sm" type="button" data-add-ipo ${rolls.length ? '' : 'disabled'}>${icon('plus')} Tambah roll</button></div>
       ${field('Catatan', `<input class="input" name="notes" placeholder="Kebutuhan Bali / instruksi kirim" />`, { full: true })}
-      <div class="span-2 card card-pad" style="background:var(--ivory-50)"><div class="row-between"><span>Total harga jual luar</span><strong class="num" id="ipo-list">Rp 0</strong></div><div class="row-between"><span>Total harga internal</span><strong class="num" id="ipo-total">Rp 0</strong></div><div class="row-between"><span>Hemat</span><strong class="num" id="ipo-save">Rp 0</strong></div></div>
+      <div class="span-2 card card-pad u-09aebd86"><div class="row-between"><span>Total harga jual luar</span><strong class="num" id="ipo-list">Rp 0</strong></div><div class="row-between"><span>Total harga internal</span><strong class="num" id="ipo-total">Rp 0</strong></div><div class="row-between"><span>Hemat</span><strong class="num" id="ipo-save">Rp 0</strong></div></div>
       <div class="span-2 notice notice-info">${icon('transfer')}<div>Setelah PO dikirim, Jakarta melihat tombol <strong>Setujui & kirim</strong>. Faktur internal terbit, stok berpindah ke gudang Bali, lalu Bali mengonfirmasi terima.</div></div>`,
     onMount(form) {
       const rows = form.querySelector('#ipo-rows');
@@ -529,7 +529,7 @@ function poOptions(db) {
 }
 
 function poRowHtml(skuOptions, partOptions) {
-  return `<div class="alloc-row" data-line style="grid-template-columns:1fr 1.3fr 90px 110px 34px">
+  return `<div class="alloc-row u-dd49852e" data-line>
     <select class="select l-kind"><option value="fabric">Kain</option><option value="part">Part</option></select>
     <select class="select l-product">${skuOptions}</select>
     <input class="input l-qty" inputmode="decimal" placeholder="m" />
@@ -599,12 +599,12 @@ function poFormHtml(ctx) {
         ${field('Termin (hari)', `<input class="input" type="number" name="terms" value="30" min="0" max="180" />`)}
         ${field('Catatan', `<input class="input" name="note" placeholder="Instruksi kirim / lot" />`, { full: true })}
       </div>
-      <div class="section-title" style="margin:18px 0 6px"><h3>Baris PO</h3><span class="xs muted">Harga default diambil dari harga pemasok terbaru</span></div>
+      <div class="section-title u-66be9e2f"><h3>Baris PO</h3><span class="xs muted">Harga default diambil dari harga pemasok terbaru</span></div>
       <div id="po-rows">${poRowHtml(skuOptions, partOptions)}</div>
       <button class="btn btn-sm" type="button" data-add>${icon('plus')} Tambah baris</button>
-      ${advanced ? `<div class="section-title" style="margin:18px 0 6px"><h3>Daftar harga tersedia</h3><span class="xs muted">Klik “Tambah” untuk memakai harga ini</span></div>
+      ${advanced ? `<div class="section-title u-66be9e2f"><h3>Daftar harga tersedia</h3><span class="xs muted">Klik “Tambah” untuk memakai harga ini</span></div>
       <div data-price-list>${poPriceList(db, activeSuppliers[0]?.id, todayJakarta())}</div>` : ''}
-      <div class="notice notice-info" style="margin-top:12px" data-fx-hint>${icon('alert')}<div>Harga diisi dalam mata uang pemasok. Pemasok impor memakai CNY dan kurs yang dikunci saat PO.</div></div>
+      <div class="notice notice-info u-56f43562" data-fx-hint>${icon('alert')}<div>Harga diisi dalam mata uang pemasok. Pemasok impor memakai CNY dan kurs yang dikunci saat PO.</div></div>
     `;
 }
 
@@ -781,14 +781,14 @@ export function openCreatePo(ctx) {
 
 function openReceive(ctx, po) {
   const openLines = po.lines.filter((l) => poLineOpen(l) > 0);
-  const rows = openLines.map((l) => `<div class="card card-pad" style="margin-bottom:10px;background:#fbf8f1" data-rec-line data-id="${l.id}" data-kind="${l.kind}">
+  const rows = openLines.map((l) => `<div class="card card-pad u-141bd0b8" data-rec-line data-id="${l.id}" data-kind="${l.kind}">
     <div class="row-between"><strong class="small">${esc(l.description)}</strong><span class="badge no-dot">sisa ${l.kind === 'fabric' ? fmt.m(poLineOpen(l)) : `${poLineOpen(l)} pcs`}</span></div>
     ${l.kind === 'fabric' ? `
-      <div class="form-grid" style="margin-top:8px">
+      <div class="form-grid u-8a77e5a3">
         ${field('Lot / dye lot', `<input class="input rec-lot" placeholder="LOT-XXXX" />`)}
         ${field('Panjang roll (m, pisah koma)', `<input class="input rec-lengths" inputmode="decimal" placeholder="Contoh: 20, 20" />`, { hint: 'Setiap panjang menjadi roll baru.' })}
       </div>` : `
-      <div class="form-grid" style="margin-top:8px">${field('Jumlah diterima (pcs)', `<input class="input rec-pcs" inputmode="numeric" placeholder="0" />`)}</div>`}
+      <div class="form-grid u-8a77e5a3">${field('Jumlah diterima (pcs)', `<input class="input rec-pcs" inputmode="numeric" placeholder="0" />`)}</div>`}
   </div>`).join('');
 
   openModal({
@@ -802,7 +802,7 @@ function openReceive(ctx, po) {
         ${field('Tanggal terima', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
         ${field('Gudang tujuan', `<select class="select" name="warehouse">${warehouseOptions(ctx.db, ctx.ui.warehouseId === 'all' ? 'wh-jkt' : ctx.ui.warehouseId)}</select>`)}
       </div>
-      <div class="section-title" style="margin:16px 0 8px"><h3>Baris diterima</h3><span class="xs muted">Kosongkan yang belum datang</span></div>
+      <div class="section-title u-c5fb5b6e"><h3>Baris diterima</h3><span class="xs muted">Kosongkan yang belum datang</span></div>
       ${rows}
       <label class="checkline"><input type="checkbox" name="createBill" checked /> Buat tagihan pemasok otomatis (simplifikasi demo)</label>
       ${field('Bukti fisik (opsional)', `<input class="input" type="file" name="proof" accept="image/*,.pdf" />`, { hint: settingsOf(ctx.db).requireProofOnReceipt ? 'Wajib menurut Pengaturan.' : 'Foto surat jalan / kondisi barang. Demo menyimpan metadata saja.' })}
@@ -863,7 +863,7 @@ function openShipment(ctx, po) {
       ${field('Lain-lain (Rp)', `<input class="input" name="other" inputmode="numeric" placeholder="0" />`)}
       ${field('Dokumen / bukti (opsional)', `<input class="input" type="file" name="proof" accept="image/*,.pdf" />`, { full: true, hint: 'BL, invoice, packing list. Demo menyimpan metadata saja.' })}
     </div>
-    <div class="notice notice-info" style="margin-top:12px">${icon('globe')}<div>Landed cost = freight + asuransi + bea masuk + lain-lain, dialokasikan proporsional ke HPP saat penerimaan.</div></div>`,
+    <div class="notice notice-info u-56f43562">${icon('globe')}<div>Landed cost = freight + asuransi + bea masuk + lain-lain, dialokasikan proporsional ke HPP saat penerimaan.</div></div>`,
     onSubmit(form, close) {
       const proof = form.proof.files?.[0] ? attachmentMeta(form.proof.files[0], { note: 'Dokumen pengiriman' }) : null;
       const shipment = ctx.store.update((db) => createShipment(db, {
@@ -968,8 +968,8 @@ function openSupplierReturn(ctx, presetReceiptId = null) {
       ${field('Dokumen penerimaan', `<select class="select" name="receipt">${eligible.map(({ receipt }) => `<option value="${esc(receipt.id)}" ${receipt.id === selectedId ? 'selected' : ''}>${esc(receipt.id)} · ${esc(receipt.ref)} · ${esc(byId(db.suppliers, receipt.supplierId)?.name ?? '—')} · ${esc(receipt.date)}</option>`).join('')}</select>`, { hint: 'Hanya penerimaan yang masih memiliki barang layak retur.' })}
       <div data-sret-lines></div>
       ${field('Alasan retur', `<input class="input" name="reason" placeholder="Contoh: kain cacat produksi / salah kirim" />`, { hint: 'Wajib, minimal 3 karakter.' })}
-      <div class="card card-pad" style="background:#fbf8f1;margin-top:8px"><div class="row-between"><span class="small muted">Estimasi kredit tagihan</span><strong class="num" data-sret-credit>Rp 0</strong></div></div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>Isi qty roll sebagian atau penuh; roll yang diretur penuh diubah menjadi tidak aktif (void), sisanya tetap tersedia. Spare part mengurangi stok gudang penerimaan. Tagihan pemasok terkait dikurangi sampai maksimal nol.</div></div>
+      <div class="card card-pad u-ef26e890"><div class="row-between"><span class="small muted">Estimasi kredit tagihan</span><strong class="num" data-sret-credit>Rp 0</strong></div></div>
+      <div class="notice notice-info u-56f43562">${icon('alert')}<div>Isi qty roll sebagian atau penuh; roll yang diretur penuh diubah menjadi tidak aktif (void), sisanya tetap tersedia. Spare part mengurangi stok gudang penerimaan. Tagihan pemasok terkait dikurangi sampai maksimal nol.</div></div>
     `,
     onMount(form) {
       const container = form.querySelector('[data-sret-lines]');
@@ -993,8 +993,8 @@ function openSupplierReturn(ctx, presetReceiptId = null) {
         const receipt = (db.goodsReceipts ?? []).find((r) => r.id === form.receipt.value);
         if (!receipt) { container.innerHTML = ''; return; }
         const { rolls, partLines } = returnableReceiptItems(db, receipt);
-        const rollHtml = rolls.length ? `<div class="section-title" style="margin:14px 0 6px"><h3>Roll kain</h3><span class="xs muted">Isi meter yang dikembalikan (boleh sebagian)</span></div>
-          <div class="table-wrap"><table class="data"><thead><tr><th>Roll</th><th class="num">Tersedia</th><th style="width:130px">Qty retur (m)</th></tr></thead>
+        const rollHtml = rolls.length ? `<div class="section-title u-96d03541"><h3>Roll kain</h3><span class="xs muted">Isi meter yang dikembalikan (boleh sebagian)</span></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Roll</th><th class="num">Tersedia</th><th class="u-c6fffdfe">Qty retur (m)</th></tr></thead>
           <tbody>${rolls.map((roll) => {
             const sku = byId(db.skus, roll.skuId);
             return `<tr>
@@ -1003,8 +1003,8 @@ function openSupplierReturn(ctx, presetReceiptId = null) {
               <td><input class="input sret-roll-qty" data-roll="${esc(roll.id)}" data-cost="${Number(roll.costPerM || 0)}" inputmode="decimal" placeholder="0" /></td>
             </tr>`;
           }).join('')}</tbody></table></div>` : '';
-        const partHtml = partLines.length ? `<div class="section-title" style="margin:14px 0 6px"><h3>Spare part</h3><span class="xs muted">Isi qty yang dikembalikan</span></div>
-          <div class="table-wrap"><table class="data"><thead><tr><th>Part</th><th class="num">Sisa dapat retur</th><th style="width:130px">Qty retur</th></tr></thead>
+        const partHtml = partLines.length ? `<div class="section-title u-96d03541"><h3>Spare part</h3><span class="xs muted">Isi qty yang dikembalikan</span></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Part</th><th class="num">Sisa dapat retur</th><th class="u-c6fffdfe">Qty retur</th></tr></thead>
           <tbody>${partLines.map((line) => `<tr>
             <td><strong class="small">${esc(line.part?.name ?? line.description)}</strong><div class="xs muted">${esc(line.part?.sku ?? '')}</div></td>
             <td class="num">${fmt.pcs(line.remaining)} pcs</td>

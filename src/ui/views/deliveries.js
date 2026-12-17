@@ -85,21 +85,21 @@ export function render(ctx) {
     })}
     ${tabsHtml(tab)}
     ${tab === 'riwayat' ? renderHistoryTab(ctx, { base, arrived, confirmed, driver, role }) : renderListTab(ctx, { all, base, active, confirmed, todayCount, arrived, missing, driver, role, today })}
-    ${role === 'driver' && !driver ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Akun driver belum tertaut.</strong> Minta manajer menautkan akun Anda ke driver di Master Data → Driver & transport.</div></div>` : ''}`;
+    ${role === 'driver' && !driver ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>Akun driver belum tertaut.</strong> Minta manajer menautkan akun Anda ke driver di Master Data → Driver & transport.</div></div>` : ''}`;
 }
 
 function renderListTab(ctx, { all, active, confirmed, todayCount, arrived, missing, driver, role, today }) {
   return `
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Hari ini', value: String(todayCount), meta: today, tone: 'accent', iconName: 'truck' })}
       ${statCard({ label: 'Aktif', value: String(active), meta: 'Dibuat / dikirim / tiba' })}
       ${statCard({ label: 'Dikonfirmasi', value: String(confirmed), meta: 'Diterima pelanggan' })}
       ${statCard({ label: 'Driver', value: esc(driver?.name ?? (role === 'driver' ? 'Belum tertaut' : 'Semua')), meta: driver ? `${VEHICLE_TYPES[driver.vehicleType]?.label ?? ''} · ${driver.plateNumber}` : 'Master driver' })}
     </div>
-    ${arrived.length ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('bell')}<div><strong>${arrived.length} paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan. Aktifkan notifikasi browser agar tidak terlewat.</div></div>` : ''}
-    ${missing.length ? `<section class="card card-pad" style="margin-bottom:16px">
+    ${arrived.length ? `<div class="notice notice-info u-2b583d73">${icon('bell')}<div><strong>${arrived.length} paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan. Aktifkan notifikasi browser agar tidak terlewat.</div></div>` : ''}
+    ${missing.length ? `<section class="card card-pad u-87c136df">
       <div class="row-between"><div><h2>Faktur belum ada surat jalan</h2><p class="xs muted">Surat jalan wajib dibuat untuk setiap faktur yang sudah terbit.</p></div><span class="badge no-dot">${missing.length}</span></div>
-      <div class="table-wrap" style="margin-top:10px"><table class="data">
+      <div class="table-wrap u-d2c171b1"><table class="data">
         <thead><tr><th>Faktur</th><th>Pelanggan</th><th>Tanggal</th><th class="num">Total</th><th><span class="sr-only">Aksi</span></th></tr></thead>
         <tbody>${missing.map((inv) => `<tr>
           <td class="mono strong">${esc(inv.id)}</td>
@@ -111,7 +111,7 @@ function renderListTab(ctx, { all, active, confirmed, todayCount, arrived, missi
       </table></div>
     </section>` : ''}
 
-    <div class="row" style="margin-bottom:12px">
+    <div class="row u-da12f285">
       ${[['active', 'Aktif'], ['today', 'Hari ini'], ['done', 'Selesai'], ['all', 'Semua']].map(([k, label]) => `<button class="chip" type="button" data-delivery-filter="${k}" aria-pressed="${filter === k}">${label}</button>`).join('')}
     </div>
 
@@ -123,9 +123,9 @@ function renderListTab(ctx, { all, active, confirmed, todayCount, arrived, missi
           <td><strong class="small">${esc(d.customerName)}</strong><div class="xs muted">PIC ${esc(d.pic)} · ${esc(d.recipientName || '—')}</div></td>
           <td>${esc(weekdayName(d.date))}${d.eta ? `<div class="xs muted">ETA ${esc(d.eta)}</div>` : ''}</td>
           <td>${d.courier === 'internal' ? `<strong class="small">${esc(d.driver || '—')}</strong><div class="xs muted">${esc(d.vehicleName || VEHICLE_TYPES[d.vehicleType]?.label || d.vehicleType || '—')}${d.plateNumber ? ` · ${esc(d.plateNumber)}` : ''}</div><div class="xs muted">${esc(d.transportName || '—')}</div>` : `<strong class="small">Ekspedisi</strong><div class="xs muted">Driver ditentukan kurir</div>`}</td>
-          <td class="small">${courierMark(d.courier, { small: true })} ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')} · ${esc(d.service || 'REG')}${d.trackingRef ? `<div class="row" style="gap:4px"><span class="xs muted mono">${esc(d.trackingRef)}</span><button class="btn btn-sm btn-ghost" type="button" data-copy-resi="${d.id}" title="Salin no. resi">${icon('copy')}</button>${cekResiUrl(d) ? `<a class="btn btn-sm btn-ghost" href="${esc(cekResiUrl(d))}" target="_blank" rel="noopener">Cek resi</a>` : ''}</div>` : d.courier === 'internal' ? `<div class="xs muted mono">No. SJ ${esc(d.id)}</div>` : ''}<div class="xs muted">${d.weightKg ? `${d.weightKg} kg` : '—'} · ${d.pieces || '—'} koli</div></td>
+          <td class="small">${courierMark(d.courier, { small: true })} ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')} · ${esc(d.service || 'REG')}${d.trackingRef ? `<div class="row u-d7676839"><span class="xs muted mono">${esc(d.trackingRef)}</span><button class="btn btn-sm btn-ghost" type="button" data-copy-resi="${d.id}" title="Salin no. resi">${icon('copy')}</button>${cekResiUrl(d) ? `<a class="btn btn-sm btn-ghost" href="${esc(cekResiUrl(d))}" target="_blank" rel="noopener">Cek resi</a>` : ''}</div>` : d.courier === 'internal' ? `<div class="xs muted mono">No. SJ ${esc(d.id)}</div>` : ''}<div class="xs muted">${d.weightKg ? `${d.weightKg} kg` : '—'} · ${d.pieces || '—'} koli</div></td>
           <td>${badge(DELIVERY_STATUS[d.status]?.label ?? d.status, DELIVERY_STATUS[d.status]?.tone ?? 'muted')}${d.receivedBy ? `<div class="xs muted">oleh ${esc(d.receivedBy)}</div>` : ''}</td>
-          <td class="right"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
+          <td class="right"><div class="row u-3dc9a022">
             <button class="btn btn-sm" data-print-delivery="${d.id}">${icon('printer')} Surat jalan</button>
             ${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener" title="${esc(trackingLabel(d))}">${icon('link')} Lacak</a><button class="btn btn-sm btn-ghost" type="button" data-copy-link="${d.id}">${icon('copy')} Salin link</button>` : ''}
             ${d.status !== 'confirmed' && ['manager', 'sales'].includes(role) ? `<button class="btn btn-sm" data-edit-delivery="${d.id}">Edit</button>` : ''}
@@ -141,7 +141,7 @@ function renderListTab(ctx, { all, active, confirmed, todayCount, arrived, missi
           <div class="small strong">${esc(d.customerName)}</div>
           <div class="xs muted">Hari ${esc(weekdayName(d.date))} · ${d.courier === 'internal' ? `${esc(d.driver || '—')} · ${esc(VEHICLE_TYPES[d.vehicleType]?.label ?? '')} ${esc(d.plateNumber || '')}` : 'Ekspedisi · driver ditentukan kurir'}</div>
           <div class="xs muted">${courierMark(d.courier, { small: true })} ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')} · ${esc(d.invoiceId)}${d.trackingRef ? ` · <span class="mono">${esc(d.trackingRef)}</span> <button class="btn btn-sm btn-ghost" type="button" data-copy-resi="${d.id}" title="Salin no. resi">${icon('copy')}</button>` : ''}</div>
-          <div class="row" style="margin-top:4px;flex-wrap:wrap">
+          <div class="row u-474c217f">
             <button class="btn btn-sm" data-print-delivery="${d.id}">Cetak</button>
             ${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener">${icon('link')} Lacak</a><button class="btn btn-sm btn-ghost" type="button" data-copy-link="${d.id}">${icon('copy')} Salin link</button>` : ''}
             ${d.status !== 'confirmed' && ['manager', 'sales'].includes(role) ? `<button class="btn btn-sm" data-edit-delivery="${d.id}">Edit</button>` : ''}
@@ -157,13 +157,13 @@ function renderListTab(ctx, { all, active, confirmed, todayCount, arrived, missi
 function renderHistoryTab(ctx, { base, arrived, confirmed, driver, role }) {
   const withProof = base.filter((d) => d.awbImage || d.receivedBy || (d.attachments?.length ?? 0) > 0).length;
   return `
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Total pengiriman', value: String(base.length), meta: 'Semua status', iconName: 'truck' })}
       ${statCard({ label: 'Tiba', value: String(arrived.length), meta: 'Menunggu konfirmasi' })}
       ${statCard({ label: 'Dikonfirmasi', value: String(confirmed), meta: 'Diterima pelanggan' })}
       ${statCard({ label: 'Dengan bukti', value: String(withProof), meta: 'Penerima / foto / resi', tone: withProof ? 'ok' : '' })}
     </div>
-    ${arrived.length ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('bell')}<div><strong>${arrived.length} paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan.</div></div>` : ''}
+    ${arrived.length ? `<div class="notice notice-info u-2b583d73">${icon('bell')}<div><strong>${arrived.length} paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan.</div></div>` : ''}
     ${role === 'driver' && !driver ? '' : ''}
     <section class="card">
       <div class="card-head"><div><h2>Riwayat status & bukti pengiriman</h2><p>Urut tanggal terbaru. Bukti penerimaan dan foto resi ditampilkan di sini.</p></div><span class="badge no-dot">${base.length}</span></div>
@@ -174,8 +174,8 @@ function renderHistoryTab(ctx, { base, arrived, confirmed, driver, role }) {
           <td><strong class="small">${esc(d.customerName)}</strong><div class="xs muted">${esc(d.invoiceId)} · ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')}${d.trackingRef ? ` · <span class="mono">${esc(d.trackingRef)}</span>` : ''}</div></td>
           <td>${badge(DELIVERY_STATUS[d.status]?.label ?? d.status, DELIVERY_STATUS[d.status]?.tone ?? 'muted')}</td>
           <td class="small">${deliveryHistoryLine(d)}</td>
-          <td class="small">${d.receivedBy ? `<strong>${esc(d.receivedBy)}</strong>${d.confirmationNote ? `<div class="xs muted">${esc(d.confirmationNote)}</div>` : ''}` : '<span class="xs muted">Belum dikonfirmasi</span>'}${d.confirmedAt ? `<div class="xs muted">${esc(new Date(d.confirmedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</div>` : ''}${d.awbImage ? `<img src="${esc(d.awbImage)}" alt="Bukti resi ${esc(d.id)}" class="thumb zoomable" data-zoom="${esc(d.awbImage)}" data-zoom-title="Resi ${esc(d.id)}" role="button" tabindex="0" style="margin-top:4px;width:52px;height:52px;object-fit:cover" />` : ''}</td>
-          <td class="right"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
+          <td class="small">${d.receivedBy ? `<strong>${esc(d.receivedBy)}</strong>${d.confirmationNote ? `<div class="xs muted">${esc(d.confirmationNote)}</div>` : ''}` : '<span class="xs muted">Belum dikonfirmasi</span>'}${d.confirmedAt ? `<div class="xs muted">${esc(new Date(d.confirmedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</div>` : ''}${d.awbImage ? `<img src="${esc(d.awbImage)}" alt="Bukti resi ${esc(d.id)}" class="thumb zoomable u-d1387896" data-zoom="${esc(d.awbImage)}" data-zoom-title="Resi ${esc(d.id)}" role="button" tabindex="0" />` : ''}</td>
+          <td class="right"><div class="row u-3dc9a022">
             <button class="btn btn-sm" data-print-delivery="${d.id}">${icon('printer')} Surat jalan</button>
             ${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener">${icon('link')} Lacak</a>` : ''}
           </div></td>
@@ -186,9 +186,9 @@ function renderHistoryTab(ctx, { base, arrived, confirmed, driver, role }) {
           <div class="top"><span class="id mono">${esc(d.id)}</span>${badge(DELIVERY_STATUS[d.status]?.label ?? d.status, DELIVERY_STATUS[d.status]?.tone ?? 'muted')}</div>
           <div class="small strong">${esc(d.customerName)} · ${esc(d.invoiceId)}</div>
           <div class="xs muted">${esc(weekdayName(d.date))} · ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')}${d.trackingRef ? ` · ${esc(d.trackingRef)}` : ''}</div>
-          <div style="margin-top:4px">${deliveryHistoryLine(d)}</div>
-          <div class="xs muted" style="margin-top:4px">${d.receivedBy ? `Diterima ${esc(d.receivedBy)}${d.confirmationNote ? ` · ${esc(d.confirmationNote)}` : ''}` : 'Belum dikonfirmasi'}</div>
-          <div class="row" style="margin-top:4px;flex-wrap:wrap"><button class="btn btn-sm" data-print-delivery="${d.id}">Cetak</button>${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener">${icon('link')} Lacak</a>` : ''}</div>
+          <div class="u-96ad6099">${deliveryHistoryLine(d)}</div>
+          <div class="xs muted u-96ad6099">${d.receivedBy ? `Diterima ${esc(d.receivedBy)}${d.confirmationNote ? ` · ${esc(d.confirmationNote)}` : ''}` : 'Belum dikonfirmasi'}</div>
+          <div class="row u-474c217f"><button class="btn btn-sm" data-print-delivery="${d.id}">Cetak</button>${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener">${icon('link')} Lacak</a>` : ''}</div>
         </div>`).join('') || `<div class="empty">${icon('truck')}<strong>Belum ada riwayat pengiriman</strong></div>`}
       </div>
     </section>`;

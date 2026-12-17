@@ -95,7 +95,7 @@ function statsHtml(rows) {
   const incoming = rows.filter(isIncoming).length;
   const outgoing = rows.filter(isOutgoing).length;
   const adjust = rows.filter((m) => m.type === 'adjust').length;
-  return `<div class="kpi-strip" style="margin-bottom:16px">
+  return `<div class="kpi-strip u-87c136df">
     ${statCard({ label: 'Total mutasi', value: String(rows.length), meta: 'Sesuai filter aktif', iconName: 'route' })}
     ${statCard({ label: 'Masuk', value: String(incoming), meta: 'Terima, transfer masuk, retur', tone: 'accent' })}
     ${statCard({ label: 'Keluar', value: String(outgoing), meta: 'Potong, jual, kirim, keluar part' })}
@@ -192,8 +192,8 @@ export function render(ctx) {
       </div>
       <button class="btn btn-ghost" type="button" data-action="reset-filter">Reset</button>
     </div>
-    <div class="row-between" style="margin-bottom:8px;gap:12px;flex-wrap:wrap">
-      <p class="small muted" id="mv-meta" style="margin:0">${esc(metaText(list, all.length))}</p>
+    <div class="row-between u-da4b0492">
+      <p class="small muted u-11696618" id="mv-meta">${esc(metaText(list, all.length))}</p>
       <span class="xs muted">Urut terbaru di atas</span>
     </div>
     <section class="card">

@@ -110,6 +110,38 @@ test.describe('Lavishome smoke + accessibility', () => {
     expect(plain.meta?.version).toBe(26);
   });
 
+  test('print popup and dynamic styles work under strict CSP', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await loginManager(page);
+    const cspErrors = [];
+    page.on('popup', (popup) => {
+      popup.on('console', (msg) => {
+        if (/content security policy|refused/i.test(msg.text())) cspErrors.push(msg.text());
+      });
+    });
+    await expect(page.locator('.bar i').first()).toHaveAttribute('style', /height/);
+    expect(await page.locator('[data-dyn-style]').count()).toBe(0);
+
+    await page.goto('/#/penjualan/INV-0003');
+    await expect(page.locator('h1')).toBeVisible();
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.locator('[data-act="print"]').click(),
+    ]);
+    await popup.waitForSelector('.doc-head');
+    await popup.waitForFunction(() => getComputedStyle(document.querySelector('.pdf-toolbar')).position === 'fixed');
+    const styles = await popup.evaluate(() => ({
+      toolbarBg: getComputedStyle(document.querySelector('.pdf-toolbar')).backgroundColor,
+      h1Size: getComputedStyle(document.querySelector('h1')).fontSize,
+      adopted: document.adoptedStyleSheets?.length ?? 0,
+    }));
+    expect(styles.toolbarBg).toBe('rgb(23, 43, 58)');
+    expect(styles.h1Size).toBe('18px');
+    expect(styles.adopted).toBeGreaterThanOrEqual(1);
+    expect(cspErrors).toEqual([]);
+    await popup.close();
+  });
+
   test('settings can wipe local device data and log out', async ({ page }) => {
     await loginManager(page);
     await page.goto('/#/pengaturan?tab=data');

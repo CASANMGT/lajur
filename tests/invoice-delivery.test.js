@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 import { buildSeed } from '../src/domain/seed.js';
 import {
@@ -209,10 +210,12 @@ test('surat jalan prints an A4 3-copy sheet and a dot-matrix form', () => {
   assert.match(a4, /541680005420019/);
   assert.match(a4, /Driver/);
   const dot = printDeliveryDotMatrixHtml(db, delivery);
-  assert.match(dot, /Courier New/);
+  assert.match(dot, /class="dm"/);
   assert.match(dot, /SURAT JALAN/);
   assert.match(dot, /541680005420019/);
   assert.match(dot, /Lacak: https:\/\/www\.jne\.co\.id/);
   assert.match(dot, /Driver/);
+  assert.doesNotMatch(dot, /<style>/i);
+  assert.match(fs.readFileSync('src/styles/print.css', 'utf8'), /Courier New/);
   assert.equal(weekdayName('2026-11-20'), 'Jumat');
 });

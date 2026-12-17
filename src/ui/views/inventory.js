@@ -7,7 +7,7 @@ import {
   rollAncestors, rollDescendants, rollHierarchy, rollTrail, skuStockByWarehouse,
   stockOfferLines, stockSummary, summarizeRolls,
 } from '../../domain/inventory.js';
-import { pageHead, statCard, warehouseOf, can, roleHint, movementRow, warehouseOptions } from './common.js';
+import { pageHead, statCard, warehouseOf, can, roleHint, movementRow, warehouseOptions, listToolbar } from './common.js';
 import { settingsOf } from '../../domain/settings.js';
 import { STOCK_SYNC_META, stockPlanUrl, stockSyncSummary, syncImportedStock } from '../../domain/stock-sync.js';
 import { buildStockPlanFromRows } from '../../domain/stock-plan.js';
@@ -384,7 +384,7 @@ function sampleStockPanel(ctx) {
       ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs di semua gudang', tone: 'accent' })}
       ${statCard({ label: 'Perlu restock', value: String(rows.filter((r) => r.qty <= r.minQty).length), meta: 'Stok di bawah minimum', tone: rows.some((r) => r.qty <= r.minQty) ? 'warn' : '' })}
     </div>
-    <div class="notice notice-info" style="margin-bottom:12px">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk &amp; Varian → Buku Sample</strong>. Distribusi dan konversi ada di <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a>.</div></div>
+    <div class="notice notice-info u-da12f285">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk &amp; Varian → Buku Sample</strong>. Distribusi dan konversi ada di <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a>.</div></div>
     <section class="card">
       <div class="card-head"><div><h2>Stok Sample (Buku Sample)</h2><p>Stok buku sample dari pabrik — tidak memotong roll.</p></div><a class="btn btn-sm" href="#/penjualan?tab=sampel">Buka Buku Sample</a></div>
       <div class="table-wrap"><table class="data">
@@ -466,10 +466,10 @@ function topStockStats(ctx) {
   const motifs = [...lines].sort((a, b) => b.availableMm - a.availableMm).slice(0, 6);
   const maxCollection = collections[0]?.availableMm || 1;
   const maxMotif = motifs[0]?.availableMm || 1;
-  const bar = (value, max) => `<span class="stock-bar"><span style="width:${Math.max(2, Math.round((value / max) * 100))}%"></span></span>`;
+  const bar = (value, max) => `<span class="stock-bar"><span data-dyn-style="width:${Math.max(2, Math.round((value / max) * 100))}%"></span></span>`;
   return `<div class="grid grid-2 stock-top">
     <section class="card card-pad">
-      <div class="card-head" style="padding:0 0 8px;border:0"><div><h2>Top koleksi</h2><p>Berdasarkan meter tersedia.</p></div><span class="badge no-dot">${collections.length}</span></div>
+      <div class="card-head u-886b54c2"><div><h2>Top koleksi</h2><p>Berdasarkan meter tersedia.</p></div><span class="badge no-dot">${collections.length}</span></div>
       <div class="stock-top-list">${collections.map((row) => `<div class="stock-top-row">
         <div class="stock-top-label"><strong>${esc(row.name)}</strong><span class="xs muted">${row.motifs} motif · ${row.rolls} roll</span></div>
         <span class="small num">${fmt.m(row.availableMm)}</span>
@@ -477,7 +477,7 @@ function topStockStats(ctx) {
       </div>`).join('')}</div>
     </section>
     <section class="card card-pad">
-      <div class="card-head" style="padding:0 0 8px;border:0"><div><h2>Top motif</h2><p>Motif/warna dengan stok terbanyak.</p></div><span class="badge no-dot">${motifs.length}</span></div>
+      <div class="card-head u-886b54c2"><div><h2>Top motif</h2><p>Motif/warna dengan stok terbanyak.</p></div><span class="badge no-dot">${motifs.length}</span></div>
       <div class="stock-top-list">${motifs.map((line) => `<div class="stock-top-row">
         <div class="stock-top-label"><strong>${esc(line.collectionName)} · ${esc(line.colourName || '—')}</strong><span class="xs muted">${esc(line.code)} · ${line.rolls.length} roll · ${esc(line.widthCm ?? '—')} cm</span></div>
         <span class="small num">${fmt.m(line.availableMm)}</span>
@@ -501,7 +501,7 @@ function cardsHtml(ctx) {
     const status = rollStatus(roll);
     const wh = roll.transit ? byId(db.warehouses, roll.transit.toWarehouseId) : byId(db.warehouses, roll.warehouseId);
     const avail = availableMm(roll);
-    return `<a class="roll-card" href="#/stok/${roll.id}" style="color:inherit;text-decoration:none">
+    return `<a class="roll-card u-7bb41747" href="#/stok/${roll.id}">
       <div class="top">
         <span class="id">${esc(roll.id)}</span>
         ${badge(status.label, status.tone)}
@@ -541,14 +541,14 @@ function summaryStrip(ctx) {
     const available = rolls.reduce((a, r) => a + availableMm(r), 0);
     return physical > 0 && available < threshold;
   }).length;
-  return `<div class="kpi-strip" style="margin-bottom:10px">
+  return `<div class="kpi-strip u-761d3add">
     ${statCard({ label: 'Total fisik', value: fmt.m(s.physicalMm), meta: `${s.count} roll di lokasi` })}
     ${statCard({ label: 'Total tersedia', value: fmt.m(s.availableMm), meta: 'Bisa dijual / dikirim', tone: 'accent' })}
     ${statCard({ label: 'Roll tersedia', value: availableRolls.length.toLocaleString('id-ID'), meta: `${availableMotifIds.size} motif`, iconName: 'spool' })}
     ${statCard({ label: 'Koleksi berstok', value: String(availableCollectionIds.size), meta: `${availableMotifIds.size} motif aktif`, iconName: 'layers' })}
   </div>
-  <p class="xs muted" style="margin:0 0 12px">Terpesan <strong>${fmt.m(s.reservedMm)}</strong> · Karantina / transit <strong>${fmt.m(s.quarantineMm)} / ${fmt.m(s.incomingMm)}</strong></p>
-  ${lowSkus ? `<div class="notice notice-warn" style="margin-bottom:12px">${icon('alert')}<div><strong>${lowSkus} SKU di bawah ambang stok</strong> (${fmt.m(threshold)} tersedia). Ubah ambang di Pengaturan → Preferensi.</div></div>` : ''}`;
+  <p class="xs muted u-249d0105">Terpesan <strong>${fmt.m(s.reservedMm)}</strong> · Karantina / transit <strong>${fmt.m(s.quarantineMm)} / ${fmt.m(s.incomingMm)}</strong></p>
+  ${lowSkus ? `<div class="notice notice-warn u-da12f285">${icon('alert')}<div><strong>${lowSkus} SKU di bawah ambang stok</strong> (${fmt.m(threshold)} tersedia). Ubah ambang di Pengaturan → Preferensi.</div></div>` : ''}`;
 }
 
 function activityHistoryPanel(ctx) {
@@ -558,7 +558,7 @@ function activityHistoryPanel(ctx) {
     .filter((m) => !wh || m.warehouseId === wh || m.warehouseToId === wh)
     .sort((a, b) => String(b.at ?? b.date ?? '').localeCompare(String(a.at ?? a.date ?? '')))
     .slice(0, 60);
-  return `<div class="row-between" style="margin-bottom:12px">
+  return `<div class="row-between u-da12f285">
       <div><h2>Riwayat Aktivitas</h2><p class="xs muted">60 mutasi stok terbaru${wh ? ` di ${esc(warehouseOf(db, wh)?.name ?? wh)}` : ' di semua gudang'} — penerimaan, potong, transfer, penyesuaian, penjualan, retur.</p></div>
       <a class="btn" href="#/pergerakan">${icon('route')} Buka Pergerakan Stok</a>
     </div>
@@ -619,47 +619,48 @@ export function render(ctx) {
     </div>
     ${stockTab === 'sample' ? sampleStockPanel(ctx) : stockTab === 'riwayat' ? activityHistoryPanel(ctx) : `
     ${synced
-      ? `<div class="notice notice-teal" style="margin-bottom:12px">${icon('checkCircle')}<div><strong>Stok ${esc(synced.date)} sudah disinkronkan.</strong> ${Number(synced.rolls).toLocaleString('id-ID')} roll · ${Number(synced.metres).toLocaleString('id-ID')} m · ${synced.samples} sample · ${synced.archivedRolls} roll lama diarsipkan. Sumber: ${esc(synced.source)}.</div></div>`
+      ? `<div class="notice notice-teal u-da12f285">${icon('checkCircle')}<div><strong>Stok ${esc(synced.date)} sudah disinkronkan.</strong> ${Number(synced.rolls).toLocaleString('id-ID')} roll · ${Number(synced.metres).toLocaleString('id-ID')} m · ${synced.samples} sample · ${synced.archivedRolls} roll lama diarsipkan. Sumber: ${esc(synced.source)}.</div></div>`
       : canSync
-        ? `<div class="notice notice-warn" style="margin-bottom:12px">${icon('upload')}<div><strong>Stok Excel 13 Nov 2026 siap disinkronkan.</strong> ${STOCK_SYNC_META.skus} SKU · ${Number(STOCK_SYNC_META.rolls).toLocaleString('id-ID')} roll · ${Number(STOCK_SYNC_META.metres).toLocaleString('id-ID')} m · ${STOCK_SYNC_META.samples} sample. Tinjau ringkasan sebelum mengganti stok.</div></div>`
+        ? `<div class="notice notice-warn u-da12f285">${icon('upload')}<div><strong>Stok Excel 13 Nov 2026 siap disinkronkan.</strong> ${STOCK_SYNC_META.skus} SKU · ${Number(STOCK_SYNC_META.rolls).toLocaleString('id-ID')} roll · ${Number(STOCK_SYNC_META.metres).toLocaleString('id-ID')} m · ${STOCK_SYNC_META.samples} sample. Tinjau ringkasan sebelum mengganti stok.</div></div>`
         : ''}
     ${summaryStrip(ctx)}
-    <div class="filterbar">
-      <div class="search">
-        ${icon('search')}
-        <input class="input" id="roll-search" type="search" placeholder="Cari roll, barcode, lot, warna, rak…" value="${esc(filters.q)}" aria-label="Cari roll atau barcode" />
-      </div>
-      <div class="field"><label for="f-collection">Koleksi</label>
-        <select class="select" id="f-collection">
-          <option value="">Semua koleksi</option>
-          ${collections.map((c) => `<option value="${c.id}" ${filters.collection === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="field"><label for="f-cloth-type">Tipe Kain</label>
-        <select class="select" id="f-cloth-type">
-          <option value="">Semua tipe</option>
-          ${clothTypes.map((type) => `<option value="${esc(type)}" ${filters.clothType === type ? 'selected' : ''}>${esc(type)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="field"><label for="f-status">Status</label>
-        <select class="select" id="f-status">
-          <option value="all" ${filters.status === 'all' ? 'selected' : ''}>Semua status</option>
-          <option value="available" ${filters.status === 'available' ? 'selected' : ''}>Tersedia</option>
-          <option value="quarantine" ${filters.status === 'quarantine' ? 'selected' : ''}>Karantina</option>
-          <option value="transit" ${filters.status === 'transit' ? 'selected' : ''}>Transit</option>
-          <option value="sold" ${filters.status === 'sold' ? 'selected' : ''}>Terjual / terpakai</option>
-        </select>
-      </div>
-      <div class="field"><label for="f-sort">Urutkan</label>
-        <select class="select" id="f-sort">
-          ${SORT_OPTIONS.map(([key, label]) => `<option value="${key}" ${filters.sort === key ? 'selected' : ''}>${esc(label)}</option>`).join('')}
-        </select>
-      </div>
-      <label class="checkline" style="min-height:42px"><input type="checkbox" id="f-available" ${filters.available ? 'checked' : ''} /> Hanya ada stok</label>
-      ${filters.sku ? `<span class="badge badge-info no-dot">Varian: ${esc(byId(db.skus, filters.sku)?.code ?? filters.sku)}</span>` : ''}
-      <button class="btn btn-ghost" type="button" data-action="reset-filter">Reset</button>
-    </div>
-    <div class="row" style="margin-bottom:12px">
+    ${listToolbar({
+      searchAttr: 'id="roll-search"',
+      searchValue: filters.q,
+      placeholder: 'Cari roll, barcode, lot, warna, rak…',
+      label: 'Cari roll atau barcode',
+      children: `
+        <div class="field"><label class="xs muted" for="f-collection">Koleksi</label>
+          <select class="select" id="f-collection">
+            <option value="">Semua koleksi</option>
+            ${collections.map((c) => `<option value="${c.id}" ${filters.collection === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label class="xs muted" for="f-cloth-type">Tipe Kain</label>
+          <select class="select" id="f-cloth-type">
+            <option value="">Semua tipe</option>
+            ${clothTypes.map((type) => `<option value="${esc(type)}" ${filters.clothType === type ? 'selected' : ''}>${esc(type)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label class="xs muted" for="f-status">Status</label>
+          <select class="select" id="f-status">
+            <option value="all" ${filters.status === 'all' ? 'selected' : ''}>Semua status</option>
+            <option value="available" ${filters.status === 'available' ? 'selected' : ''}>Tersedia</option>
+            <option value="quarantine" ${filters.status === 'quarantine' ? 'selected' : ''}>Karantina</option>
+            <option value="transit" ${filters.status === 'transit' ? 'selected' : ''}>Transit</option>
+            <option value="sold" ${filters.status === 'sold' ? 'selected' : ''}>Terjual / terpakai</option>
+          </select>
+        </div>
+        <div class="field"><label class="xs muted" for="f-sort">Urutkan</label>
+          <select class="select" id="f-sort">
+            ${SORT_OPTIONS.map(([key, label]) => `<option value="${key}" ${filters.sort === key ? 'selected' : ''}>${esc(label)}</option>`).join('')}
+          </select>
+        </div>
+        <label class="checkline u-4c267098"><input type="checkbox" id="f-available" ${filters.available ? 'checked' : ''} /> Hanya ada stok</label>
+        ${filters.sku ? `<span class="badge badge-info no-dot">Varian: ${esc(byId(db.skus, filters.sku)?.code ?? filters.sku)}</span>` : ''}
+        <button class="btn btn-ghost" type="button" data-action="reset-filter">Reset</button>`,
+    })}
+    <div class="row u-da12f285">
       ${[['rekap', 'Rekap Stok'], ['list', 'Daftar roll']].map(([key, label]) => `<button class="chip" type="button" data-stock-view="${key}" aria-pressed="${stockView === key}">${esc(label)}</button>`).join('')}
     </div>
     ${stockView === 'list'
@@ -672,7 +673,7 @@ export function render(ctx) {
       </div>
       <div class="mobile-cards" id="roll-cards">${cardsHtml(ctx)}</div>
     </section>
-    <p class="xs muted" style="margin-top:8px">Menampilkan <span id="roll-count">${db.rolls.filter((r) => matches(db, r, { whId: ui.warehouseId })).length}</span> roll. Swatch hanya referensi visual; cocokkan kode warna dan lot saat memotong.</p>`
+    <p class="xs muted u-8a77e5a3">Menampilkan <span id="roll-count">${db.rolls.filter((r) => matches(db, r, { whId: ui.warehouseId })).length}</span> roll. Swatch hanya referensi visual; cocokkan kode warna dan lot saat memotong.</p>`
       : `<div id="stock-rekap">${rekapInner(ctx)}</div>`}`}`;
 }
 
@@ -703,7 +704,7 @@ function partsSection(ctx) {
       ? `<img src="${esc(part.image)}" alt="Foto ${esc(part.name)}" class="thumb zoomable" data-zoom="${esc(part.image)}" data-zoom-title="${esc(part.sku)} · ${esc(part.name)}" role="button" tabindex="0" aria-label="Perbesar foto ${esc(part.name)}" />`
       : `<span class="thumb thumb-empty">${icon('box')}</span>`;
     return `<tr>
-      <td style="${depth ? `padding-left:${8 + depth * 20}px` : ''}">
+      <td data-dyn-style="${depth ? `padding-left:${8 + depth * 20}px` : ''}">
         <div class="cell-main">${image}<div class="txt"><strong>${depth ? '<span class="muted" aria-hidden="true">↳ </span>' : ''}${esc(part.name)}</strong><span>${esc(part.sku)}${part.brand ? ` · ${esc(part.brand)}` : ''}</span></div></div>
       </td>
       <td class="num">${fmt.pcs(qty)} pcs</td>
@@ -718,7 +719,7 @@ function partsSection(ctx) {
       .filter((x) => !x.part.parentPartId || !ids.has(x.part.parentPartId))
       .sort((a, b) => a.part.sku.localeCompare(b.part.sku));
     const totalQty = groupItems.reduce((a, x) => a + x.qty, 0);
-    return `<section class="card" style="margin-bottom:14px">
+    return `<section class="card u-2b583d73">
       <div class="card-head">
         <div><h2>${esc(byId(db.categories, categoryId)?.name ?? 'Tanpa kategori')}</h2><p>${roots.length} induk · ${groupItems.length - roots.length} child · stok dalam pcs</p></div>
         <span class="badge no-dot">${fmt.pcs(totalQty)} pcs</span>
@@ -765,8 +766,8 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/stok">← Kembali ke stok</a>
-        <div class="row" style="margin-top:6px">
-          <h1 class="mono" style="font-family:var(--font-mono);font-size:1.5rem">${esc(roll.id)}</h1>
+        <div class="row u-fe7b4979">
+          <h1 class="mono u-03fe4a30">${esc(roll.id)}</h1>
           ${badge(status.label, status.tone)}
           ${roll.condition !== 'good' ? badge(roll.condition === 'damaged' ? 'Rusak' : 'Cacat ringan', 'warn') : ''}
         </div>
@@ -782,7 +783,7 @@ function renderDetail(ctx) {
     <div class="grid grid-main">
       <div class="stack">
         <section class="card card-pad">
-          <div class="row-between" style="align-items:flex-start">
+          <div class="row-between u-0486f781">
             <div class="row">
               ${swatch(sku, 'lg')}
               <div>
@@ -799,20 +800,20 @@ function renderDetail(ctx) {
           <div class="grid grid-3">
             <div><div class="xs muted">Panjang awal</div><div class="strong num">${fmt.m(roll.originalMm)}</div></div>
             <div><div class="xs muted">Total dipotong</div><div class="strong num">${fmt.m(totalCutMm)}</div></div>
-            <div><div class="xs muted">Sisa roll (stok aktual)</div><div class="strong num" style="font-size:1.25rem">${fmt.m(roll.currentMm)}</div></div>
+            <div><div class="xs muted">Sisa roll (stok aktual)</div><div class="strong num u-450d3105">${fmt.m(roll.currentMm)}</div></div>
             <div><div class="xs muted">Tersedia</div><div class="strong num">${isSellable(roll) ? fmt.m(avail) : '—'}</div></div>
             <div><div class="xs muted">Terpesan</div><div class="strong num">${roll.reservedMm ? fmt.m(roll.reservedMm) : '—'}</div></div>
             <div><div class="xs muted">Harga pokok / m</div><div class="strong num">${showCost ? fmt.money(roll.costPerM) : '—'}</div></div>
             <div><div class="xs muted">Gudang / rak</div><div class="strong">${esc(wh?.code ?? '—')} · ${esc(roll.bin || '—')}</div></div>
           </div>
-          ${roll.reservedMm ? `<div class="notice notice-warn" style="margin-top:12px">${icon('clock')}<div><strong>${fmt.m(roll.reservedMm)} terpesan.</strong> ${esc((roll.reservations ?? []).map((r) => `${r.ref} (${fmt.m(r.qtyMm)})`).join(', '))}</div></div>` : ''}
-          ${roll.transit ? `<div class="notice notice-info" style="margin-top:12px">${icon('truck')}<div><strong>Dalam perjalanan</strong> dari ${esc(warehouseOf(db, roll.transit.fromWarehouseId)?.name)} ke ${esc(warehouseOf(db, roll.transit.toWarehouseId)?.name)}. Tidak dihitung sebagai stok di gudang mana pun.</div></div>` : ''}
+          ${roll.reservedMm ? `<div class="notice notice-warn u-56f43562">${icon('clock')}<div><strong>${fmt.m(roll.reservedMm)} terpesan.</strong> ${esc((roll.reservations ?? []).map((r) => `${r.ref} (${fmt.m(r.qtyMm)})`).join(', '))}</div></div>` : ''}
+          ${roll.transit ? `<div class="notice notice-info u-56f43562">${icon('truck')}<div><strong>Dalam perjalanan</strong> dari ${esc(warehouseOf(db, roll.transit.fromWarehouseId)?.name)} ke ${esc(warehouseOf(db, roll.transit.toWarehouseId)?.name)}. Tidak dihitung sebagai stok di gudang mana pun.</div></div>` : ''}
         </section>
 
         <section class="card">
           <div class="card-head"><div><h2>Riwayat potong & sisa roll</h2><p>Setiap potongan, referensi dokumen, dan sisa meter setelah potong.</p></div><span class="badge no-dot">${cutHistory.length} potong</span></div>
           <div class="card-pad">
-            <div class="row-between" style="margin-bottom:10px"><span class="small muted">Sisa saat ini</span><strong class="num">${fmt.m(roll.currentMm)}</strong></div>
+            <div class="row-between u-761d3add"><span class="small muted">Sisa saat ini</span><strong class="num">${fmt.m(roll.currentMm)}</strong></div>
             ${cutHistory.length ? `<div class="table-wrap"><table class="data">
               <thead><tr><th>Tanggal</th><th class="num">Potong</th><th class="num">Sebelum</th><th class="num">Sisa setelah</th><th>Referensi</th><th>Oleh / catatan</th></tr></thead>
               <tbody>${cutHistory.map((m) => `<tr>
@@ -823,7 +824,7 @@ function renderDetail(ctx) {
                 <td class="small mono">${esc(m.ref || '—')}</td>
                 <td class="small">${esc(m.userName || m.userId || '—')}<div class="xs muted">${esc(m.note || '')}</div></td>
               </tr>`).join('')}</tbody>
-            </table></div>` : `<div class="empty" style="padding:18px">${icon('cut')}<strong>Belum ada potongan</strong><p>Roll masih utuh ${fmt.m(roll.currentMm)}.</p></div>`}
+            </table></div>` : `<div class="empty u-8e11ed66">${icon('cut')}<strong>Belum ada potongan</strong><p>Roll masih utuh ${fmt.m(roll.currentMm)}.</p></div>`}
           </div>
         </section>
 
@@ -836,7 +837,7 @@ function renderDetail(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Asal & turunan</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             <div class="row-between"><span class="small muted">Penerimaan</span><span class="small strong">${esc(roll.receiptRef || '—')}</span></div>
             <div class="row-between"><span class="small muted">Tanggal terima</span><span class="small">${esc(formatDateLong(roll.receivedAt))}</span></div>
             <div class="row-between"><span class="small muted">Induk</span><span class="small">${parent ? `<a class="mono" href="#/stok/${parent.id}">${esc(parent.id)}</a>` : '—'}</span></div>
@@ -844,28 +845,28 @@ function renderDetail(ctx) {
             <div class="row-between"><span class="small muted">Turunan langsung</span><span class="small">${directChildren.length}</span></div>
             <div class="row-between"><span class="small muted">Total turunan</span><span class="small">${descendants.length}</span></div>
           </div>
-          ${ancestors.length ? `<hr class="divider" /><div class="small muted" style="margin-bottom:6px">Jalur roll</div>
+          ${ancestors.length ? `<hr class="divider" /><div class="small muted u-4e420aff">Jalur roll</div>
             <div class="tree-path small">${ancestors.map((a) => `<a class="mono" href="#/stok/${a.id}">${esc(a.id)}</a>`).join(' <span class="muted">→</span> ')} <span class="muted">→</span> <strong class="mono">${esc(roll.id)}</strong></div>` : ''}
-          ${directChildren.length ? `<hr class="divider" /><div class="small muted" style="margin-bottom:6px">Turunan langsung (${directChildren.length})</div>
+          ${directChildren.length ? `<hr class="divider" /><div class="small muted u-4e420aff">Turunan langsung (${directChildren.length})</div>
             <div class="stack-sm">${directChildren.slice(0, 8).map((c) => `<a class="row-between small" href="#/stok/${c.id}"><span class="mono">${esc(c.id)}</span><span>${fmt.m(c.currentMm)} · ${esc(ROLL_STATUS[c.status]?.label ?? c.status)}</span></a>`).join('')}${directChildren.length > 8 ? `<span class="xs muted">+${directChildren.length - 8} turunan langsung lainnya</span>` : ''}</div>` : ''}
-          ${descendants.length > directChildren.length ? `<div class="xs muted" style="margin-top:8px">${descendants.length - directChildren.length} turunan lebih dalam (potongan dari potongan).</div>` : ''}
+          ${descendants.length > directChildren.length ? `<div class="xs muted u-8a77e5a3">${descendants.length - directChildren.length} turunan lebih dalam (potongan dari potongan).</div>` : ''}
         </section>
 
         <section class="card card-pad">
           <h2>Ketersediaan warna ini</h2>
-          <p class="xs muted" style="margin:4px 0 10px">Cek gudang lain sebelum memutuskan transfer.</p>
+          <p class="xs muted u-af1d237b">Cek gudang lain sebelum memutuskan transfer.</p>
           <div class="stack-sm">
             ${[...others.entries()].map(([whId, s]) => `<div class="row-between">
               <span class="small">${esc(warehouseOf(db, whId)?.code)} · ${esc(warehouseOf(db, whId)?.name.replace('Gudang ', ''))}</span>
               <span class="small num ${s.availableMm ? 'strong' : 'muted'}">${fmt.m(s.availableMm)} tersedia</span>
             </div>`).join('') || '<p class="small muted">Tidak ada stok warna ini di gudang lain.</p>'}
           </div>
-          ${wh ? `<a class="btn btn-sm btn-block" style="margin-top:12px" href="#/transfer?new=1&sku=${roll.skuId}&from=${wh.id}">${icon('transfer')} Minta dari gudang ini</a>` : ''}
+          ${wh ? `<a class="btn btn-sm btn-block u-56f43562" href="#/transfer?new=1&sku=${roll.skuId}&from=${wh.id}">${icon('transfer')} Minta dari gudang ini</a>` : ''}
         </section>
 
         <section class="card card-pad">
           <h2>Catatan operasional</h2>
-          <p class="small muted" style="margin-top:6px">${esc(roll.notes || 'Tidak ada catatan khusus.')}</p>
+          <p class="small muted u-fe7b4979">${esc(roll.notes || 'Tidak ada catatan khusus.')}</p>
           <hr class="divider" />
           <div class="xs muted">Dibuat ${esc(new Date(roll.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</div>
         </section>
@@ -904,7 +905,7 @@ function openAddStock(ctx, { preset = 'roll' } = {}) {
       </div>
 
       <div data-fabric-block>
-        <div class="section-title" style="margin:18px 0 6px"><h3>Detail kain</h3><span class="xs muted">Setiap panjang menjadi roll</span></div>
+        <div class="section-title u-66be9e2f"><h3>Detail kain</h3><span class="xs muted">Setiap panjang menjadi roll</span></div>
         <div class="form-grid">
           ${field('SKU / warna', `<select class="select" name="sku">${skuOptions}</select>`)}
           ${field('Lot / dye lot', `<input class="input" name="lot" placeholder="LOT-2611-A" />`)}
@@ -914,7 +915,7 @@ function openAddStock(ctx, { preset = 'roll' } = {}) {
       </div>
 
       <div data-part-block hidden>
-        <div class="section-title" style="margin:18px 0 6px"><h3>Detail spare part</h3><span class="xs muted">Bilangan bulat pcs</span></div>
+        <div class="section-title u-66be9e2f"><h3>Detail spare part</h3><span class="xs muted">Bilangan bulat pcs</span></div>
         <div class="form-grid">
           ${field('Spare part', `<select class="select" name="part">${partOptions}</select>`)}
           ${field('Jumlah (pcs)', `<input class="input" name="qtyPcs" inputmode="numeric" placeholder="0" />`)}
@@ -923,7 +924,7 @@ function openAddStock(ctx, { preset = 'roll' } = {}) {
       </div>
 
       ${field('Alasan / referensi', `<input class="input" name="reason" value="${adjusting ? 'Penyesuaian stok' : ''}" placeholder="Saldo awal, koreksi hitung, atau barang konsinyasi" required />`, { full: true })}
-      <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div><strong>Gunakan dengan disiplin.</strong> Penerimaan langsung tidak membuat utang pemasok. Barang dari pemasok tetap harus lewat PO dan penerimaan PO.</div></div>
+      <div class="notice notice-warn u-56f43562">${icon('alert')}<div><strong>Gunakan dengan disiplin.</strong> Penerimaan langsung tidak membuat utang pemasok. Barang dari pemasok tetap harus lewat PO dan penerimaan PO.</div></div>
     `,
     onMount(form) {
       const fabric = form.querySelector('[data-fabric-block]');
@@ -1058,7 +1059,7 @@ function openPrintTags(ctx, roll = null) {
             <button class="btn btn-sm" type="button" data-pick-visible>Pilih terlihat</button>
             <button class="btn btn-sm btn-ghost" type="button" data-pick-clear>Kosongkan</button>
           </div>
-          <div class="roll-picker" data-roll-picker>${choices || '<p class="xs muted" style="padding:8px">Belum ada roll.</p>'}</div>
+          <div class="roll-picker" data-roll-picker>${choices || '<p class="xs muted u-e2c960fb">Belum ada roll.</p>'}</div>
           <p class="xs muted" data-roll-summary></p>
         </div>
       </div>
@@ -1203,7 +1204,7 @@ async function openStockSync(ctx) {
     wide: true,
     body: `<div class="stack-sm">
       <div class="notice notice-warn">${icon('alert')}<div><strong>Stok tersedia akan diganti.</strong> ${summary.currentRolls} roll lama akan diarsipkan (status void). Invoice, proyek, dan riwayat pergerakan tetap tersimpan.</div></div>
-      <div class="grid grid-3" style="margin:10px 0">
+      <div class="grid grid-3 u-f4e719ae">
         ${statCard({ label: 'SKU', value: String(summary.skus), meta: `${summary.collections} koleksi` })}
         ${statCard({ label: 'Roll', value: Number(summary.rolls).toLocaleString('id-ID'), meta: `${Number(summary.metres).toLocaleString('id-ID')} m`, tone: 'accent' })}
         ${statCard({ label: 'Buku sample', value: String(summary.samples), meta: `${Number(summary.sampleMetres).toLocaleString('id-ID')} m sample` })}
@@ -1246,7 +1247,7 @@ async function openStockImport(ctx) {
     body: `<div class="form-grid">
       ${field('Tanggal stok', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`, { hint: 'Tanggal data stok pada file Excel.' })}
       ${field('File Excel', `<input class="input" type="file" name="file" accept=".xlsx,.xls" />`, { hint: 'Format kolom: NAMA WARNA + STOK_PER_ROLL. Maksimal 10 MB.' })}
-      <div class="span-2 row" style="margin:4px 0">
+      <div class="span-2 row u-557d84c0">
         <button class="btn btn-sm" type="button" data-read-excel>${icon('upload')} Baca Excel</button>
         <button class="btn btn-sm btn-ghost" type="button" data-download-backup>${icon('download')} Unduh backup database</button>
       </div>
@@ -1267,7 +1268,7 @@ async function openStockImport(ctx) {
           return;
         }
         const s = stockSyncSummary(ctx.db, plan);
-        summary.innerHTML = `<div class="grid grid-3" style="margin:8px 0">
+        summary.innerHTML = `<div class="grid grid-3 u-f5554e45">
           ${statCard({ label: 'SKU', value: String(s.skus), meta: `${s.collections} koleksi` })}
           ${statCard({ label: 'Roll', value: Number(s.rolls).toLocaleString('id-ID'), meta: `${Number(s.metres).toLocaleString('id-ID')} m`, tone: 'accent' })}
           ${statCard({ label: 'Sample', value: String(s.samples), meta: `${Number(s.sampleMetres).toLocaleString('id-ID')} m` })}
@@ -1386,7 +1387,7 @@ export function openStockShare(ctx, { customerId = null } = {}) {
       ${field('Motif / warna', `<select class="select" name="motif" multiple size="8"></select>`, { hint: 'Bisa pilih beberapa motif. Kosongkan untuk semua motif dari koleksi terpilih.' })}
       <div class="span-2" data-stock-summary></div>
       ${field('Pesan stok', `<textarea class="textarea" name="message" rows="11"></textarea>`, { full: true, hint: 'Bisa diedit sebelum dikirim.' })}
-      <div class="span-2 row" style="margin-top:10px">
+      <div class="span-2 row u-d2c171b1">
         <button class="btn" type="button" data-copy-wa>Salin pesan</button>
         <a class="btn btn-primary" data-open-wa href="#" target="_blank" rel="noopener">Buka WhatsApp</a>
       </div>

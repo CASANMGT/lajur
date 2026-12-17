@@ -137,9 +137,9 @@ function totalsHtml(rows, noun, totalCount = rows.length) {
   const total = rows.reduce((a, r) => a + Number(r.total || 0), 0);
   const paid = rows.reduce((a, r) => a + Number(r.paid || 0), 0);
   const outstanding = rows.reduce((a, r) => a + Number(r.outstanding || 0), 0);
-  return `<div class="row-between" style="gap:10px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line)" data-pay-totals data-pay-summary="${esc(noun)}">
+  return `<div class="row-between u-be56b3aa" data-pay-totals data-pay-summary="${esc(noun)}">
     <span class="xs muted" data-pay-count data-pay-total="${totalCount}">Menampilkan ${rows.length} dari ${totalCount} tagihan</span>
-    <div class="row" style="gap:14px;flex-wrap:wrap">
+    <div class="row u-ddd3df05">
       <span class="small muted">Total ${esc(noun)} <strong class="num" data-pay-sum-total>${fmt.money(total)}</strong></span>
       <span class="small muted">Total Terbayar <strong class="num" data-pay-sum-paid>${fmt.money(paid)}</strong></span>
       <span class="small muted">Total Sisa <strong class="num" data-pay-sum-outstanding>${fmt.money(outstanding)}</strong></span>
@@ -171,8 +171,8 @@ function writeSavedFilters(data) {
 
 function savedFilterControls(which) {
   const saved = readSavedFilters()[which] ?? [];
-  return `<div class="row" style="gap:8px;flex-wrap:wrap;width:100%">
-    <select class="select" data-pay-saved="${which}" aria-label="Filter tersimpan" style="min-width:190px"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
+  return `<div class="row u-ccf1933c">
+    <select class="select u-2cdf7177" data-pay-saved="${which}" aria-label="Filter tersimpan"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
     <button class="btn btn-sm" type="button" data-save-filter="${which}">${icon('filter')} Simpan Filter</button>
     <button class="btn btn-sm btn-ghost" type="button" data-delete-filter="${which}">Hapus Filter</button>
   </div>`;
@@ -275,17 +275,17 @@ function searchControls(which, placeholder) {
   const dateHidden = s.period === 'all';
   return `<div class="pay-filters">
     <div class="pay-search-wrap">${icon('search')}<input class="input" type="search" data-pay-search="${which}" value="${esc(s.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" /></div>
-    <select class="select" data-pay-status="${which}" aria-label="Filter status" style="min-width:135px">${statusOptions(s.status)}</select>
-    <div class="pay-select-wrap">${icon('calendar')}<select class="select" data-pay-period="${which}" aria-label="Filter periode" style="min-width:150px">${periodOptions(s.period)}</select></div>
-    <input class="input" type="date" data-pay-date="${which}" value="${esc(s.date)}" aria-label="Tanggal filter" ${dateHidden ? 'disabled hidden' : ''} style="width:140px" />
-    <select class="select" data-pay-sort="${which}" aria-label="Urutkan" style="min-width:120px">${sortOptions(s.sort)}</select>
+    <select class="select u-e5b42c8b" data-pay-status="${which}" aria-label="Filter status">${statusOptions(s.status)}</select>
+    <div class="pay-select-wrap">${icon('calendar')}<select class="select u-c6cca584" data-pay-period="${which}" aria-label="Filter periode">${periodOptions(s.period)}</select></div>
+    <input class="input u-830eb986" type="date" data-pay-date="${which}" value="${esc(s.date)}" aria-label="Tanggal filter" ${dateHidden ? 'disabled hidden' : ''} />
+    <select class="select u-651945a0" data-pay-sort="${which}" aria-label="Urutkan">${sortOptions(s.sort)}</select>
     <button class="btn" type="button" data-export-pay="${which}">${icon('download')} Ekspor</button>
   </div>
   <div class="pay-filter-extra" data-pay-filter-extra hidden>
-    <select class="select" data-pay-saved="${which}" aria-label="Filter tersimpan" style="min-width:190px"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
+    <select class="select u-2cdf7177" data-pay-saved="${which}" aria-label="Filter tersimpan"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
     <button class="btn btn-sm" type="button" data-save-filter="${which}">${icon('plus')} Simpan Filter</button>
     <button class="btn btn-sm btn-ghost" type="button" data-delete-filter="${which}">Hapus Filter</button>
-    <span class="xs muted" data-pay-range="${which}" style="display:${dateHidden ? 'none' : 'inline'}"></span>
+    <span class="xs muted" data-pay-range="${which}" data-dyn-style="display:${dateHidden ? 'none' : 'inline'}"></span>
   </div>`;
 }
 
@@ -357,14 +357,14 @@ function renderIncoming(ctx) {
       ${statCard({ label: 'Sudah diterima', value: fmt.money(totalReceived), meta: `${receipts.length} penerimaan`, tone: 'accent', iconName: 'checkCircle' })}
       ${statCard({ label: 'Sisa piutang', value: fmt.money(totalOutstanding), meta: overdueCount ? `${overdueCount} faktur lewat tempo` : 'Belum lewat tempo', tone: totalOutstanding > 0 ? 'warn' : '', iconName: 'clock' })}
     </div>
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="pay-card-head">
         <div class="pay-title">
           <h2>Piutang Pelanggan</h2>
           <span class="pay-count">${rows.length}</span>
           ${overdueCount ? `<span class="pay-dot">•</span><span class="pay-overdue-chip">${overdueCount} lewat tempo</span>` : ''}
         </div>
-        <div class="row" style="gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+        <div class="row u-8fae3c6e">
           <button class="btn btn-sm btn-ghost pay-filter-toggle" type="button" data-pay-filter-toggle aria-label="Filter tersimpan" aria-expanded="false" title="Filter tersimpan">${icon('filter')}</button>
           <button class="pay-history-link" type="button" data-pay-sub="riwayat">${icon('clock')} Riwayat penerimaan ${icon('chevron')}</button>
         </div>
@@ -403,7 +403,7 @@ function renderIncoming(ctx) {
           <div class="small strong">${esc(invoice.customerName)}</div>
           <div class="xs muted">Jatuh tempo ${esc(fmt.date(invoice.dueDate))} · tempo ${esc(termLabel)}</div>
           <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(invoice.total)}</strong></div><div class="kv"><span>Diterima</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
-          <div class="row" style="margin-top:6px;gap:6px">${outstanding > 0 && canPay ? `<button class="btn btn-sm" type="button" data-pay-invoice="${esc(invoice.id)}">Terima</button>` : `<a class="btn btn-sm" href="#/penjualan/${esc(invoice.id)}">Detail</a>`}<button class="btn btn-sm" type="button" data-statement-customer="${esc(invoice.customerId)}">PDF</button></div>
+          <div class="row u-d7f9f2e0">${outstanding > 0 && canPay ? `<button class="btn btn-sm" type="button" data-pay-invoice="${esc(invoice.id)}">Terima</button>` : `<a class="btn btn-sm" href="#/penjualan/${esc(invoice.id)}">Detail</a>`}<button class="btn btn-sm" type="button" data-statement-customer="${esc(invoice.customerId)}">PDF</button></div>
         </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div>`}
       </div>
       ${totalsHtml(visibleRows, 'Faktur', rows.length)}
@@ -416,7 +416,7 @@ function renderIncomingHistory(ctx, receipts) {
   const month = todayJakarta().slice(0, 7);
   const monthTotal = receipts.filter((row) => String(row.payment.date).slice(0, 7) === month)
     .reduce((a, row) => a + Number(row.payment.amount || 0), 0);
-  return `<div class="kpi-strip" style="margin-bottom:16px">
+  return `<div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Total Diterima', value: fmt.money(total), meta: `${receipts.length} penerimaan`, iconName: 'wallet' })}
       ${statCard({ label: 'Bulan Ini', value: fmt.money(monthTotal), meta: month })}
       ${statCard({ label: 'Dengan Bukti', value: String(withProof), meta: `${receipts.length - withProof} tanpa bukti foto` })}
@@ -430,10 +430,10 @@ function renderIncomingHistory(ctx, receipts) {
         <td class="small">${esc(payment.date)}<div class="xs muted">${esc(payment.updatedAt ? 'diedit ' + new Date(payment.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '')}</div></td>
         <td><strong class="small">${esc(invoice?.customerName ?? '—')}</strong><div class="xs muted mono">${esc(payment.invoiceId)}</div></td>
         <td>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</td>
-        <td class="small"><div class="row" style="gap:6px;align-items:center">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div></td>
-        <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)}" role="button" tabindex="0" style="width:52px;height:52px;object-fit:cover" />` : '<span class="xs muted">—</span>'}</td>
+        <td class="small"><div class="row u-aebb47c0">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div></td>
+        <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable u-1a5e7a6d" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)}" role="button" tabindex="0" />` : '<span class="xs muted">—</span>'}</td>
         <td class="num strong">${fmt.money(payment.amount)}</td>
-        <td class="right"><div class="row" style="justify-content:flex-end">${ctx.role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</div></td>
+        <td class="right"><div class="row u-455f8cca">${ctx.role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</div></td>
       </tr>`).join('') || `<tr><td colspan="7"><div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong><p>Pembayaran yang dicatat dari faktur muncul di sini.</p></div></td></tr>`}</tbody>
     </table></div>
     <div class="mobile-cards">
@@ -441,7 +441,7 @@ function renderIncomingHistory(ctx, receipts) {
         <div class="top"><span class="id mono">${esc(payment.id)}</span>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</div>
         <div class="small strong">${esc(invoice?.customerName ?? '—')} · ${esc(payment.invoiceId)}</div>
         <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.reference ? ` · ${esc(payment.reference)}` : ''}</div>
-        <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="row" style="gap:6px">${ctx.role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</span></div>
+        <div class="row-between u-96ad6099"><strong class="num">${fmt.money(payment.amount)}</strong><span class="row u-f0abc1db">${ctx.role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</span></div>
       </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong></div>`}
     </div>
   </section>`;
@@ -488,14 +488,14 @@ function renderOutgoing(ctx) {
       ${statCard({ label: 'Sudah dibayar', value: fmt.money(totalPaid), meta: `${outgoing.length} pembayaran`, tone: 'accent', iconName: 'checkCircle' })}
       ${statCard({ label: 'Sisa utang', value: fmt.money(totalOutstanding), meta: overdueCount ? `${overdueCount} tagihan lewat tempo` : 'Belum lewat tempo', tone: totalOutstanding > 0 ? 'warn' : '', iconName: 'clock' })}
     </div>
-    <section class="card" style="margin-bottom:16px">
+    <section class="card u-87c136df">
       <div class="pay-card-head">
         <div class="pay-title">
           <h2>Tagihan Supplier</h2>
           <span class="pay-count">${rows.length}</span>
           ${overdueCount ? `<span class="pay-dot">•</span><span class="pay-overdue-chip">${overdueCount} lewat tempo</span>` : ''}
         </div>
-        <div class="row" style="gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+        <div class="row u-8fae3c6e">
           <button class="btn btn-sm btn-ghost pay-filter-toggle" type="button" data-pay-filter-toggle aria-label="Filter tersimpan" aria-expanded="false" title="Filter tersimpan">${icon('filter')}</button>
           <button class="pay-history-link" type="button" data-pay-sub="riwayat">${icon('clock')} Riwayat pembayaran ${icon('chevron')}</button>
         </div>
@@ -528,7 +528,7 @@ function renderOutgoing(ctx) {
           <div class="small strong">${esc(supplierName)}</div>
           <div class="xs muted">Jatuh tempo ${esc(fmt.date(billDueDate(bill) || ''))} · tempo ${esc(termLabel)}${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div>
           <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(bill.amount)}</strong></div><div class="kv"><span>Dibayar</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
-          <div class="row" style="margin-top:6px;gap:6px">${outstanding > 0 && canPay ? `<button class="btn btn-sm" type="button" data-pay="${esc(bill.id)}">Bayar</button>` : ''}<button class="btn btn-sm" type="button" data-statement-supplier="${esc(bill.supplierId)}">PDF</button></div>
+          <div class="row u-d7f9f2e0">${outstanding > 0 && canPay ? `<button class="btn btn-sm" type="button" data-pay="${esc(bill.id)}">Bayar</button>` : ''}<button class="btn btn-sm" type="button" data-statement-supplier="${esc(bill.supplierId)}">PDF</button></div>
         </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div>`}
       </div>
       ${totalsHtml(visibleRows, 'Tagihan', rows.length)}
@@ -539,7 +539,7 @@ function renderOutgoingHistory(ctx, rows) {
   const { db } = ctx;
   const totalIdr = rows.reduce((a, row) => a + Number(row.payment.amount || 0), 0);
   const foreignCount = rows.filter((row) => row.payment.currency && row.payment.currency !== 'IDR').length;
-  return `<div class="kpi-strip" style="margin-bottom:16px">
+  return `<div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Total Dibayarkan', value: fmt.money(totalIdr), meta: `${rows.length} pembayaran`, iconName: 'wallet' })}
       ${statCard({ label: 'Pembayaran Valas', value: String(foreignCount), meta: 'CNY / mata uang asing' })}
       ${statCard({ label: 'Rata-rata', value: fmt.money(rows.length ? totalIdr / rows.length : 0), meta: 'Per pembayaran' })}
@@ -563,7 +563,7 @@ function renderOutgoingHistory(ctx, rows) {
         <div class="top"><span class="id mono">${esc(payment.id ?? bill.id)}</span><span class="badge badge-info no-dot">Keluar</span></div>
         <div class="small strong">${esc(byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId)} · ${esc(bill.id)}</div>
         <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.note ? ` · ${esc(payment.note)}` : ''}</div>
-        <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="xs muted">${esc(payment.by || '')}</span></div>
+        <div class="row-between u-96ad6099"><strong class="num">${fmt.money(payment.amount)}</strong><span class="xs muted">${esc(payment.by || '')}</span></div>
       </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada pembayaran keluar</strong></div>`}
     </div>
   </section>`;
@@ -808,11 +808,11 @@ function openQuickPayment(ctx, inv) {
     submitLabel: 'Catat pembayaran',
     body: `
       ${field('Nominal (Rp)', `<input class="input" name="amount" inputmode="numeric" value="${formatAmount(outstanding)}" />`, { hint: 'Boleh sebagian; status dihitung otomatis.' })}
-      <div class="small" data-quick-summary style="margin:-4px 0 10px"></div>
+      <div class="small u-27d30432" data-quick-summary></div>
       ${field('Tanggal', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
       ${field('Metode', `<select class="select" name="method"><option value="transfer">Transfer bank</option><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="giro">Giro</option></select>`)}
       ${field('Bukti (opsional)', `<input class="input" type="file" name="proof" accept="image/*" />`, { hint: 'Foto bukti transfer / kuitansi.', full: true })}
-      <div class="span-2" data-quick-proof hidden style="margin-bottom:10px"><img alt="Pratinjau bukti" style="max-width:100%;max-height:180px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff" /></div>
+      <div class="span-2 u-761d3add" data-quick-proof hidden><img alt="Pratinjau bukti"  class="u-eb89e199"/></div>
       ${field('Catatan', `<input class="input" name="note" placeholder="Keterangan penerimaan" />`, { full: true })}
     `,
     onMount(form) {
@@ -879,16 +879,16 @@ function openCombinedPayment(ctx) {
     body: `
       ${field('Customer', `<select class="select" name="customer">${customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} · sisa ${fmt.money(c.total)}</option>`).join('')}</select>`)}
       <div data-combined-lines></div>
-      <div class="form-grid" style="margin-top:12px">
+      <div class="form-grid u-56f43562">
         ${field('Tanggal terima', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
         ${field('Metode', `<select class="select" name="method"><option value="transfer">Transfer bank</option><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="giro">Giro</option></select>`)}
         ${field('Bank pengirim', `<select class="select" name="bank">${BANKS.map((bank) => `<option value="${bank.id}">${esc(bank.name)}</option>`).join('')}</select>`)}
         ${field('No. transfer / referensi', `<input class="input" name="reference" placeholder="Contoh: TRF-20261217-001" />`)}
       </div>
       ${field('Bukti transfer (opsional)', `<input class="input" type="file" name="proof" accept="image/*" />`, { full: true, hint: 'Satu bukti untuk seluruh alokasi.' })}
-      <div class="card card-pad" style="background:var(--ivory-50);margin-top:8px">
+      <div class="card card-pad u-94950717">
         <div class="row-between"><span class="small muted">Total alokasi</span><strong class="num" data-combined-total>Rp 0</strong></div>
-        <div class="row-between" style="margin-top:4px"><span class="small muted">Faktur dipilih</span><strong data-combined-count>0</strong></div>
+        <div class="row-between u-96ad6099"><span class="small muted">Faktur dipilih</span><strong data-combined-count>0</strong></div>
       </div>
     `,
     onMount(form) {
@@ -898,8 +898,8 @@ function openCombinedPayment(ctx) {
       const renderLines = () => {
         const list = invoices.filter((inv) => inv.customerId === form.customer.value)
           .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)) || String(a.date).localeCompare(String(b.date)));
-        box.innerHTML = `<div class="row-between" style="margin:12px 0 6px"><strong class="small">Pilih faktur & nominal alokasi</strong><button class="btn btn-sm" type="button" data-comb-all>Pilih semua</button></div>
-          <div class="table-wrap"><table class="data"><thead><tr><th>Pilih</th><th>Faktur</th><th>Jatuh tempo</th><th class="num">Sisa</th><th style="width:150px">Alokasi (Rp)</th></tr></thead><tbody>
+        box.innerHTML = `<div class="row-between u-eabef57d"><strong class="small">Pilih faktur & nominal alokasi</strong><button class="btn btn-sm" type="button" data-comb-all>Pilih semua</button></div>
+          <div class="table-wrap"><table class="data"><thead><tr><th>Pilih</th><th>Faktur</th><th>Jatuh tempo</th><th class="num">Sisa</th><th class="u-7c07cdf8">Alokasi (Rp)</th></tr></thead><tbody>
           ${list.map((inv) => {
             const out = invoiceOutstanding(inv);
             return `<tr data-comb-row data-invoice="${esc(inv.id)}" data-outstanding="${out}">
@@ -993,14 +993,14 @@ function openEditPayment(ctx, payment, invoice) {
     body: `
       ${field('Jenis', `<select class="select" name="kind">${Object.entries(PAYMENT_KIND).map(([k, v]) => `<option value="${k}" ${payment.kind === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>`)}
       ${field('Nominal (Rp)', `<input class="input" name="amount" inputmode="numeric" value="${formatAmount(payment.amount)}" />`)}
-      <div class="span-2 small" data-edit-remaining style="margin-top:-4px;margin-bottom:8px"></div>
+      <div class="span-2 small u-e3dbd839" data-edit-remaining></div>
       ${field('Metode', `<select class="select" name="method">${['transfer', 'tunai', 'qris', 'giro'].map((m) => `<option value="${m}" ${payment.method === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>`)}
       ${field('Bank pengirim', `<select class="select" name="bank">${BANKS.map((bank) => `<option value="${bank.id}" ${payment.bank === bank.id ? 'selected' : ''}>${esc(bank.name)}</option>`).join('')}</select>`)}
       ${field('No. transfer / referensi', `<input class="input" name="reference" value="${esc(payment.reference ?? '')}" />`)}
       ${field('Tanggal', `<input class="input" type="date" name="date" value="${esc(payment.date)}" />`)}
       ${field('Bukti baru (opsional)', `<input class="input" type="file" name="proof" accept="image/*" />`, { hint: 'Kosongkan untuk mempertahankan bukti lama.', full: true })}
       ${field('Catatan', `<input class="input" name="note" value="${esc(payment.note ?? '')}" />`, { full: true })}
-      ${payment.proofImage ? `<div class="span-2"><div class="xs muted" style="margin-bottom:4px">Bukti saat ini</div><img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" style="max-width:100%;max-height:200px;object-fit:contain;border:1px solid var(--line);border-radius:8px" /></div>` : ''}
+      ${payment.proofImage ? `<div class="span-2"><div class="xs muted u-c81ce4b2">Bukti saat ini</div><img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}"  class="u-462e2f56"/></div>` : ''}
     `,
     onMount(form) {
       const remainingEl = form.querySelector('[data-edit-remaining]');

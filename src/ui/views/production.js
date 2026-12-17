@@ -13,8 +13,8 @@ import { attachmentMeta } from '../../domain/attachments.js';
 import { pageHead, statCard, can, warehouseOf, warehouseOptions } from './common.js';
 
 function progress(order, stats) {
-  return `<div class="meter" aria-hidden="true"><i style="width:${stats.progress}%"></i></div>
-    <div class="xs muted" style="margin-top:4px">${stats.done}/${stats.pieces} selesai · QC gagal ${stats.rejected}</div>`;
+  return `<div class="meter" aria-hidden="true"><i data-dyn-style="width:${stats.progress}%"></i></div>
+    <div class="xs muted u-96ad6099">${stats.done}/${stats.pieces} selesai · QC gagal ${stats.rejected}</div>`;
 }
 
 export function render(ctx) {
@@ -34,7 +34,7 @@ export function render(ctx) {
       sub: 'Setiap piece melewati potong → jahit → QC. Payroll dan kapasitas kerja dihitung dari piece yang sama.',
       actions: `${can(role, 'production.create') ? `<button class="btn btn-primary" type="button" data-act="new-wo">${icon('plus')} Order produksi</button>` : ''}`,
     })}
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Order aktif', value: String(stats.activeOrders), meta: `${stats.wipPieces} piece WIP`, tone: 'accent', iconName: 'needle' })}
       ${statCard({ label: 'Kain WIP', value: fmt.m(stats.wipMm), meta: 'Sudah dipotong, belum selesai', iconName: 'cut' })}
       ${statCard({ label: 'Payroll terbuka', value: fmt.money(stats.payrollOpen), meta: 'Borongan per piece', tone: 'warn', iconName: 'wallet' })}
@@ -45,7 +45,7 @@ export function render(ctx) {
       <section class="card">
         <div class="card-head"><div><h2>Order produksi</h2><p>Status per order dan potongan kain yang sudah menjadi WIP.</p></div><span class="badge no-dot">${orders.length}</span></div>
         <div class="table-wrap"><table class="data">
-          <thead><tr><th>Order</th><th>Pelanggan</th><th>Target</th><th style="min-width:150px">Progres</th><th>Status</th><th class="num">Payroll</th></tr></thead>
+          <thead><tr><th>Order</th><th>Pelanggan</th><th>Target</th><th class="u-c6cca584">Progres</th><th>Status</th><th class="num">Payroll</th></tr></thead>
           <tbody>${orders.map((o) => {
             const s = orderStats(db, o);
             const customer = byId(db.customers, o.customerId);
@@ -62,12 +62,12 @@ export function render(ctx) {
       </section>
       <section class="card card-pad">
         <h2>Kapasitas hari ini</h2>
-        <p class="xs muted" style="margin-top:4px">Beban piece aktif dibanding kapasitas work center.</p>
-        <div class="stack" style="margin-top:12px">
+        <p class="xs muted u-96ad6099">Beban piece aktif dibanding kapasitas work center.</p>
+        <div class="stack u-56f43562">
           ${capacity.map((c) => `<div>
             <div class="row-between"><span class="small strong">${esc(c.label)}</span><span class="xs muted">${c.load}/${c.capacity} piece · ${c.days} hari</span></div>
-            <div class="meter" style="margin-top:4px"><i class="${c.utilPct > 100 ? 'danger' : c.utilPct > 70 ? 'warn' : ''}" style="width:${Math.min(100, c.utilPct)}%"></i></div>
-            <div class="xs muted" style="margin-top:2px">Borongan ${fmt.money(c.rate)} / piece</div>
+            <div class="meter u-96ad6099"><i class="${c.utilPct > 100 ? 'danger' : c.utilPct > 70 ? 'warn' : ''}" data-dyn-style="width:${Math.min(100, c.utilPct)}%"></i></div>
+            <div class="xs muted u-7a21c6ac">Borongan ${fmt.money(c.rate)} / piece</div>
           </div>`).join('')}
         </div>
         <hr class="divider" />
@@ -94,19 +94,19 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/produksi">← Semua produksi</a>
-        <div class="row" style="margin-top:6px"><h1 class="mono">${esc(order.id)}</h1>${badge(ORDER_STATUS[order.status].label, ORDER_STATUS[order.status].tone)}</div>
+        <div class="row u-fe7b4979"><h1 class="mono">${esc(order.id)}</h1>${badge(ORDER_STATUS[order.status].label, ORDER_STATUS[order.status].tone)}</div>
         <p class="sub">${esc(customer?.name ?? 'Tanpa pelanggan')} · target ${esc(order.targetDate)} · ${esc(warehouseOf(db, order.warehouseId)?.name)}${project ? ` · ${esc(project.name)}` : ''}</p>
       </div>
       <div class="page-actions">${actions.join('')}</div>
     </div>
 
-    <div class="flow" style="margin-bottom:16px">
+    <div class="flow u-87c136df">
       ${FLOW.map((stage, i) => `<div class="flow-step ${i < 3 && stats.byStage.done ? 'done' : ''} ${order.status === 'done' && i === 3 ? 'done' : ''}">
         <strong>${esc(STAGE[stage].label)}</strong>${i === 0 ? `${stats.byStage.cutting} antre` : i === 1 ? `${stats.byStage.sewing + stats.byStage.done + stats.byStage.rejected} piece` : i === 2 ? `${stats.byStage.sewing} menunggu` : `${stats.byStage.done} lulus`}
       </div>`).join('')}
     </div>
 
-    ${stats.rejected ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>${stats.rejected} piece gagal QC.</strong> Perbaiki lewat “Jahit ulang” di tabel piece.</div></div>` : ''}
+    ${stats.rejected ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>${stats.rejected} piece gagal QC.</strong> Perbaiki lewat “Jahit ulang” di tabel piece.</div></div>` : ''}
 
     <div class="grid grid-main">
       <div class="stack">
@@ -142,7 +142,7 @@ function renderDetail(ctx) {
       <div class="stack">
         <section class="card card-pad">
           <h2>Ringkasan order</h2>
-          <div class="stack-sm" style="margin-top:8px">
+          <div class="stack-sm u-8a77e5a3">
             <div class="row-between"><span class="small muted">Baris material</span><span class="small">${order.lines.length}</span></div>
             <div class="row-between"><span class="small muted">Piece</span><span class="small">${stats.pieces}</span></div>
             <div class="row-between"><span class="small muted">Selesai</span><span class="small">${stats.done}</span></div>
@@ -153,13 +153,13 @@ function renderDetail(ctx) {
         </section>
         <section class="card card-pad">
           <h2>Material</h2>
-          <div class="stack-sm" style="margin-top:8px">
+          <div class="stack-sm u-8a77e5a3">
             ${order.lines.map((l) => `<div><div class="small strong">${esc(l.description)}</div><div class="xs muted">${fmt.m(l.qtyMm)} · ${esc(l.rollId)} · lot ${esc(l.lot)} · ${fmt.m(l.pieceLengthMm)}/piece</div></div>`).join('')}
           </div>
         </section>
         <section class="card card-pad">
           <h2>Catatan</h2>
-          <p class="small muted" style="margin-top:6px">Cutting mengonsumsi kain dari roll sumber dan membuat piece WIP. QC lulus menutup piece; QC gagal dapat dijahit ulang. Faktur penjualan tetap terpisah.</p>
+          <p class="small muted u-fe7b4979">Cutting mengonsumsi kain dari roll sumber dan membuat piece WIP. QC lulus menutup piece; QC gagal dapat dijahit ulang. Faktur penjualan tetap terpisah.</p>
         </section>
       </div>
     </div>`;
@@ -201,9 +201,9 @@ function openCreate(ctx) {
       ${field('Target selesai', `<input class="input" type="date" name="targetDate" value="${new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)}" />`)}
       ${field('Catatan / instruksi', `<input class="input" name="notes" placeholder="Jahit keliling, arah motif, packing" />`, { full: true })}
     </div>
-    <div class="section-title" style="margin:18px 0 6px"><h3>Material</h3><span class="xs muted">Satu baris = satu roll sumber</span></div>
+    <div class="section-title u-66be9e2f"><h3>Material</h3><span class="xs muted">Satu baris = satu roll sumber</span></div>
     <div id="wo-lines">
-      <div class="alloc-row" data-line style="grid-template-columns:1.5fr 110px 110px 34px">
+      <div class="alloc-row u-5a3fb408" data-line>
         <select class="select wo-roll">${rollOptions(defaultWh)}</select>
         <input class="input wo-qty" inputmode="decimal" placeholder="total m" />
         <input class="input wo-piece" inputmode="decimal" value="2,4" placeholder="m/piece" />
@@ -211,7 +211,7 @@ function openCreate(ctx) {
       </div>
     </div>
     <button class="btn btn-sm" type="button" data-add>${icon('plus')} Tambah roll</button>
-    <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div>Kain dicadangkan saat order dibuat. Cutting mengonsumsi cadangan dan membuat piece; faktur penjualan terpisah.</div></div>`,
+    <div class="notice notice-warn u-56f43562">${icon('alert')}<div>Kain dicadangkan saat order dibuat. Cutting mengonsumsi cadangan dan membuat piece; faktur penjualan terpisah.</div></div>`,
     onMount(form) {
       const lines = form.querySelector('#wo-lines');
       const bind = (row) => {
@@ -222,7 +222,7 @@ function openCreate(ctx) {
         form.querySelectorAll('.wo-roll').forEach((sel) => { sel.innerHTML = rollOptions(form.warehouse.value); });
       });
       form.querySelector('[data-add]').addEventListener('click', () => {
-        lines.insertAdjacentHTML('beforeend', `<div class="alloc-row" data-line style="grid-template-columns:1.5fr 110px 110px 34px">
+        lines.insertAdjacentHTML('beforeend', `<div class="alloc-row u-5a3fb408" data-line>
           <select class="select wo-roll">${rollOptions(form.warehouse.value)}</select>
           <input class="input wo-qty" inputmode="decimal" placeholder="total m" />
           <input class="input wo-piece" inputmode="decimal" value="2,4" placeholder="m/piece" />

@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.79.0',
+    date: '2026-12-18',
+    name: 'Batch E1/E2: Strict CSP (style-src self), Shared Toolbars & Master Ops Split',
+    items: [
+      '670 inline style attributes dimigrasi ke 203 utility class + data-dyn-style/CSSOM runtime; 0 inline <style>.',
+      'Print popup memakai CSS eksternal (print.css + utilities.css) dan adoptedStyleSheets @page; E2E print lolos CSP strict.',
+      'CSP live: style-src self tanpa unsafe-inline; csp-audit menegakkan 0 inline style. master-ops.js diekstrak (master 103->81 KB).',
+      'listToolbar dipakai Pelanggan/Pemasok/Stok; test ambang i18n; checklist a11y perangkat nyata ditulis (eksekusi & screenshot belum).',
+    ],
+  },
+  {
     version: '2.78.0',
     date: '2026-12-18',
     name: 'Batch D: AES-GCM Local Encryption, Unlock Screen & Neon Branch CI',

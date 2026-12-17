@@ -31,7 +31,7 @@ function greeting() {
 function exceptionList(ctx, limit = 6) {
   const { db, metrics } = ctx;
   if (!metrics.exceptions.length) {
-    return `<div class="empty" style="padding:28px 16px">${icon('check')}<strong>Tidak ada keputusan tertunda</strong><p>Semua persetujuan, tagihan, dan kebutuhan proyek terkendali.</p></div>`;
+    return `<div class="empty u-97ce7274">${icon('check')}<strong>Tidak ada keputusan tertunda</strong><p>Semua persetujuan, tagihan, dan kebutuhan proyek terkendali.</p></div>`;
   }
   return `<ul class="exc-list">${metrics.exceptions.slice(0, limit).map((ex) => `
     <li class="exc-item">
@@ -78,7 +78,7 @@ function operatorQueue(ctx) {
     ...poReady.map((p) => ({ href: `#/pembelian/${p.id}`, icon: 'truck', title: `PO ${p.id} siap diterima`, detail: `${p.supplierName} · estimasi ${p.expectedDate}.` })),
   ];
   if (!items.length) {
-    return `<div class="empty" style="padding:24px 16px">${icon('check')}<strong>Antrean bersih</strong><p>Belum ada pekerjaan gudang yang menunggu.</p></div>`;
+    return `<div class="empty u-c4fff2d1">${icon('check')}<strong>Antrean bersih</strong><p>Belum ada pekerjaan gudang yang menunggu.</p></div>`;
   }
   return `<ul class="exc-list">${items.map((i) => `
     <li class="exc-item">
@@ -96,7 +96,7 @@ function followUps(ctx) {
     .sort((a, b) => a.days - b.days)
     .slice(0, 5);
   if (!customers.length) {
-    return `<div class="empty" style="padding:24px 16px">${icon('users')}<strong>Belum ada follow-up</strong><p>Tambahkan aksi berikutnya pada profil pelanggan.</p></div>`;
+    return `<div class="empty u-c4fff2d1">${icon('users')}<strong>Belum ada follow-up</strong><p>Tambahkan aksi berikutnya pada profil pelanggan.</p></div>`;
   }
   return `<ul class="exc-list">${customers.map(({ c, days }) => `
     <li class="exc-item">
@@ -143,7 +143,7 @@ export function render(ctx) {
         ${statCard({ label: 'Tugas operasi', value: String(myTasks.length), meta: 'Ditugaskan ke Anda', tone: 'warn', iconName: 'listCheck' })}
         ${statCard({ label: 'Kendaraan', value: driver?.plateNumber ?? '—', meta: driver ? `${driver.vehicleType}` : 'Hubungi manajer' })}
       </div>
-      <div class="grid grid-main" style="margin-top:16px">
+      <div class="grid grid-main u-1b0f4999">
         <section class="card">
           <div class="card-head"><div><h2>Surat jalan saya</h2><p>Perbarui Kirim / Tiba dan lihat status konfirmasi.</p></div><a class="small strong" href="#/pengiriman">Semua pengiriman</a></div>
           <div class="table-wrap"><table class="data">
@@ -153,10 +153,10 @@ export function render(ctx) {
         </section>
         <section class="card card-pad">
           <h2>Tugas saya</h2>
-          <div class="stack-sm" style="margin-top:10px">
+          <div class="stack-sm u-d2c171b1">
             ${myTasks.map((t) => `<a class="row-between" href="#/tugas"><span class="small">${esc(t.title)}</span>${badge(TASK_TYPE[t.type]?.label ?? t.type, 'muted')}</a>`).join('') || '<p class="small muted">Tidak ada tugas aktif.</p>'}
           </div>
-          <a class="btn btn-sm btn-block" style="margin-top:12px" href="#/pengiriman">${icon('truck')} Buka pengiriman</a>
+          <a class="btn btn-sm btn-block u-56f43562" href="#/pengiriman">${icon('truck')} Buka pengiriman</a>
         </section>
       </div>`;
   }
@@ -171,14 +171,14 @@ export function render(ctx) {
         ${statCard({ label: 'Transit masuk', value: fmt.m(metrics.stock.incomingMm), meta: 'Belum dihitung sebagai stok gudang', tone: 'warn', iconName: 'truck' })}
       </div>
 
-      <div class="task-tiles" style="margin-top:12px" aria-label="Tugas cepat">
+      <div class="task-tiles u-56f43562" aria-label="Tugas cepat">
         <a class="task-tile" href="#/pembelian">${icon('truck')}<strong>Terima Barang</strong><span>${db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length} PO siap</span></a>
         <a class="task-tile" href="#/transfer">${icon('package')}<strong>Picking</strong><span>${db.transfers.filter((t) => ['approved', 'dispatched'].includes(t.status)).length} permintaan</span></a>
         <a class="task-tile" href="#/tugas">${icon('cut')}<strong>Potong Kain</strong><span>${ops.cutting} antrean</span></a>
         <a class="task-tile" href="#/opname?new=1">${icon('clipboard')}<strong>Opname</strong><span>${activeSessions(db).length ? 'Sesi aktif' : 'Mulai hitung'}</span></a>
       </div>
 
-      <div class="grid grid-main" style="margin-top:16px">
+      <div class="grid grid-main u-1b0f4999">
         <section class="card">
           <div class="card-head"><div><h2>Antrean kerja</h2><p>Aksi yang paling dekat dengan lantai gudang.</p></div><span class="badge badge-teal no-dot">${esc(wh?.code ?? 'ALL')}</span></div>
           ${operatorQueue(ctx)}
@@ -191,7 +191,7 @@ export function render(ctx) {
           <a class="btn btn-block" href="#/stok?add=1">${icon('plus')} Tambah stok manual</a>
           <a class="btn btn-block" href="#/stok">${icon('search')} Cari roll / lot</a>
           <a class="btn btn-block" href="#/pembelian">${icon('truck')} Terima barang pemasok</a>
-          <p class="xs muted" style="margin-top:4px">Peran demo membatasi tombol; otorisasi produksi harus dicek di server.</p>
+          <p class="xs muted u-96ad6099">Peran demo membatasi tombol; otorisasi produksi harus dicek di server.</p>
         </section>
       </div>
       <div class="section-title"><h2>Tugas saya</h2><a href="#/tugas">Semua tugas</a></div>
@@ -201,7 +201,7 @@ export function render(ctx) {
             <span class="task-ico">${icon(TASK_TYPE[t.type]?.icon ?? 'listCheck')}</span>
             <span class="task-main"><span class="task-top"><strong>${esc(t.title)}</strong>${badge(t.status === 'in_progress' ? 'Dikerjakan' : 'Baru', t.status === 'in_progress' ? 'info' : 'muted')}</span>
             <span class="task-meta">${esc(TASK_TYPE[t.type]?.label ?? t.type)} · ${esc(t.dueDate)}${t.qtyMm ? ` · ${fmt.m(t.qtyMm)}` : ''}</span></span>
-          </a>`).join('') || `<div class="empty" style="padding:20px">${icon('checkCircle')}<strong>Tidak ada tugas aktif</strong><p>Antrean bersih.</p></div>`}
+          </a>`).join('') || `<div class="empty u-769fed37">${icon('checkCircle')}<strong>Tidak ada tugas aktif</strong><p>Antrean bersih.</p></div>`}
         </div>
       </section>
       <div class="section-title"><h2>Aktivitas terakhir</h2><a href="#/stok">Lihat stok</a></div>
@@ -223,14 +223,14 @@ export function render(ctx) {
         ${statCard({ label: 'Sample aktif', value: String(activeSamples), meta: `${samples.converted}/${samples.total} terkonversi (${Math.round(samples.rate)}%)`, iconName: 'book' })}
         ${statCard({ label: 'Deposit terbuka', value: fmt.money(openDeposits), meta: 'Kewajiban, bukan pendapatan', iconName: 'wallet' })}
       </div>
-      <div class="grid grid-main" style="margin-top:16px">
+      <div class="grid grid-main u-1b0f4999">
         <section class="card">
           <div class="card-head"><div><h2>Follow-up pelanggan</h2><p>Aksi berikutnya dan tanggal janji.</p></div><a class="small strong" href="#/pelanggan">Semua pelanggan</a></div>
           ${followUps(ctx)}
         </section>
         <section class="card">
           <div class="card-head"><div><h2>Penjualan 6 bulan</h2><p>Faktur terbit per bulan.</p></div></div>
-          <div class="card-pad">${barChart(salesSeries)}<div class="legend" style="margin-top:8px"><span><i style="background:var(--teal)"></i>Total faktur</span></div></div>
+          <div class="card-pad">${barChart(salesSeries)}<div class="legend u-8a77e5a3"><span><i class="u-7fbc3f04"></i>Total faktur</span></div></div>
         </section>
       </div>
       <div class="section-title"><h2>Faktur terbaru</h2><a href="#/penjualan">Semua faktur</a></div>
@@ -267,7 +267,7 @@ export function render(ctx) {
       ${statCard({ label: 'Penjualan bulan ini', value: fmt.money(metrics.monthSales), meta: `Margin kotor ${fmt.money(metrics.monthMargin)}`, iconName: 'chart' })}
       ${statCard({ label: 'Utang pemasok', value: fmt.money(metrics.payables), meta: `${db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length} PO berjalan`, iconName: 'truck' })}
     </div>
-    <div class="grid grid-main" style="margin-top:16px">
+    <div class="grid grid-main u-1b0f4999">
       <section class="card">
         <div class="card-head"><div><h2>Perlu keputusan</h2><p>Persetujuan, keterlambatan, dan kekurangan material.</p></div><span class="badge badge-copper no-dot">${metrics.exceptions.length} item</span></div>
         ${exceptionList(ctx, 7)}
@@ -275,23 +275,23 @@ export function render(ctx) {
       <section class="card">
         <div class="card-head"><div><h2>Penjualan 6 bulan</h2><p>Faktur terbit per bulan, perusahaan.</p></div></div>
         <div class="card-pad">${barChart(salesSeries)}
-          <div class="legend" style="margin-top:8px"><span><i style="background:var(--teal)"></i>Total faktur</span><span class="muted">Puncak: ${fmt.money(Math.max(...salesSeries.map((s) => s.revenue), 0))}</span></div>
+          <div class="legend u-8a77e5a3"><span><i class="u-7fbc3f04"></i>Total faktur</span><span class="muted">Puncak: ${fmt.money(Math.max(...salesSeries.map((s) => s.revenue), 0))}</span></div>
         </div>
       </section>
     </div>
     <div class="section-title"><h2>Stok per gudang</h2><a href="#/stok">Detail roll</a></div>
     <section class="card">${warehouseTable(db, ui.warehouseId)}</section>
-    <div class="grid grid-2" style="margin-top:16px">
+    <div class="grid grid-2 u-1b0f4999">
       <section class="card">
         <div class="card-head"><div><h2>Operasi gudang</h2><p>Antrean potong, tugas terlambat, dan beban kerja.</p></div><a class="small strong" href="#/tugas">Semua tugas</a></div>
         <div class="card-pad">
-          <div class="kpi-strip cols-3 kpi-compact" style="margin-bottom:0">
+          <div class="kpi-strip cols-3 kpi-compact u-ef0b7a11">
             ${statCard({ label: 'Aktif', value: String(ops.active), tone: 'accent', iconName: 'listCheck', compact: true })}
             ${statCard({ label: 'Terlambat', value: String(ops.overdue), tone: ops.overdue ? 'warn' : '', iconName: 'clock', compact: true })}
             ${statCard({ label: 'Potong kain', value: String(ops.cutting), iconName: 'cut', compact: true })}
           </div>
           <hr class="divider" />
-          ${isAdvancedMode(db) && settingsOf(db).productionEnabled ? `<div class="row" style="margin-bottom:8px"><a class="small strong" href="#/produksi">Produksi WIP: ${prod.wipPieces} piece · ${fmt.money(prod.payrollOpen)} payroll</a></div>` : ''}
+          ${isAdvancedMode(db) && settingsOf(db).productionEnabled ? `<div class="row u-fdf33f23"><a class="small strong" href="#/produksi">Produksi WIP: ${prod.wipPieces} piece · ${fmt.money(prod.payrollOpen)} payroll</a></div>` : ''}
           ${cutting.length ? `<div class="stack-sm">${cutting.map((c) => `<div class="row-between">
             <div><strong class="small">${esc(c.task.title)}</strong><div class="xs muted">${esc(c.roll?.id ?? '')} · ${fmt.m(c.task.qtyMm ?? 0)} · ${esc(c.assignee?.name ?? 'Belum ditugaskan')}</div></div>
             ${isOverdue(c.task) ? badge('Lewat', 'danger') : badge(c.task.dueDate, 'muted')}

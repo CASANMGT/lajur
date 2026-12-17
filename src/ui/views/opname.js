@@ -25,9 +25,9 @@ export function render(ctx) {
       sub: 'Sesi per gudang, hitung buta, review selisih, lalu posting penyesuaian dengan alasan.',
       actions: `${can(role, 'opname.start') ? `<button class="btn btn-primary" type="button" data-act="new">${icon('plus')} Mulai opname</button>` : ''}`,
     })}
-    ${active.length ? active.map((s) => `<div class="notice notice-warn" style="margin-bottom:12px">${icon('clipboard')}<div><strong>${esc(s.id)} · ${esc(warehouseOf(db, s.warehouseId)?.name)}</strong><br>Gudang dibekukan untuk mutasi fisik sampai sesi selesai. <a href="#/opname/${s.id}">Buka sesi →</a></div></div>`).join('') : `<div class="notice notice-teal" style="margin-bottom:12px">${icon('check')}<div>Tidak ada sesi aktif. Mutasi gudang berjalan normal.</div></div>`}
+    ${active.length ? active.map((s) => `<div class="notice notice-warn u-da12f285">${icon('clipboard')}<div><strong>${esc(s.id)} · ${esc(warehouseOf(db, s.warehouseId)?.name)}</strong><br>Gudang dibekukan untuk mutasi fisik sampai sesi selesai. <a href="#/opname/${s.id}">Buka sesi →</a></div></div>`).join('') : `<div class="notice notice-teal u-da12f285">${icon('check')}<div>Tidak ada sesi aktif. Mutasi gudang berjalan normal.</div></div>`}
 
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Sesi aktif', value: String(active.length), meta: 'Membekukan mutasi fisik', tone: active.length ? 'warn' : 'accent', iconName: 'clipboard' })}
       ${statCard({ label: 'Sesi tersimpan', value: String(db.opnameSessions.length), meta: 'Riwayat permanen' })}
       ${statCard({ label: 'Selisih terakhir', value: lastPosted ? fmt.m(opnameSummary(lastPosted).varianceMm, { signed: true }) : '—', meta: lastPosted ? `disetujui ${esc(lastPosted.postedBy)}` : 'Belum ada' })}
@@ -56,7 +56,7 @@ export function render(ctx) {
       <div class="mobile-cards">
         ${db.opnameSessions.map((s) => {
           const sum = opnameSummary(s);
-          return `<a class="roll-card" href="#/opname/${s.id}" style="color:inherit;text-decoration:none">
+          return `<a class="roll-card u-7bb41747" href="#/opname/${s.id}">
             <div class="top"><span class="id">${esc(s.id)}</span>${badge(OPNAME_STATUS[s.status].label, OPNAME_STATUS[s.status].tone)}</div>
             <div class="small strong">${esc(warehouseOf(db, s.warehouseId)?.name)}</div>
             <div class="xs muted">${esc(s.startedDate)} · ${sum.countedLines}/${sum.lines} dihitung</div>
@@ -112,9 +112,9 @@ function renderDetail(ctx) {
       <td><span class="mono strong">${esc(line.rollId)}</span><div class="xs muted">${esc(line.lot)}</div></td>
       <td>${esc(collectionName)} · ${esc(motifName)}<div class="xs muted">${esc(sku?.code)}${roll?.bin ? ` · Rak ${esc(roll.bin)}` : ''}</div></td>
       ${counting
-        ? `<td class="num" style="width:140px"><input class="input" style="min-height:38px;text-align:right" inputmode="decimal" data-count="${line.rollId}" value="${line.countedMm === null || line.countedMm === 0 ? '' : esc(String(line.countedMm / 1000).replace('.', ','))}" placeholder="meter" aria-label="Hitungan ${esc(line.rollId)}" /></td>`
+        ? `<td class="num u-830eb986"><input class="input u-1737e985" inputmode="decimal" data-count="${line.rollId}" value="${line.countedMm === null || line.countedMm === 0 ? '' : esc(String(line.countedMm / 1000).replace('.', ','))}" placeholder="meter" aria-label="Hitungan ${esc(line.rollId)}" /></td>`
         : `<td class="num muted">${fmt.m(line.expectedMm)}</td><td class="num strong">${line.countedMm === null ? (line.present === true ? 'Ada' : '—') : fmt.m(line.countedMm)}</td><td class="num ${variance ? 'strong' : ''}">${variance === null ? '—' : fmt.m(variance, { signed: true })}</td>`}
-      <td data-opname-status>${status}${line.countedBy ? `<div class="xs muted">oleh ${esc(line.countedBy)}</div>` : ''}${counting ? `<div class="row" style="gap:4px;margin-top:4px"><button class="btn btn-sm btn-ghost" type="button" data-mark-present="${line.rollId}">Ada</button><button class="btn btn-sm btn-ghost" type="button" data-mark-absent="${line.rollId}">Tidak ada</button></div>` : ''}</td>
+      <td data-opname-status>${status}${line.countedBy ? `<div class="xs muted">oleh ${esc(line.countedBy)}</div>` : ''}${counting ? `<div class="row u-3de41ea5"><button class="btn btn-sm btn-ghost" type="button" data-mark-present="${line.rollId}">Ada</button><button class="btn btn-sm btn-ghost" type="button" data-mark-absent="${line.rollId}">Tidak ada</button></div>` : ''}</td>
     </tr>`;
   }).join('');
 
@@ -122,7 +122,7 @@ function renderDetail(ctx) {
     <div class="page-head">
       <div>
         <a class="small strong" href="#/opname">← Semua opname</a>
-        <div class="row" style="margin-top:6px"><h1 class="mono">${esc(s.id)}</h1>${badge(OPNAME_STATUS[s.status].label, OPNAME_STATUS[s.status].tone)}</div>
+        <div class="row u-fe7b4979"><h1 class="mono">${esc(s.id)}</h1>${badge(OPNAME_STATUS[s.status].label, OPNAME_STATUS[s.status].tone)}</div>
         <p class="sub">${esc(wh?.name)} · mulai ${esc(s.startedDate)} · dihitung ${esc(s.countedBy)}</p>
       </div>
       <div class="page-actions">
@@ -134,21 +134,21 @@ function renderDetail(ctx) {
       </div>
     </div>
 
-    ${counting || reviewing || investigating ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Gudang ${esc(wh?.code)} dibekukan.</strong> Penjualan, penerimaan, transfer keluar/masuk, dan retur diblokir sampai sesi selesai. ${reviewing || investigating ? 'Penghitung tidak melihat saldo sistem; supervisor membandingkan sebelum menyetujui.' : ''}</div></div>` : ''}
-    ${investigating ? `<div class="notice notice-danger" style="margin-bottom:14px">${icon('alert')}<div><strong>Investigasi selisih · putaran ${s.countRound ?? 1}.</strong> ${esc(s.investigation?.note ?? '')}<br>Lakukan hitung ulang bila perlu. Penyesuaian akhir baru terjadi setelah supervisor menyetujui.</div></div>` : ''}
-    ${reviewing && sum.varianceMm ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Ada selisih ${fmt.m(sum.varianceMm, { signed: true })}.</strong> Supervisor dapat meminta hitung ulang, membuka investigasi, atau langsung menyetujui penyesuaian akhir.</div></div>` : ''}
-    ${posted ? `<div class="notice notice-teal" style="margin-bottom:14px">${icon('check')}<div><strong>Diposting ${esc(new Date(s.postedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}.</strong> ${esc(s.approveReason)}</div></div>` : ''}
+    ${counting || reviewing || investigating ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>Gudang ${esc(wh?.code)} dibekukan.</strong> Penjualan, penerimaan, transfer keluar/masuk, dan retur diblokir sampai sesi selesai. ${reviewing || investigating ? 'Penghitung tidak melihat saldo sistem; supervisor membandingkan sebelum menyetujui.' : ''}</div></div>` : ''}
+    ${investigating ? `<div class="notice notice-danger u-2b583d73">${icon('alert')}<div><strong>Investigasi selisih · putaran ${s.countRound ?? 1}.</strong> ${esc(s.investigation?.note ?? '')}<br>Lakukan hitung ulang bila perlu. Penyesuaian akhir baru terjadi setelah supervisor menyetujui.</div></div>` : ''}
+    ${reviewing && sum.varianceMm ? `<div class="notice notice-warn u-2b583d73">${icon('alert')}<div><strong>Ada selisih ${fmt.m(sum.varianceMm, { signed: true })}.</strong> Supervisor dapat meminta hitung ulang, membuka investigasi, atau langsung menyetujui penyesuaian akhir.</div></div>` : ''}
+    ${posted ? `<div class="notice notice-teal u-2b583d73">${icon('check')}<div><strong>Diposting ${esc(new Date(s.postedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}.</strong> ${esc(s.approveReason)}</div></div>` : ''}
 
-    <div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-strip u-87c136df">
       ${statCard({ label: 'Baris', value: String(sum.lines), meta: `${sum.countedLines} sudah dihitung` })}
       ${statCard({ label: 'Progres', value: `${Math.round((sum.countedLines / Math.max(1, sum.lines)) * 100)}%`, meta: 'Kelengkapan wajib 100%' })}
       ${statCard({ label: 'Selisih meter', value: sum.complete ? fmt.m(sum.varianceMm, { signed: true }) : '—', meta: 'Tersembunyi saat hitung', tone: 'warn' })}
       ${statCard({ label: 'Penyesuaian', value: String(s.adjustments?.length ?? 0), meta: 'Baris diposting' })}
     </div>
 
-    ${comparison ? `<section class="card card-pad" style="margin-bottom:16px">
+    ${comparison ? `<section class="card card-pad u-87c136df">
       <div class="row-between"><div><h2>Hasil opname</h2><p class="xs muted">Siapa yang menghitung, berapa lama, dan apa yang hilang.</p></div>${badge(result.complete ? 'Lengkap' : 'Belum lengkap', result.complete ? 'ok' : 'warn')}</div>
-      <div class="grid grid-3" style="margin-top:12px">
+      <div class="grid grid-3 u-56f43562">
         <div class="kv"><span>Peserta</span><strong class="small">${result.participants.length ? result.participants.map((name) => `<span class="badge no-dot">${esc(name)}</span>`).join(' ') : '—'}</strong></div>
         <div class="kv"><span>Durasi</span><strong>${result.durationMinutes} menit</strong></div>
         <div class="kv"><span>Total dicek</span><strong>${result.countedLines}/${result.lines} roll</strong></div>
@@ -159,8 +159,8 @@ function renderDetail(ctx) {
         <div class="kv"><span>Fisik terhitung</span><strong>${fmt.m(result.countedMm)}</strong></div>
         <div class="kv"><span>Sistem</span><strong>${fmt.m(result.expectedMm)}</strong></div>
       </div>
-      ${result.missingRolls.length ? `<div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div><strong>Roll tidak ada:</strong> ${result.missingRolls.map((id) => `<span class="mono">${esc(id)}</span>`).join(', ')}</div></div>` : '<div class="notice notice-teal" style="margin-top:12px">' + icon('check') + '<div>Semua roll yang dicek ditemukan.</div></div>'}
-      <div class="notice notice-info" style="margin-top:10px">${icon('alert')}<div><strong>Putaran ${s.countRound ?? 1}.</strong> Opname tidak membuat nomor RL atau lot baru. Penyesuaian hanya mengubah panjang/status roll yang sama; ID dan lot tetap.</div></div>
+      ${result.missingRolls.length ? `<div class="notice notice-warn u-56f43562">${icon('alert')}<div><strong>Roll tidak ada:</strong> ${result.missingRolls.map((id) => `<span class="mono">${esc(id)}</span>`).join(', ')}</div></div>` : '<div class="notice notice-teal u-56f43562">' + icon('check') + '<div>Semua roll yang dicek ditemukan.</div></div>'}
+      <div class="notice notice-info u-d2c171b1">${icon('alert')}<div><strong>Putaran ${s.countRound ?? 1}.</strong> Opname tidak membuat nomor RL atau lot baru. Penyesuaian hanya mengubah panjang/status roll yang sama; ID dan lot tetap.</div></div>
     </section>` : ''}
 
     <section class="card">
@@ -168,14 +168,14 @@ function renderDetail(ctx) {
         <div><h2>${counting ? 'Hitung fisik (buta)' : 'Hasil hitung'}</h2><p>${counting ? 'Masukkan panjang aktual sesuai hitungan fisik di rak.' : 'Bandingkan dengan saldo sistem dan nilai selisih.'}</p></div>
         <span class="badge no-dot">${esc(wh?.code)}</span>
       </div>
-      <div class="filterbar" style="padding:0 0 12px">
+      <div class="filterbar u-32d180de">
         <div class="field"><label for="opname-collection">Koleksi</label>
           <select class="select" id="opname-collection"><option value="">Semua koleksi</option>${collections.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select>
         </div>
         <div class="field"><label for="opname-motif">Motif / warna</label>
           <select class="select" id="opname-motif"><option value="">Semua motif</option>${[...new Set(sortedLines.map((line) => line.motifName ?? byId(db.skus, line.skuId)?.colourName ?? byId(db.skus, line.skuId)?.colourCode ?? '').filter(Boolean))].sort().map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select>
         </div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">
+        <div class="row u-ca6f5db4">
           ${[['all', 'Semua'], ['counted', 'Sudah dicek'], ['uncounted', 'Belum dicek']].map(([key, label]) => `<button class="chip" type="button" data-opname-state="${key}" aria-pressed="${key === 'all'}">${label} <span data-opname-state-count="${key}"></span></button>`).join('')}
         </div>
         <span class="small muted" data-opname-count>${sortedLines.length} roll</span>
@@ -220,7 +220,7 @@ export function openStart(ctx) {
     body: `
       ${field('Gudang', `<select class="select" name="warehouse">${options}</select>`)}
       ${field('Catatan', `<input class="input" name="note" placeholder="Contoh: opname bulanan November" />`)}
-      <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div>Snapshot diambil saat mulai. Tidak ada perubahan stok sebelum persetujuan manajer.</div></div>
+      <div class="notice notice-warn u-56f43562">${icon('alert')}<div>Snapshot diambil saat mulai. Tidak ada perubahan stok sebelum persetujuan manajer.</div></div>
     `,
     onSubmit(form, close) {
       const session = ctx.store.update((db) => startOpname(db, { warehouseId: form.warehouse.value, user: ctx.user, note: form.note.value }));

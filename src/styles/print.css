@@ -1,0 +1,108 @@
+/* External print popup stylesheet (CSP style-src 'self', no inline <style>). */
+@page { size: A4; margin: 16mm; }
+* { box-sizing: border-box; }
+body { font: 12px/1.5 Inter, "Segoe UI", system-ui, sans-serif; color: #172b3a; margin: 0; padding-top: 56px; }
+h1 { font-size: 18px; margin: 0 0 2px; letter-spacing: -0.02em; }
+h2 { font-size: 14px; margin: 18px 0 6px; }
+.doc-head { display: flex; justify-content: space-between; border-bottom: 1px solid #cfc6b6; padding-bottom: 10px; margin-bottom: 14px; }
+.doc-head small { color: #62727c; }
+.brand { font-weight: 800; letter-spacing: -0.03em; font-size: 20px; }
+.meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.meta div span { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: #62727c; }
+.meta div strong { font-size: 12px; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+th { text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: #62727c; border-bottom: 1px solid #cfc6b6; padding: 6px 6px; }
+td { border-bottom: 1px solid #e4ded2; padding: 7px 6px; vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.foot { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; font-size: 10px; color: #62727c; }
+.sign { border-top: 1px solid #172b3a; margin-top: 44px; padding-top: 4px; }
+.note { background: #f6f3ed; padding: 10px; border-radius: 6px; font-size: 10.5px; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #eef4f2; font-size: 9px; font-weight: 600; }
+.pdf-toolbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 10px 14px; background: #172b3a; color: #f6f3ed;
+  font: 12px/1.2 Inter, "Segoe UI", system-ui, sans-serif;
+}
+.pdf-toolbar strong { margin-right: auto; font-size: 12px; }
+.pdf-toolbar button {
+  min-height: 36px; padding: 7px 12px; border-radius: 7px; border: 1px solid #4d7a78;
+  background: #4d7a78; color: #fff; font: inherit; cursor: pointer;
+}
+.pdf-toolbar button.secondary { background: transparent; color: #f6f3ed; }
+.pdf-toolbar button:disabled { opacity: .6; cursor: wait; }
+@media print {
+  body { padding-top: 0; }
+  .pdf-toolbar, .no-print { display: none !important; }
+}
+
+/* Stock tag sheet */
+.tag-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+.stock-tag-card { border: 1.2pt solid #172b3a; border-radius: 3mm; padding: 3mm; height: 62mm; display: flex; gap: 3mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; background: #fff; }
+.stock-tag-qr { width: 31mm; flex: none; text-align: center; }
+.stock-tag-qr svg { width: 28mm !important; height: 28mm !important; }
+.stock-tag-code { font-family: ui-monospace, monospace; font-size: 7pt; margin-top: 1mm; letter-spacing: .06em; }
+.stock-tag-url { font-family: ui-monospace, monospace; font-size: 5.2pt; line-height: 1.2; color: #62727c; margin-top: .5mm; word-break: break-all; }
+.stock-tag-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stock-tag-brand { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 11pt; }
+.stock-tag-brand span { font-size: 6.5pt; letter-spacing: .12em; color: #62727c; }
+.stock-tag-id { font-family: ui-monospace, monospace; font-size: 13pt; font-weight: 800; margin-top: 1mm; }
+.stock-tag-name { font-size: 9pt; font-weight: 700; margin-top: .5mm; }
+.stock-tag-line { font-size: 7.5pt; color: #62727c; }
+.stock-tag-grid { margin-top: 2mm; display: grid; gap: 1mm; }
+.stock-tag-grid span { font-size: 6.5pt; color: #62727c; display: flex; justify-content: space-between; gap: 2mm; }
+.stock-tag-grid strong { color: #172b3a; font-size: 8pt; }
+.stock-tag-foot { margin-top: auto; padding-top: 1mm; border-top: 1px solid #e4ded2; display: flex; justify-content: space-between; gap: 2mm; font-size: 6pt; color: #62727c; }
+
+/* Surat jalan sheet */
+.sj-sheet { font: 8.5pt/1.25 Inter, "Segoe UI", system-ui, sans-serif; color: #172b3a; }
+.sj-copy { border: 1.2pt solid #172b3a; border-radius: 2mm; padding: 2.6mm 3mm; height: 88mm; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
+.sj-head { display: flex; align-items: flex-start; gap: 3mm; border-bottom: 1px solid #172b3a; padding-bottom: 1.6mm; }
+.sj-brandline { display: flex; gap: 2mm; align-items: center; flex: 1; }
+.sj-logo { display: inline-block; border-radius: 1.2mm; padding: 1.2mm 2mm; font-size: 8pt; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.sj-title { font-size: 12pt; font-weight: 800; letter-spacing: -.02em; }
+.sj-sub { font-size: 7pt; color: #62727c; }
+.sj-copy-tag { text-align: center; font-size: 9pt; font-weight: 800; border: 1pt solid #172b3a; padding: 1mm 2mm; border-radius: 1.5mm; min-width: 29mm; }
+.sj-copy-tag.original { background: #172b3a; color: #fff; }
+.sj-copy-tag span { display: block; font-size: 5.8pt; letter-spacing: .08em; font-weight: 600; }
+.sj-doc { text-align: right; font-size: 7pt; }
+.sj-id { font-family: ui-monospace, monospace; font-size: 9pt; font-weight: 800; }
+.sj-awb-row { display: flex; align-items: baseline; gap: 2mm; padding: 1.2mm 0; }
+.sj-awb-row span:first-child { font-size: 6pt; letter-spacing: .1em; color: #62727c; }
+.sj-awb-row strong { font-family: ui-monospace, monospace; font-size: 13pt; letter-spacing: .05em; }
+.sj-awb-row span:last-child { margin-left: auto; font-size: 7pt; color: #62727c; }
+.sj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+.sj-box { border: 1px solid #cfc6b6; border-radius: 1mm; padding: 1.4mm 2mm; font-size: 7pt; min-height: 13mm; }
+.sj-k { display: block; font-size: 5.8pt; letter-spacing: .1em; color: #62727c; margin-bottom: .5mm; }
+.sj-box strong { font-size: 8pt; }
+.sj-lines { margin-top: 1.5mm; font-size: 7pt; }
+.sj-lines th { font-size: 5.8pt; padding: 1mm 1.5mm; }
+.sj-lines td { padding: .8mm 1.5mm; }
+.sj-meta { font-size: 6.5pt; color: #62727c; margin-top: 1mm; }
+.sj-foot { margin-top: auto; display: flex; gap: 3mm; font-size: 6.5pt; align-items: flex-end; }
+.sj-sign { flex: 1; border-top: 1px solid #172b3a; padding-top: 1mm; }
+.sj-sign strong { display: block; font-size: 7pt; }
+.sj-note { flex: 1.2; text-align: right; color: #62727c; }
+.sj-cut { border-top: 1px dashed #62727c; margin: 2.5mm 0 1.5mm; position: relative; }
+.sj-cut span { position: absolute; left: 50%; top: -2.6mm; transform: translateX(-50%); background: #fff; color: #62727c; font-size: 5.5pt; letter-spacing: .12em; padding: 0 1.5mm; }
+
+/* Dot-matrix continuous form */
+.dm { font-family: "Courier New", ui-monospace, monospace; font-size: 9pt; line-height: 1.25; color: #000; }
+.dm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; }
+.dm-head strong { font-size: 14pt; letter-spacing: .06em; }
+.dm-brand { border: 1.5pt solid #000; padding: 1mm 2mm; font-weight: 700; font-size: 10pt; text-transform: uppercase; }
+.dm-doc { text-align: right; font-size: 8pt; }
+.dm-rule { border-top: 1.5pt solid #000; margin: 2mm 0; }
+.dm-row { display: flex; gap: 3mm; align-items: baseline; margin: 1mm 0; }
+.dm-row span { font-size: 7pt; letter-spacing: .08em; }
+.dm-row strong { font-size: 13pt; letter-spacing: .08em; }
+.dm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0; }
+.dm-box { border: 1pt solid #000; padding: 2mm; min-height: 16mm; font-size: 8pt; }
+.dm-box span { display: block; font-size: 6.5pt; letter-spacing: .08em; text-transform: uppercase; }
+.dm-lines { width: 100%; border-collapse: collapse; margin: 2mm 0; font-size: 8pt; }
+.dm-lines th, .dm-lines td { border: 1pt solid #000; padding: 1mm 1.5mm; }
+.dm-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1mm 4mm; font-size: 8pt; margin: 2mm 0; }
+.dm-note { border: 1pt solid #000; padding: 1.5mm; font-size: 7.5pt; margin: 2mm 0; }
+.dm-sign { display: flex; gap: 8mm; margin-top: 8mm; font-size: 8pt; }
+.dm-sign div { flex: 1; border-top: 1pt solid #000; padding-top: 1mm; }
+.dm-track { font-size: 7pt; margin-top: 3mm; word-break: break-all; }

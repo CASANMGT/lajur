@@ -1,4 +1,7 @@
 /** Print popup runtime for Lavishome documents (same-origin, no CDN). */
+import { applyDynamicStyles } from '/src/style-runtime.js';
+
+applyDynamicStyles(document);
 
 const loadScript = (src) => new Promise((resolve, reject) => {
   const script = document.createElement('script');

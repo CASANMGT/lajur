@@ -26,9 +26,9 @@ function qrSvg(value, { size = 132 } = {}) {
         if (qr.isDark(row, col)) cells.push(`<rect x="${col}" y="${row}" width="1" height="1"></rect>`);
       }
     }
-    return `<svg viewBox="0 0 ${count} ${count}" role="img" aria-label="QR ${esc(value)}" shape-rendering="crispEdges" style="display:block;width:${size}px;height:${size}px;margin:0 auto;background:#fff"><rect width="${count}" height="${count}" fill="#fff"></rect><g fill="#172b3a">${cells.join('')}</g></svg>`;
+    return `<svg viewBox="0 0 ${count} ${count}" role="img" aria-label="QR ${esc(value)}" shape-rendering="crispEdges" data-dyn-style="display:block;width:${size}px;height:${size}px;margin:0 auto;background:#fff"><rect width="${count}" height="${count}" fill="#fff"></rect><g fill="#172b3a">${cells.join('')}</g></svg>`;
   } catch {
-    return `<div style="font-family:ui-monospace,monospace;font-size:12px;text-align:center">${esc(value)}</div>`;
+    return `<div class="u-414d62da">${esc(value)}</div>`;
   }
 }
 
@@ -39,22 +39,22 @@ export function printLabelHtml(roll, sku, wh) {
     : '';
   const qrValue = origin ? `${origin}/#/scan/${roll.id}` : barcode;
   return `
-    <div style="border:2px solid #172b3a;border-radius:8px;padding:16px;max-width:420px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <span class="brand">lavishome</span><span style="font-size:9px;letter-spacing:.14em;color:#62727c">TAG STOK / ROLL</span>
+    <div class="u-c3fffabf">
+      <div class="u-53739722">
+        <span class="brand">lavishome</span><span class="u-30b38a63">TAG STOK / ROLL</span>
       </div>
-      <div style="font-family:ui-monospace,monospace;font-size:26px;font-weight:700;letter-spacing:.02em;margin:10px 0 2px">${esc(roll.id)}</div>
-      <div style="font-size:14px;font-weight:600">${esc(sku?.collectionName)} — ${esc(sku?.colourName || sku?.colourCode)}</div>
-      <div style="font-size:11px;color:#62727c;margin-bottom:10px">${esc(sku?.motive || sku?.clothType || '')} · ${esc(sku?.code)} · Kode warna ${esc(sku?.colourCode)} · ${esc(sku?.widthCm)} cm</div>
-      <table style="margin:0">
-        <tr><td style="border:0;padding:2px 0;font-size:10px;color:#62727c">LOT</td><td style="border:0;padding:2px 0;font-size:12px;font-weight:700">${esc(roll.lot)}</td></tr>
-        <tr><td style="border:0;padding:2px 0;font-size:10px;color:#62727c">PANJANG</td><td style="border:0;padding:2px 0;font-size:16px;font-weight:700">${fmt.m(roll.currentMm)}</td></tr>
-        <tr><td style="border:0;padding:2px 0;font-size:10px;color:#62727c">LOKASI</td><td style="border:0;padding:2px 0;font-size:12px;font-weight:700">${esc(wh?.code ?? '—')} / ${esc(roll.bin || '—')}</td></tr>
-        <tr><td style="border:0;padding:2px 0;font-size:10px;color:#62727c">DITERIMA</td><td style="border:0;padding:2px 0;font-size:11px">${esc(roll.receivedAt)} · ${esc(roll.receiptRef || '—')}</td></tr>
+      <div class="u-2d02bbae">${esc(roll.id)}</div>
+      <div class="u-fe496b8a">${esc(sku?.collectionName)} — ${esc(sku?.colourName || sku?.colourCode)}</div>
+      <div class="u-aa8d9e87">${esc(sku?.motive || sku?.clothType || '')} · ${esc(sku?.code)} · Kode warna ${esc(sku?.colourCode)} · ${esc(sku?.widthCm)} cm</div>
+      <table class="u-11696618">
+        <tr><td class="u-4f752a0e">LOT</td><td class="u-00136154">${esc(roll.lot)}</td></tr>
+        <tr><td class="u-4f752a0e">PANJANG</td><td class="u-124eed82">${fmt.m(roll.currentMm)}</td></tr>
+        <tr><td class="u-4f752a0e">LOKASI</td><td class="u-00136154">${esc(wh?.code ?? '—')} / ${esc(roll.bin || '—')}</td></tr>
+        <tr><td class="u-4f752a0e">DITERIMA</td><td class="u-e3ed6ace">${esc(roll.receivedAt)} · ${esc(roll.receiptRef || '—')}</td></tr>
       </table>
-      <div style="margin-top:12px;text-align:center">${qrSvg(qrValue)}</div>
-      <div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:700;letter-spacing:.12em;text-align:center;margin-top:5px">${esc(barcode)}</div>
-      <div style="font-size:8px;color:#62727c;margin-top:4px">Scan QR dengan kamera ponsel untuk membuka roll dan lokasi ${esc(wh?.code ?? '')}/${esc(roll.bin || '—')}.</div>
+      <div class="u-cfd7bd7c">${qrSvg(qrValue)}</div>
+      <div class="u-f721afb9">${esc(barcode)}</div>
+      <div class="u-308f9599">Scan QR dengan kamera ponsel untuk membuka roll dan lokasi ${esc(wh?.code ?? '')}/${esc(roll.bin || '—')}.</div>
     </div>`;
 }
 
@@ -86,25 +86,7 @@ export function printStockTagsHtml(db, rolls, { copies = 1, pic = '', date = '' 
       </div>`);
     }
   }
-  return `<style>
-    .tag-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
-    .stock-tag-card { border: 1.2pt solid #172b3a; border-radius: 3mm; padding: 3mm; height: 62mm; display: flex; gap: 3mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; background: #fff; }
-    .stock-tag-qr { width: 31mm; flex: none; text-align: center; }
-    .stock-tag-qr svg { width: 28mm !important; height: 28mm !important; }
-    .stock-tag-code { font-family: ui-monospace, monospace; font-size: 7pt; margin-top: 1mm; letter-spacing: .06em; }
-    .stock-tag-url { font-family: ui-monospace, monospace; font-size: 5.2pt; line-height: 1.2; color: #62727c; margin-top: .5mm; word-break: break-all; }
-    .stock-tag-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .stock-tag-brand { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 11pt; }
-    .stock-tag-brand span { font-size: 6.5pt; letter-spacing: .12em; color: #62727c; }
-    .stock-tag-id { font-family: ui-monospace, monospace; font-size: 13pt; font-weight: 800; margin-top: 1mm; }
-    .stock-tag-name { font-size: 9pt; font-weight: 700; margin-top: .5mm; }
-    .stock-tag-line { font-size: 7.5pt; color: #62727c; }
-    .stock-tag-grid { margin-top: 2mm; display: grid; gap: 1mm; }
-    .stock-tag-grid span { font-size: 6.5pt; color: #62727c; display: flex; justify-content: space-between; gap: 2mm; }
-    .stock-tag-grid strong { color: #172b3a; font-size: 8pt; }
-    .stock-tag-foot { margin-top: auto; padding-top: 1mm; border-top: 1px solid #e4ded2; display: flex; justify-content: space-between; gap: 2mm; font-size: 6pt; color: #62727c; }
-  </style>
-  <div class="tag-sheet">${cards.join('')}</div>`;
+  return `<div class="tag-sheet">${cards.join('')}</div>`;
 }
 
 export function printTransferHtml(db, transfer, kind = 'permintaan') {
@@ -113,7 +95,7 @@ export function printTransferHtml(db, transfer, kind = 'permintaan') {
   return `
     <h1>${title}</h1>
     <p class="pill">${esc(transfer.id)} · ${esc(TRANSFER_STATUS[transfer.status]?.label ?? transfer.status)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Dari</span><strong>${esc(whName(db, transfer.fromWarehouseId))}</strong></div>
       <div><span>Ke</span><strong>${esc(whName(db, transfer.toWarehouseId))}</strong></div>
       <div><span>Dibutuhkan</span><strong>${esc(transfer.neededBy)}</strong></div>
@@ -150,7 +132,7 @@ export function printInvoiceHtml(db, invoice) {
   return `
     <h1>FAKTUR</h1>
     <p class="pill">${esc(invoice.id)} · ${esc(INVOICE_STATUS[invoice.status]?.label ?? invoice.status)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Pelanggan</span><strong>${esc(customer?.name ?? invoice.customerName)}</strong></div>
       <div><span>Tanggal</span><strong>${esc(invoice.date)}</strong></div>
       <div><span>Jatuh tempo</span><strong>${esc(invoice.dueDate)}</strong></div>
@@ -167,7 +149,7 @@ export function printInvoiceHtml(db, invoice) {
         <td class="num">${fmt.money(l.amount)}</td>
       </tr>`).join('')}</tbody>
     </table>
-    <div style="margin-left:auto;max-width:300px">
+    <div class="u-d7006875">
       <div class="doc-total"><dt>Subtotal</dt><dd>${fmt.money(invoice.subtotal)}</dd></div>
       ${invoice.discount ? `<div class="doc-total"><dt>${esc(discountLabel)}</dt><dd>−${fmt.money(invoice.discount)}</dd></div>` : ''}
       <div class="doc-total"><dt>Total</dt><dd>${fmt.money(invoice.total)}</dd></div>
@@ -175,9 +157,9 @@ export function printInvoiceHtml(db, invoice) {
       ${invoice.credited ? `<div class="doc-total"><dt>Retur</dt><dd>−${fmt.money(invoice.credited)}</dd></div>` : ''}
       <div class="doc-total"><dt>Sisa tagihan</dt><dd>${fmt.money(outstanding)}</dd></div>
     </div>
-    ${invoice.taxInvoice ? `<p class="note" style="margin-top:14px">Faktur pajak ${esc(invoice.taxInvoice.number)} · DPP ${fmt.money(invoice.taxInvoice.dpp)} · PPN ${fmt.money(invoice.taxInvoice.ppn)}</p>` : ''}
-    ${invoice.notes ? `<p class="note" style="margin-top:16px">${esc(invoice.notes)}</p>` : ''}
-    <p class="note" style="margin-top:10px">Demo — bukan e-faktur pajak dan bukan dokumen akuntansi resmi.</p>`;
+    ${invoice.taxInvoice ? `<p class="note u-d6f2af6e">Faktur pajak ${esc(invoice.taxInvoice.number)} · DPP ${fmt.money(invoice.taxInvoice.dpp)} · PPN ${fmt.money(invoice.taxInvoice.ppn)}</p>` : ''}
+    ${invoice.notes ? `<p class="note u-1b0f4999">${esc(invoice.notes)}</p>` : ''}
+    <p class="note u-d2c171b1">Demo — bukan e-faktur pajak dan bukan dokumen akuntansi resmi.</p>`;
 }
 
 export function printTaxInvoiceHtml(db, invoice) {
@@ -187,7 +169,7 @@ export function printTaxInvoiceHtml(db, invoice) {
   return `
     <h1>FAKTUR PAJAK</h1>
     <p class="pill">${esc(tax.number)} · ${esc(invoice.id)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Pelanggan</span><strong>${esc(customer?.name ?? invoice.customerName)}</strong></div>
       <div><span>NPWP</span><strong>${esc(tax.npwp || customer?.npwp || '—')}</strong></div>
       <div><span>Tanggal faktur</span><strong>${esc(invoice.date)}</strong></div>
@@ -204,14 +186,14 @@ export function printTaxInvoiceHtml(db, invoice) {
         <td class="num">${fmt.money(l.amount)}</td>
       </tr>`).join('')}</tbody>
     </table>
-    <div style="margin-left:auto;max-width:320px">
+    <div class="u-abd69be9">
       <div class="doc-total"><dt>Subtotal baris</dt><dd>${fmt.money(invoice.subtotal)}</dd></div>
       ${invoice.discount ? `<div class="doc-total"><dt>Diskon</dt><dd>−${fmt.money(invoice.discount)}</dd></div>` : ''}
       <div class="doc-total"><dt>DPP</dt><dd>${fmt.money(tax.dpp)}</dd></div>
       <div class="doc-total"><dt>PPN ${Number(tax.ratePercent).toLocaleString('id-ID')}%</dt><dd>${fmt.money(tax.ppn)}</dd></div>
       <div class="doc-total"><dt>Total termasuk PPN</dt><dd>${fmt.money(tax.total)}</dd></div>
     </div>
-    <p class="note" style="margin-top:14px">Harga, DPP, dan PPN dihitung otomatis dari faktur; tidak ada input harga manual di dokumen ini.</p>
+    <p class="note u-d6f2af6e">Harga, DPP, dan PPN dihitung otomatis dari faktur; tidak ada input harga manual di dokumen ini.</p>
     <p class="note">Demo — bukan e-faktur pajak resmi. Nomor dan NPWP hanya contoh.</p>`;
 }
 
@@ -222,37 +204,37 @@ export function printDeliveryHtml(db, delivery) {
   const recipientPhone = delivery.recipientPhone || customer?.phone || '—';
   const address = delivery.address || customer?.address || '—';
   return `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #172b3a;padding-bottom:10px">
+    <div class="u-32829229">
       <div>
-        <div class="brand" style="font-size:24px">lavishome</div>
-        <div style="font-size:10px;letter-spacing:.14em;color:#62727c">SURAT JALAN / CONSIGNMENT NOTE</div>
-        <div style="margin-top:8px;font-size:16px;font-weight:800">${esc(courier)} · ${esc(delivery.service || 'REG')}</div>
+        <div class="brand u-81351bd1">lavishome</div>
+        <div class="u-f9e79953">SURAT JALAN / CONSIGNMENT NOTE</div>
+        <div class="u-74bdec69">${esc(courier)} · ${esc(delivery.service || 'REG')}</div>
       </div>
-      <div style="text-align:right">
-        <div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:700">${esc(delivery.id)}</div>
-        <div style="font-size:10px;color:#62727c">Hari ${esc(weekdayName(delivery.date))}</div>
-        <div style="margin-top:6px;font-family:ui-monospace,monospace;font-size:18px;font-weight:800;letter-spacing:.08em">${esc(delivery.trackingRef || (delivery.courier === 'internal' ? delivery.id : 'NO-AWB'))}</div>
-        <div style="font-size:9px;color:#62727c">${delivery.courier === 'internal' ? 'NO. SURAT JALAN' : 'NO. RESI / AWB'}</div>
-      </div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
-      <div style="border:1px solid #cfc6b6;border-radius:6px;padding:10px">
-        <div style="font-size:9px;letter-spacing:.1em;color:#62727c">PENGIRIM</div>
-        <div style="font-weight:700;margin-top:4px">PT Lavishome Tekstil Nusantara</div>
-        <div style="font-size:11px">Gudang Jakarta / Bali</div>
-        <div style="font-size:10px;color:#62727c;margin-top:4px">PIC: ${esc(delivery.pic)}</div>
-      </div>
-      <div style="border:1px solid #cfc6b6;border-radius:6px;padding:10px">
-        <div style="font-size:9px;letter-spacing:.1em;color:#62727c">PENERIMA</div>
-        <div style="font-weight:700;margin-top:4px">${esc(recipient)}</div>
-        <div style="font-size:11px">${esc(recipientPhone)}</div>
-        <div style="font-size:10px;color:#62727c;margin-top:4px">${esc(address)}</div>
+      <div class="u-54c2afb7">
+        <div class="u-f348a707">${esc(delivery.id)}</div>
+        <div class="u-8b832f9a">Hari ${esc(weekdayName(delivery.date))}</div>
+        <div class="u-ded6ffef">${esc(delivery.trackingRef || (delivery.courier === 'internal' ? delivery.id : 'NO-AWB'))}</div>
+        <div class="u-edea5b1e">${delivery.courier === 'internal' ? 'NO. SURAT JALAN' : 'NO. RESI / AWB'}</div>
       </div>
     </div>
-    <div class="meta" style="margin-top:12px">
+    <div class="u-6fcc79f2">
+      <div class="u-35e488c4">
+        <div class="u-5bb03747">PENGIRIM</div>
+        <div class="u-c43edda4">PT Lavishome Tekstil Nusantara</div>
+        <div class="u-11a50812">Gudang Jakarta / Bali</div>
+        <div class="u-1aec34cc">PIC: ${esc(delivery.pic)}</div>
+      </div>
+      <div class="u-35e488c4">
+        <div class="u-5bb03747">PENERIMA</div>
+        <div class="u-c43edda4">${esc(recipient)}</div>
+        <div class="u-11a50812">${esc(recipientPhone)}</div>
+        <div class="u-1aec34cc">${esc(address)}</div>
+      </div>
+    </div>
+    <div class="meta u-56f43562">
       <div><span>Faktur</span><strong>${esc(delivery.invoiceId)}</strong></div>
       <div><span>Estimasi tiba</span><strong>${esc(delivery.eta || '—')}</strong></div>
-      ${deliveryTrackingUrl(delivery) ? `<div><span>Lacak paket</span><strong style="font-size:9px;word-break:break-all">${esc(deliveryTrackingUrl(delivery))}</strong></div>` : ''}
+      ${deliveryTrackingUrl(delivery) ? `<div><span>Lacak paket</span><strong class="u-dec562a6">${esc(deliveryTrackingUrl(delivery))}</strong></div>` : ''}
       <div><span>Berat / roll / lot</span><strong>${delivery.weightKg ? `${delivery.weightKg} kg` : '—'} · ${delivery.rollCount ?? delivery.pieces ?? '—'} roll · ${delivery.lotCount ?? '—'} lot</strong></div>
       <div><span>Ongkir / asuransi</span><strong>${fmt.money(delivery.shippingCost || 0)} / ${fmt.money(delivery.insurance || 0)}</strong></div>
       <div><span>COD</span><strong>${delivery.codAmount ? fmt.money(delivery.codAmount) : '—'}</strong></div>
@@ -272,15 +254,15 @@ export function printDeliveryHtml(db, delivery) {
     </table>
     ${delivery.instructions ? `<p class="note">Instruksi: ${esc(delivery.instructions)}</p>` : ''}
     ${delivery.notes ? `<p class="note">${esc(delivery.notes)}</p>` : ''}
-    <div style="margin-top:12px;display:flex;gap:2px" aria-hidden="true">
-      ${Array.from({ length: 58 }, (_, i) => `<i style="display:inline-block;width:${i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1}px;height:34px;background:#172b3a"></i>`).join('')}
+    <div aria-hidden="true" class="u-dc436360">
+      ${Array.from({ length: 58 }, (_, i) => `<i data-dyn-style="display:inline-block;width:${i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1}px;height:34px;background:#172b3a"></i>`).join('')}
     </div>
-    <div style="font-size:8px;color:#62727c;margin-top:3px">${esc(delivery.trackingRef || delivery.id)} · ${esc(courier)} · ${esc(delivery.service || 'REG')}</div>
-    <div style="display:flex;gap:30px;margin-top:24px;font-size:10px">
-      <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">PIC pengiriman<br><strong>${esc(delivery.pic)}</strong></div>
-      <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Penerima<br><strong>${delivery.receivedBy ? esc(delivery.receivedBy) : '&nbsp;'}</strong></div>
+    <div class="u-9e36c9b4">${esc(delivery.trackingRef || delivery.id)} · ${esc(courier)} · ${esc(delivery.service || 'REG')}</div>
+    <div class="u-a07ca241">
+      <div class="u-a69015ff">PIC pengiriman<br><strong>${esc(delivery.pic)}</strong></div>
+      <div class="u-a69015ff">Penerima<br><strong>${delivery.receivedBy ? esc(delivery.receivedBy) : '&nbsp;'}</strong></div>
     </div>
-    <p class="note" style="margin-top:14px">Barang sudah dikeluarkan dari stok saat faktur ${esc(delivery.invoiceId)} diterbitkan. Surat jalan ini bukan faktur dan tidak mengurangi stok lagi.</p>
+    <p class="note u-d6f2af6e">Barang sudah dikeluarkan dari stok saat faktur ${esc(delivery.invoiceId)} diterbitkan. Surat jalan ini bukan faktur dan tidak mengurangi stok lagi.</p>
     <p class="note">Faktur ${esc(delivery.invoiceId)} · status ${esc(DELIVERY_STATUS[delivery.status]?.label ?? delivery.status)} · dokumen pengiriman, bukan faktur.</p>`;
 }
 
@@ -314,7 +296,7 @@ export function printDeliveryCopiesHtml(db, delivery) {
   const copyHtml = (copy) => `<section class="sj-copy">
     <div class="sj-head">
       <div class="sj-brandline">
-        <span class="sj-logo" style="background:${esc(d.brand.color)};color:${esc(d.brand.fg)}">${esc(d.brand.short)}</span>
+        <span class="sj-logo" data-dyn-style="background:${esc(d.brand.color)};color:${esc(d.brand.fg)}">${esc(d.brand.short)}</span>
         <div><div class="sj-title">SURAT JALAN</div><div class="sj-sub">${esc(d.courierLabel)} · ${esc(delivery.service || 'REG')}</div></div>
       </div>
       <div class="sj-copy-tag ${copy.original ? 'original' : ''}">${copy.title}<span>${copy.sub}</span></div>
@@ -334,66 +316,13 @@ export function printDeliveryCopiesHtml(db, delivery) {
       <div class="sj-note">Bukan faktur · stok keluar saat faktur terbit${d.trackUrl ? `<br>Lacak: ${esc(d.trackUrl)}` : ''}</div>
     </div>
   </section>`;
-  return `<style>
-    .sj-sheet { font: 8.5pt/1.25 Inter, "Segoe UI", system-ui, sans-serif; color: #172b3a; }
-    .sj-copy { border: 1.2pt solid #172b3a; border-radius: 2mm; padding: 2.6mm 3mm; height: 88mm; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
-    .sj-head { display: flex; align-items: flex-start; gap: 3mm; border-bottom: 1px solid #172b3a; padding-bottom: 1.6mm; }
-    .sj-brandline { display: flex; gap: 2mm; align-items: center; flex: 1; }
-    .sj-logo { display: inline-block; border-radius: 1.2mm; padding: 1.2mm 2mm; font-size: 8pt; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-    .sj-title { font-size: 12pt; font-weight: 800; letter-spacing: -.02em; }
-    .sj-sub { font-size: 7pt; color: #62727c; }
-    .sj-copy-tag { text-align: center; font-size: 9pt; font-weight: 800; border: 1pt solid #172b3a; padding: 1mm 2mm; border-radius: 1.5mm; min-width: 29mm; }
-    .sj-copy-tag.original { background: #172b3a; color: #fff; }
-    .sj-copy-tag span { display: block; font-size: 5.8pt; letter-spacing: .08em; font-weight: 600; }
-    .sj-doc { text-align: right; font-size: 7pt; }
-    .sj-id { font-family: ui-monospace, monospace; font-size: 9pt; font-weight: 800; }
-    .sj-awb-row { display: flex; align-items: baseline; gap: 2mm; padding: 1.2mm 0; }
-    .sj-awb-row span:first-child { font-size: 6pt; letter-spacing: .1em; color: #62727c; }
-    .sj-awb-row strong { font-family: ui-monospace, monospace; font-size: 13pt; letter-spacing: .05em; }
-    .sj-awb-row span:last-child { margin-left: auto; font-size: 7pt; color: #62727c; }
-    .sj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
-    .sj-box { border: 1px solid #cfc6b6; border-radius: 1mm; padding: 1.4mm 2mm; font-size: 7pt; min-height: 13mm; }
-    .sj-k { display: block; font-size: 5.8pt; letter-spacing: .1em; color: #62727c; margin-bottom: .5mm; }
-    .sj-box strong { font-size: 8pt; }
-    .sj-lines { margin-top: 1.5mm; font-size: 7pt; }
-    .sj-lines th { font-size: 5.8pt; padding: 1mm 1.5mm; }
-    .sj-lines td { padding: .8mm 1.5mm; }
-    .sj-meta { font-size: 6.5pt; color: #62727c; margin-top: 1mm; }
-    .sj-foot { margin-top: auto; display: flex; gap: 3mm; font-size: 6.5pt; align-items: flex-end; }
-    .sj-sign { flex: 1; border-top: 1px solid #172b3a; padding-top: 1mm; }
-    .sj-sign strong { display: block; font-size: 7pt; }
-    .sj-note { flex: 1.2; text-align: right; color: #62727c; }
-    .sj-cut { border-top: 1px dashed #62727c; margin: 2.5mm 0 1.5mm; position: relative; }
-    .sj-cut span { position: absolute; left: 50%; top: -2.6mm; transform: translateX(-50%); background: #fff; color: #62727c; font-size: 5.5pt; letter-spacing: .12em; padding: 0 1.5mm; }
-  </style>
-  <div class="sj-sheet">${copies.map((copy, index) => `${index ? '<div class="sj-cut"><span>POTONG DI SINI</span></div>' : ''}${copyHtml(copy)}`).join('')}</div>`;
+  return `<div class="sj-sheet">${copies.map((copy, index) => `${index ? '<div class="sj-cut"><span>POTONG DI SINI</span></div>' : ''}${copyHtml(copy)}`).join('')}</div>`;
 }
 
 /** Dot-matrix continuous form: 9.5 x 11 in, monochrome, 1 copy. */
 export function printDeliveryDotMatrixHtml(db, delivery) {
   const d = deliveryPrintData(db, delivery);
-  return `<style>
-    .dm { font-family: "Courier New", ui-monospace, monospace; font-size: 9pt; line-height: 1.25; color: #000; }
-    .dm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; }
-    .dm-head strong { font-size: 14pt; letter-spacing: .06em; }
-    .dm-brand { border: 1.5pt solid #000; padding: 1mm 2mm; font-weight: 700; font-size: 10pt; text-transform: uppercase; }
-    .dm-doc { text-align: right; font-size: 8pt; }
-    .dm-rule { border-top: 1.5pt solid #000; margin: 2mm 0; }
-    .dm-row { display: flex; gap: 3mm; align-items: baseline; margin: 1mm 0; }
-    .dm-row span { font-size: 7pt; letter-spacing: .08em; }
-    .dm-row strong { font-size: 13pt; letter-spacing: .08em; }
-    .dm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0; }
-    .dm-box { border: 1pt solid #000; padding: 2mm; min-height: 16mm; font-size: 8pt; }
-    .dm-box span { display: block; font-size: 6.5pt; letter-spacing: .08em; text-transform: uppercase; }
-    .dm-lines { width: 100%; border-collapse: collapse; margin: 2mm 0; font-size: 8pt; }
-    .dm-lines th, .dm-lines td { border: 1pt solid #000; padding: 1mm 1.5mm; }
-    .dm-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1mm 4mm; font-size: 8pt; margin: 2mm 0; }
-    .dm-note { border: 1pt solid #000; padding: 1.5mm; font-size: 7.5pt; margin: 2mm 0; }
-    .dm-sign { display: flex; gap: 8mm; margin-top: 8mm; font-size: 8pt; }
-    .dm-sign div { flex: 1; border-top: 1pt solid #000; padding-top: 1mm; }
-    .dm-track { font-size: 7pt; margin-top: 3mm; word-break: break-all; }
-  </style>
-  <div class="dm">
+  return `<div class="dm">
     <div class="dm-head">
       <div><strong>LAVISHOME</strong><br>PT Lavishome Tekstil Nusantara</div>
       <div class="dm-brand">${esc(d.brand.short)}</div>
@@ -426,7 +355,7 @@ export function printSalesOrderHtml(db, order) {
   return `
     <h1>PESANAN PENJUALAN</h1>
     <p class="pill">${esc(order.id)} · ${esc(SALES_ORDER_STATUS[order.status]?.label ?? order.status)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Pelanggan</span><strong>${esc(customer?.name ?? order.customerName)}</strong></div>
       <div><span>Perusahaan</span><strong>${esc(customer?.company ?? '—')}</strong></div>
       <div><span>Alamat</span><strong>${esc(customer?.address ?? '—')}</strong></div>
@@ -445,11 +374,11 @@ export function printSalesOrderHtml(db, order) {
       <tfoot><tr><td colspan="3"><strong>Total pesanan</strong></td><td class="num"><strong>${fmt.money(order.total)}</strong></td></tr></tfoot>
     </table>
     ${order.notes ? `<p class="note">${esc(order.notes)}</p>` : ''}
-    <div style="display:flex;gap:40px;margin-top:34px;font-size:11px">
-      <div style="flex:1;border-top:1px solid #172b3a;padding-top:6px">Dibuat oleh<br><strong>${esc(creator?.name ?? order.createdBy ?? 'Sistem')}</strong></div>
-      <div style="flex:1;border-top:1px solid #172b3a;padding-top:6px">Disetujui pelanggan<br><strong>&nbsp;</strong></div>
+    <div class="u-0ae04e30">
+      <div class="u-56dadce5">Dibuat oleh<br><strong>${esc(creator?.name ?? order.createdBy ?? 'Sistem')}</strong></div>
+      <div class="u-56dadce5">Disetujui pelanggan<br><strong>&nbsp;</strong></div>
     </div>
-    <p class="note" style="margin-top:14px">Dokumen pesanan — bukan faktur. Stok dicadangkan saat pesanan dibuat dan keluar satu kali saat faktur diterbitkan.</p>`;
+    <p class="note u-d6f2af6e">Dokumen pesanan — bukan faktur. Stok dicadangkan saat pesanan dibuat dan keluar satu kali saat faktur diterbitkan.</p>`;
 }
 
 export function printPoHtml(db, po) {
@@ -457,7 +386,7 @@ export function printPoHtml(db, po) {
   return `
     <h1>PURCHASE ORDER</h1>
     <p class="pill">${esc(po.id)} · ${esc(PO_STATUS[po.status]?.label ?? po.status)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Pemasok</span><strong>${esc(supplier?.name)}</strong></div>
       <div><span>Kontak</span><strong>${esc(supplier?.contact ?? '—')} · ${esc(supplier?.phone ?? '')}</strong></div>
       <div><span>Tanggal</span><strong>${esc(po.date)}</strong></div>
@@ -487,14 +416,14 @@ export function printTaskTicketsHtml(db, tasks) {
     const assignee = task.assigneeId ? byId(db.users, task.assigneeId) : null;
     const roll = task.rollId ? db.rolls.find((r) => r.id === task.rollId) : null;
     const project = task.projectId ? db.projects.find((p) => p.id === task.projectId) : null;
-    return `<div class="task-ticket" style="border:2px solid #172b3a;border-radius:8px;padding:16px;max-width:640px;${index < tasks.length - 1 ? 'page-break-after:always;margin-bottom:18px' : ''}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
-        <div><div class="brand">lavishome</div><small style="color:#62727c">TIKET TUGAS OPERASI</small></div>
-        <div style="text-align:right"><strong style="font-family:ui-monospace,monospace;font-size:18px">${esc(task.id)}</strong><div style="font-size:10px;color:#62727c">${esc(TASK_STATUS[task.status]?.label ?? task.status)}</div></div>
+    return `<div class="task-ticket" data-dyn-style="border:2px solid #172b3a;border-radius:8px;padding:16px;max-width:640px;${index < tasks.length - 1 ? 'page-break-after:always;margin-bottom:18px' : ''}">
+      <div class="u-e1e8be39">
+        <div><div class="brand">lavishome</div><small class="u-badae124">TIKET TUGAS OPERASI</small></div>
+        <div class="u-54c2afb7"><strong class="u-34ea81ba">${esc(task.id)}</strong><div class="u-8b832f9a">${esc(TASK_STATUS[task.status]?.label ?? task.status)}</div></div>
       </div>
-      <h1 style="margin:10px 0 2px">${esc(task.title)}</h1>
+      <h1 class="u-3a361ff7">${esc(task.title)}</h1>
       <p class="pill">${esc(type.label)} · ${esc(warehouse?.name ?? '—')}</p>
-      <div class="meta" style="margin-top:12px">
+      <div class="meta u-56f43562">
         <div><span>Petugas</span><strong>${esc(assignee?.name ?? '________________')}</strong></div>
         <div><span>Jatuh tempo</span><strong>${esc(task.dueDate)}</strong></div>
         <div><span>Prioritas</span><strong>${esc(PRIORITY[task.priority]?.label ?? task.priority)}</strong></div>
@@ -502,7 +431,7 @@ export function printTaskTicketsHtml(db, tasks) {
         <div><span>Cetakan</span><strong>${esc(task.printCount ?? 0)}×</strong></div>
         <div><span>Gudang</span><strong>${esc(warehouse?.code ?? '—')}</strong></div>
       </div>
-      ${task.qtyMm || roll || project ? `<table style="margin-top:6px">
+      ${task.qtyMm || roll || project ? `<table class="u-fe7b4979">
         <thead><tr><th>Target</th><th>Referensi</th></tr></thead>
         <tbody><tr>
           <td>${task.qtyMm ? fmt.m(task.qtyMm) : '—'}</td>
@@ -510,19 +439,19 @@ export function printTaskTicketsHtml(db, tasks) {
         </tr></tbody>
       </table>` : ''}
       ${task.notes ? `<p class="note">${esc(task.notes)}</p>` : ''}
-      <div style="margin-top:12px;font-size:11px">
+      <div class="u-f45d66a0">
         <strong>Checklist manual</strong>
-        <div style="margin-top:6px">☐ Terima tiket &amp; periksa barang/roll</div>
+        <div class="u-fe7b4979">☐ Terima tiket &amp; periksa barang/roll</div>
         <div>☐ Mulai kerja — update “Mulai” di aplikasi</div>
         <div>☐ Selesai — update “Selesai” + catatan di aplikasi</div>
       </div>
-      <div style="margin-top:12px;display:flex;gap:2px" aria-hidden="true">
-        ${Array.from({ length: 48 }, (_, i) => `<i style="display:inline-block;width:${i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1}px;height:30px;background:#172b3a"></i>`).join('')}
+      <div aria-hidden="true" class="u-dc436360">
+        ${Array.from({ length: 48 }, (_, i) => `<i data-dyn-style="display:inline-block;width:${i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1}px;height:30px;background:#172b3a"></i>`).join('')}
       </div>
-      <div style="font-size:8px;color:#62727c;margin-top:3px">${esc(task.id)} · ${esc(TASK_TYPE[task.type]?.label ?? task.type)} · dicetak ${esc(task.printCount ?? 0)}×</div>
-      <div style="display:flex;gap:30px;margin-top:26px;font-size:10px">
-        <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Petugas / tanda tangan</div>
-        <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Supervisor</div>
+      <div class="u-9e36c9b4">${esc(task.id)} · ${esc(TASK_TYPE[task.type]?.label ?? task.type)} · dicetak ${esc(task.printCount ?? 0)}×</div>
+      <div class="u-512d6573">
+        <div class="u-a69015ff">Petugas / tanda tangan</div>
+        <div class="u-a69015ff">Supervisor</div>
       </div>
     </div>`;
   }).join('');
@@ -533,7 +462,7 @@ export function printSampleBookHtml(db, book) {
   return `
     <h1>BUKU SAMPLE</h1>
     <p class="pill">${esc(book.id)} · ${esc(book.status === 'given' ? 'Sudah diberikan' : 'Siap diberikan')}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Nama buku</span><strong>${esc(book.name)}</strong></div>
       <div><span>Pelanggan / prospek</span><strong>${esc(customer?.name ?? book.customerName)}</strong></div>
       <div><span>Tanggal</span><strong>${esc(book.date)}</strong></div>
@@ -549,7 +478,7 @@ export function printSampleBookHtml(db, book) {
         const roll = db.rolls.find((r) => r.id === item.rollId);
         const sample = db.samples.find((s) => s.id === item.sampleId);
         return `<tr>
-          <td><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${esc(sku?.swatch || '#e4ded2')};border:1px solid #cfc6b6;vertical-align:middle;margin-right:6px"></span><strong>${esc(collection?.name ?? sku?.collectionName)}${item.pieces ? '' : ` ${esc(sku?.colourName || sku?.colourCode || '')}`}</strong></td>
+          <td><span data-dyn-style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${esc(sku?.swatch || '#e4ded2')};border:1px solid #cfc6b6;vertical-align:middle;margin-right:6px"></span><strong>${esc(collection?.name ?? sku?.collectionName)}${item.pieces ? '' : ` ${esc(sku?.colourName || sku?.colourCode || '')}`}</strong></td>
           <td>${esc(item.stockId ? collection?.clothType ?? '' : sku?.code ?? '')}</td>
           <td class="num">${item.pieces ? `${item.pieces} pcs` : fmt.m(item.qtyMm)}</td>
           <td>${esc(item.stockId ? `Stok sample ${item.stockId}` : `${item.rollId ?? ''} · ${roll?.lot ?? ''}`)}</td>
@@ -559,9 +488,9 @@ export function printSampleBookHtml(db, book) {
     </table>
     ${book.notes ? `<p class="note">${esc(book.notes)}</p>` : ''}
     <p class="note">Buku sample fisik berisi potongan kain dari roll di atas. Stok fisik sudah berkurang saat sample dibuat. Bukan faktur.</p>
-    <div style="display:flex;gap:40px;margin-top:34px;font-size:10px">
-      <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Dibuat oleh<br><strong>${esc(book.createdBy ?? '')}</strong></div>
-      <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Diterima<br><strong>${book.givenTo ? esc(book.givenTo) : '&nbsp;'}</strong></div>
+    <div class="u-ec311087">
+      <div class="u-a69015ff">Dibuat oleh<br><strong>${esc(book.createdBy ?? '')}</strong></div>
+      <div class="u-a69015ff">Diterima<br><strong>${book.givenTo ? esc(book.givenTo) : '&nbsp;'}</strong></div>
     </div>`;
 }
 
@@ -570,7 +499,7 @@ export function printCatalogHtml(db, items) {
   return `
     <h1>KATALOG KOLEKSI</h1>
     <p class="pill">Lavishome · ${new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' })}</p>
-    <p class="note" style="margin-top:10px">Harga per meter. Ketersediaan warna dan lot dapat berubah; konfirmasi stok sebelum order.</p>
+    <p class="note u-d2c171b1">Harga per meter. Ketersediaan warna dan lot dapat berubah; konfirmasi stok sebelum order.</p>
     ${groups.map((collection) => `
       <h2>${esc(collection.name)}</h2>
       <table>
@@ -580,7 +509,7 @@ export function printCatalogHtml(db, items) {
             .filter((r) => r.skuId === sku.id && r.status === 'available' && !r.transit)
             .reduce((a, r) => a + Math.max(0, r.currentMm - (r.reservedMm || 0)), 0);
           return `<tr>
-            <td><span style="display:inline-block;width:22px;height:22px;border-radius:5px;background:${esc(sku.swatch || '#e4ded2')};border:1px solid #cfc6b6;vertical-align:middle;margin-right:8px"></span><strong>${esc(sku.colourName || sku.colourCode)}</strong></td>
+            <td><span data-dyn-style="display:inline-block;width:22px;height:22px;border-radius:5px;background:${esc(sku.swatch || '#e4ded2')};border:1px solid #cfc6b6;vertical-align:middle;margin-right:8px"></span><strong>${esc(sku.colourName || sku.colourCode)}</strong></td>
             <td class="mono">${esc(sku.code)}</td>
             <td class="num">${sku.widthCm ? `${sku.widthCm} cm` : '—'}</td>
             <td class="num">${fmt.money(sku.sellPrice)}</td>
@@ -596,7 +525,7 @@ export function printInstructionsHtml(db, project) {
   return `
     <h1>INSTRUKSI POTONG & PACKING</h1>
     <p class="pill">${esc(project.id)} · ${esc(project.name)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Pelanggan</span><strong>${esc(customer?.name)}</strong></div>
       <div><span>Lokasi</span><strong>${esc(project.location || '—')}</strong></div>
       <div><span>Target</span><strong>${esc(project.targetDate)}</strong></div>
@@ -615,8 +544,8 @@ export function printInstructionsHtml(db, project) {
       }).join('')}</tbody>
     </table>
     <h2>Instruksi</h2>
-    <p class="note" style="white-space:pre-wrap">${esc(project.instructions || 'Tidak ada instruksi khusus.')}</p>
-    <p class="note" style="margin-top:10px">Catatan proyek: ${esc(project.notes || '—')}</p>`;
+    <p class="note u-a548ea71">${esc(project.instructions || 'Tidak ada instruksi khusus.')}</p>
+    <p class="note u-d2c171b1">Catatan proyek: ${esc(project.notes || '—')}</p>`;
 }
 
 export function printOpnameHtml(db, session) {
@@ -624,7 +553,7 @@ export function printOpnameHtml(db, session) {
   return `
     <h1>BERITA ACARA STOCK OPNAME</h1>
     <p class="pill">${esc(session.id)} · ${esc(session.warehouseId)}</p>
-    <div class="meta" style="margin-top:12px">
+    <div class="meta u-56f43562">
       <div><span>Gudang</span><strong>${esc(whName(db, session.warehouseId))}</strong></div>
       <div><span>Mulai / selesai</span><strong>${esc(session.startedDate)} → ${esc(session.postedAt ? new Date(session.postedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—')}</strong></div>
       <div><span>Durasi</span><strong>${result.durationMinutes} menit</strong></div>
