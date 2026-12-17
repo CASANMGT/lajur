@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.68.0',
+    date: '2026-12-17',
+    name: 'UI Produk & Varian Baru',
+    items: [
+      'Header Produk & Varian memakai tab pill dan menu Kelola (Tambah koleksi, Kelola koleksi, Tipe & satuan) serta tombol Tambah produk.',
+      'Ringkasan 4 kolom: Produk Induk, Total Varian, Satuan, Buku Sampel; filter bar dengan pencarian, koleksi, status, dan Import varian.',
+      'Kartu produk baru: nama, brand · tipe kain · jumlah varian, status, tombol Tambah varian, dan menu titik tiga (Edit produk, Edit koleksi, Duplikat produk, Nonaktifkan produk).',
+      'Tabel varian baru: Varian/SKU, Lebar, Beli/m, Jual/m + Cek harga, Stok (roll & meter), Status, Aksi dengan menu lengkap.',
+      'Modal Tambah produk diperbarui dengan pilihan satuan lengkap dan tombol Simpan & tambah varian.',
+    ],
+  },
+  {
     version: '2.67.0',
     date: '2026-12-17',
     name: 'Restore Data Lama ke Cloud',

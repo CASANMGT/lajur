@@ -297,6 +297,47 @@ export function ensureProductForCollection(db, collectionId, { user } = {}) {
   return product;
 }
 
+export function duplicateProduct(db, { productId, user }) {
+  const product = byId(db.products ?? [], productId);
+  assert(product, 'PRODUCT_NOT_FOUND', 'Produk induk tidak ditemukan.');
+  const collection = byId(db.collections, product.collectionId);
+  assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
+  let name = `${collection.name} Copy`;
+  let counter = 2;
+  while ((db.collections ?? []).some((c) => String(c.name ?? '').toLowerCase() === name.toLowerCase())) {
+    name = `${collection.name} Copy ${counter}`;
+    counter += 1;
+  }
+  const newCollection = createCollection(db, {
+    name,
+    categoryId: collection.categoryId,
+    description: collection.description ?? '',
+    clothType: collection.clothType ?? product.clothType ?? 'Kain',
+    motive: collection.motive ?? '',
+    motivePrice: collection.motivePrice ?? 0,
+    defaultRollLengthM: collection.defaultRollLengthM ?? 60,
+    defaultWidthCm: collection.defaultWidthCm ?? 300,
+    samplePrice: collection.samplePrice ?? 0,
+    sampleDeposit: collection.sampleDeposit ?? 0,
+    sampleMin: collection.sampleMin ?? 0,
+    user,
+  });
+  const created = ensureProductForCollection(db, newCollection.id, { user });
+  return saveProduct(db, {
+    id: created.id,
+    code: created.code,
+    name,
+    brand: product.brand ?? '',
+    collectionId: newCollection.id,
+    clothType: product.clothType ?? collection.clothType ?? 'Kain',
+    categoryId: product.categoryId ?? collection.categoryId ?? null,
+    unit: product.unit ?? 'm',
+    active: product.active !== false,
+    notes: product.notes ?? '',
+    user,
+  });
+}
+
 export function saveProduct(db, {
   id = null, code = '', name, brand = '', collectionId, clothType = null, categoryId = null,
   unit = 'm', active = true, notes = '', user,

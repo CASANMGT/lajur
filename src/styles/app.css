@@ -2697,6 +2697,26 @@ table.prod-variant-table .badge { white-space: nowrap; }
 .menu-item:hover { background: var(--ivory-100, var(--ivory-200)); color: var(--navy-800); }
 .menu-item:hover .ico { color: var(--teal-700); }
 
+/* Master Data — Produk & Varian layout */
+.master-tabs { border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; background: #fff; margin: 0; overflow: visible; }
+.master-tabs .tab { border: 0; border-radius: 8px; padding: 6px 13px; min-height: 34px; font-weight: 600; }
+.master-tabs .tab[aria-selected="true"] { background: var(--teal-700); color: #fff; }
+.prod-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.prod-hier-product { overflow: visible; }
+.prod-hier-title strong { font-size: 15px; }
+.prod-hier-title .xs { font-size: 11.5px; }
+.prod-summary-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
+.prod-summary-actions .menu-panel { z-index: 40; }
+.prod-more-btn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.prod-stock-link { display: inline-flex; flex-direction: column; align-items: flex-end; text-decoration: underline; text-underline-offset: 3px; color: var(--teal-700); }
+.prod-stock-link:hover { color: var(--ink); }
+table.prod-variant-table .cell-main .txt span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.prod-hier-product .menu-panel { z-index: 40; }
+@media (max-width: 760px) {
+  .prod-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prod-summary-actions { width: 100%; margin-left: 22px; }
+}
+
 /* Payment page inspired layout */
 .pay-head-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pay-head-row h1 { margin: 0; }

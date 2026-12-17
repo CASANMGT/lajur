@@ -2,6 +2,30 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.68.0] – 2026-12-17
+
+**Release name: UI Produk & Varian Baru.** Redesigns Produk & Varian to match the reference audit screenshots.
+
+### Changed
+
+- **Header:** title **Produk & Varian** with pill-style tabs **Produk & Varian | Buku Sample** inline; right actions are **Kelola ▾** dropdown and **+ Tambah produk**. Kelola menu contains **Tambah koleksi**, **Kelola koleksi**, **Tipe & satuan**; standalone Tambah Koleksi/Kelola/Import buttons moved out of the header and filter bar.
+- **Summary card:** 4-column **Produk Induk / Total Varian / Satuan / Buku Sampel** summary.
+- **Filter bar:** search, collection select, status select, and **Import varian** button in one clean row; footer shows `Menampilkan X dari Y produk` + **Buka Stok & Roll ↗**.
+- **Product cards:**
+  - Summary shows product name, brand · cloth type · variant count, status badge, **+ Tambah varian** and **…** menu (**Edit produk**, **Edit koleksi**, **Duplikat produk**, **Nonaktifkan/Aktifkan produk**).
+  - Body shows Motif · Satuan line and redesigned variant table: **Varian / SKU** (swatch, code, ID, colour), **Lebar**, **Beli / m**, **Jual / m** (with `Cek harga · N hari` badge), **Stok** (clickable roll count + metres to `#/stok?sku=...`), **Status**, **Aksi** (Edit + **…** menu: Ubah harga beli/jual, Riwayat harga, Lihat stok & roll, Nonaktifkan/Aktifkan varian).
+  - `duplicateProduct` domain helper copies parent product and creates a new collection; price history modal shows sell price history and supplier buy-price history.
+- **Tambah produk modal:** title **Tambah produk**, subtitle "Satu produk induk per koleksi. Tambahkan varian setelah menyimpan.", field labels per reference, unit options **Meter (m) / Roll / Yard (yd) / Centimeter (cm) / Inci (in) / Pcs**, status Aktif/Nonaktif, footer **Batal | Simpan & tambah varian | Simpan produk**; **Simpan & tambah varian** saves then opens the new-variant modal.
+- Removed standalone Tambah Koleksi from Buku Sample tab (use Kelola menu).
+- New `.master-tabs`, `.prod-summary`, `.prod-summary-actions`, `.prod-stock-link`, and `.prod-more-btn` styles.
+
+### Verification
+
+- `node --test`: **129 passed**; module check **70/70**; render check passes.
+- Browser QA: inline pill tabs, Kelola dropdown, 4-column summary, filter bar with Import varian, product summary with Tambah varian + ellipsis menu, variant table stock links, and product modal fields verified.
+
+---
+
 ## [2.67.0] – 2026-12-17
 
 **Release name: Restore Data Lama ke Cloud.** Restores the previous rich dataset (47+ collections, 263 variants, 2203 rolls) to the shared cloud workspace and prevents local pushes from overwriting it.
