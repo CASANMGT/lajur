@@ -2690,3 +2690,44 @@ table.prod-variant-table .badge { white-space: nowrap; }
 .menu-item .ico { width: 15px; height: 15px; color: var(--muted); flex: none; }
 .menu-item:hover { background: var(--ivory-100, var(--ivory-200)); color: var(--navy-800); }
 .menu-item:hover .ico { color: var(--teal-700); }
+
+/* Payment page inspired layout */
+.pay-head-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pay-head-row h1 { margin: 0; }
+.pay-switch { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.pay-switch button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; border-radius: 8px; padding: 7px 13px; font-weight: 600; font-size: 13px; color: var(--ink); cursor: pointer; }
+.pay-switch button[aria-selected="true"] { background: var(--teal-700); color: #fff; }
+.pay-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md, 14px); margin-bottom: 16px; overflow: hidden; }
+.pay-summary .cell { padding: 16px 20px; border-right: 1px solid var(--line); }
+.pay-summary .cell:last-child { border-right: 0; }
+.pay-summary .label { font-size: 13px; color: var(--ink); font-weight: 500; }
+.pay-summary .value { font-size: clamp(1.35rem, 2.2vw, 1.9rem); font-weight: 800; letter-spacing: -.02em; color: var(--ink); margin-top: 4px; }
+.pay-summary .value.ok { color: var(--teal-700); }
+.pay-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.pay-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pay-title h2 { margin: 0; }
+.pay-count { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--ivory-200); font-size: 12px; font-weight: 700; }
+.pay-dot { color: var(--muted); }
+.pay-overdue-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 7px; background: var(--danger-bg); color: var(--danger); font-size: 12px; font-weight: 600; }
+.pay-history-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: var(--teal-700); font-weight: 600; font-size: 13px; cursor: pointer; }
+.pay-history-link:hover { text-decoration: underline; }
+.pay-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.pay-search-wrap { position: relative; flex: 1 1 220px; min-width: 190px; }
+.pay-search-wrap .ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+.pay-search-wrap .input { padding-left: 32px; width: 100%; min-height: 38px; }
+.pay-filters .select, .pay-filters .btn { min-height: 38px; }
+.pay-filter-extra { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--ivory-50, #fbf8f1); }
+.pay-aging-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--ivory-50, #fbf8f1); }
+.pay-aging-row .bucket { min-width: 0; }
+.pay-aging-row .bucket span { display: block; font-size: 10.5px; color: var(--muted); }
+.pay-aging-row .bucket strong { font-size: 12px; white-space: nowrap; }
+.pay-actions-cell { display: flex; align-items: center; gap: 5px; justify-content: flex-end; flex-wrap: nowrap; }
+.pay-actions-cell .menu-panel { right: 0; left: auto; }
+.pay-more-btn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pay-due-cell .badge { margin-top: 3px; }
+@media (max-width: 760px) {
+  .pay-summary { grid-template-columns: 1fr; }
+  .pay-summary .cell { border-right: 0; border-bottom: 1px solid var(--line); }
+  .pay-summary .cell:last-child { border-bottom: 0; }
+  .pay-aging-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

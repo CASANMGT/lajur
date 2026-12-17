@@ -2,6 +2,33 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.60.0] – 2026-12-17
+
+**Release name: UI Pembayaran Masuk & Keluar Baru.** Redesigns Pembayaran to match the transaction in/out reference layout.
+
+### Changed
+
+- **Page header:** `Pembayaran` title with inline segmented switch **↙ Masuk / ↗ Keluar**; primary action label follows tab (**+ Catat penerimaan** for Masuk, **+ Catat pembayaran** for Keluar); **Pembayaran Gabungan** remains available for Masuk.
+- **Summary card:** one 3-column card replaces KPI tiles:
+  - Masuk: **Total piutang**, **Sudah diterima**, **Sisa piutang** (green).
+  - Keluar: **Total tagihan**, **Sudah dibayar**, **Sisa utang** (green).
+- **List card header:** title **Piutang Pelanggan** / **Tagihan Supplier**, count pill, red **N lewat tempo** chip when overdue, and right-side history link **Riwayat penerimaan ›** / **Riwayat pembayaran ›**. History view has a back link instead of the old sub-tab row.
+- **Filter bar:** search with icon, status select, date-period select + date picker, sort select, **Ekspor** button in one row; saved-filter controls and period hint in a secondary row.
+- **Aging row:** compact 5-bucket strip inside the card below filters.
+- **Tables:** simplified columns to match the reference:
+  - Masuk: **Pelanggan / Faktur | Jatuh tempo | Total faktur | Diterima | Sisa piutang | Aksi**.
+  - Keluar: **Supplier / Tagihan | Jatuh tempo | Total tagihan | Dibayar | Sisa utang | Aksi**.
+  - Jatuh tempo cell shows formatted due date, status badge (Lunas / Sisa N hari / Lewat N hari / Jatuh tempo hari ini), and `Tempo N hari`.
+  - Row actions use **Terima** (Masuk) / **Bayar** (Keluar) or **Detail**, plus a **…** menu containing WhatsApp reminder, open document/supplier, and **Statement PDF**.
+- Added dedicated `.pay-*` styles in `src/styles/app.css` for the segmented switch, 3-column summary, card header, filter bar, aging strip, and action cell.
+
+### Verification
+
+- `node --test`: **128 passed**; module check **69/69**; render check passes.
+- Browser QA: inline switch, 3-column summary, card title/count/overdue chip, history link/back, filter bar, table columns, Tempo/status badges, **…** menu, and zero console errors verified.
+
+---
+
 ## [2.59.0] – 2026-12-17
 
 **Release name: Aging, Notifikasi, Gabungan & Limit Kredit.** Completes the payment operations recommendations.

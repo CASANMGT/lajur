@@ -1846,22 +1846,23 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
   for (const label of ['Pembayaran Masuk', 'Pembayaran Keluar']) {
     assert.ok(masuk.includes(label), `tab ${label} missing`);
   }
-  assert.match(masuk, /Daftar Piutang Customer/);
-  assert.match(masuk, /Total Piutang/);
-  assert.match(masuk, /Sisa Piutang/);
+  assert.match(masuk, /pay-switch/);
+  assert.match(masuk, /pay-summary/);
+  assert.match(masuk, /Piutang Pelanggan/);
+  assert.match(masuk, /Total piutang/);
+  assert.match(masuk, /Sisa piutang/);
+  assert.match(masuk, /data-pay-more/);
   assert.match(masuk, /data-pay-invoice=/);
   assert.match(masuk, /data-act="record-payment"/);
-  assert.match(masuk, /Catat Pembayaran/);
+  assert.match(masuk, /Catat penerimaan/);
   assert.match(masuk, /data-pay-search="masuk"/);
   assert.match(masuk, /data-pay-period="masuk"/);
   assert.match(masuk, /data-pay-date="masuk"/);
   assert.match(masuk, /data-pay-sort="masuk"/);
-  assert.match(masuk, /data-pay-sub="daftar"/);
   assert.match(masuk, /data-pay-sub="riwayat"/);
-  assert.ok(masuk.includes('Daftar Piutang'));
-  assert.ok(masuk.includes('Riwayat Masuk'));
+  assert.match(masuk, /Riwayat penerimaan/);
   assert.match(masuk, /data-aging/);
-  assert.match(masuk, /Aging Piutang/);
+  assert.match(masuk, /dari="Aging Piutang"|Aging Piutang/);
   for (const label of ['Belum jatuh tempo', '1–30 hari', '31–60 hari', '61–90 hari', '&gt; 90 hari']) {
     assert.ok(masuk.includes(label), `aging bucket ${label} missing`);
   }
@@ -1873,47 +1874,52 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
   assert.match(masuk, /data-statement-customer=/);
   assert.match(masuk, /data-save-filter="masuk"/);
   assert.match(masuk, /data-pay-saved="masuk"/);
-  assert.match(masuk, /<th>Tempo<\/th><th>Sisa Hari<\/th>/);
+  assert.match(masuk, /<th>Pelanggan \/ Faktur<\/th>/);
+  assert.match(masuk, /<th>Jatuh tempo<\/th>/);
+  assert.match(masuk, /<th class="num">Sisa piutang<\/th>/);
   assert.match(masuk, /Sisa \d+ hari|Lewat \d+ hari|Jatuh tempo hari ini/);
+  assert.match(masuk, /Tempo \d+ hari/);
   for (const label of ['Harian', 'Mingguan', 'Bulanan', 'Kuartalan']) {
     assert.ok(masuk.includes(label), `period option ${label} missing`);
   }
   assert.match(masuk, /data-export-pay="masuk"/);
-  assert.doesNotMatch(masuk, /Riwayat Pembayaran Masuk/);
+  assert.doesNotMatch(masuk, /Riwayat Penerimaan/);
 
   const riwayatMasuk = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'masuk', sub: 'riwayat' } } });
-  assert.match(riwayatMasuk, /<h2>Riwayat Pembayaran Masuk<\/h2>/);
+  assert.match(riwayatMasuk, /<h2>Riwayat Penerimaan<\/h2>/);
   assert.match(riwayatMasuk, /data-edit-payment=/);
-  assert.doesNotMatch(riwayatMasuk, /Daftar Piutang Customer/);
+  assert.match(riwayatMasuk, /data-pay-sub="daftar"/);
+  assert.doesNotMatch(riwayatMasuk, /<h2>Piutang Pelanggan<\/h2>/);
 
   for (const legacy of ['piutang', 'masuk']) {
     const html = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: legacy } } });
-    assert.match(html, /Daftar Piutang Customer/);
+    assert.match(html, /Piutang Pelanggan/);
   }
   for (const legacy of ['keluar', 'hutang', 'tagihan']) {
     const html = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: legacy } } });
-    assert.match(html, /Daftar Hutang Supplier/);
-    assert.match(html, /Total Hutang/);
+    assert.match(html, /Tagihan Supplier/);
+    assert.match(html, /Total tagihan/);
+    assert.match(html, /Catat pembayaran/);
     assert.match(html, /data-pay="SINV-/);
     assert.match(html, /data-pay-search="keluar"/);
     assert.match(html, /data-pay-period="keluar"/);
     assert.match(html, /data-pay-date="keluar"/);
     assert.match(html, /data-pay-sort="keluar"/);
-    assert.match(html, /data-pay-sub="daftar"/);
     assert.match(html, /data-pay-sub="riwayat"/);
+    assert.match(html, /Riwayat pembayaran/);
     assert.match(html, /Aging Hutang/);
     assert.match(html, /data-aging/);
     assert.match(html, /data-pay-totals/);
     assert.match(html, /data-statement-supplier=/);
     assert.match(html, /data-save-filter="keluar"/);
-    assert.match(html, /<th>Tempo<\/th><th>Sisa Hari<\/th>/);
-    assert.ok(html.includes('Daftar Hutang'));
-    assert.ok(html.includes('Riwayat Keluar'));
-    assert.doesNotMatch(html, /Riwayat Pembayaran Keluar/);
+    assert.match(html, /<th>Supplier \/ Tagihan<\/th>/);
+    assert.match(html, /<th class="num">Sisa utang<\/th>/);
+    assert.doesNotMatch(html, /Riwayat Pembayaran/);
   }
   const riwayatKeluar = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'keluar', sub: 'riwayat' } } });
-  assert.match(riwayatKeluar, /<h2>Riwayat Pembayaran Keluar<\/h2>/);
-  assert.doesNotMatch(riwayatKeluar, /Daftar Hutang Supplier/);
+  assert.match(riwayatKeluar, /<h2>Riwayat Pembayaran<\/h2>/);
+  assert.match(riwayatKeluar, /data-pay-sub="daftar"/);
+  assert.doesNotMatch(riwayatKeluar, /<h2>Tagihan Supplier<\/h2>/);
 });
 
 test('Pengiriman has Daftar and Riwayat tabs with Buat Pengiriman header button', () => {

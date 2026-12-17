@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.60.0',
+    date: '2026-12-17',
+    name: 'UI Pembayaran Masuk & Keluar Baru',
+    items: [
+      'Header Pembayaran kini memakai switch Masuk/Keluar di samping judul dengan tombol utama Catat penerimaan / Catat pembayaran.',
+      'Ringkasan 3 kolom: Total piutang, Sudah diterima, Sisa piutang (dan Total tagihan, Sudah dibayar, Sisa utang untuk Keluar).',
+      'Kartu daftar bergaya baru: Piutang Pelanggan / Tagihan Supplier, badge jumlah, chip lewat tempo, dan tautan Riwayat penerimaan / Riwayat pembayaran.',
+      'Tabel disederhanakan seperti referensi: Pelanggan/Faktur, Jatuh tempo + status + tempo, Total, Diterima/Dibayar, Sisa, Aksi Terima/Bayar/Detail + menu titik tiga.',
+      'Filter bar satu baris dengan pencarian berikon, status, tanggal, urutan, dan tombol Ekspor; aging bucket tetap tampil ringkas.',
+    ],
+  },
+  {
     version: '2.59.0',
     date: '2026-12-17',
     name: 'Aging, Notifikasi, Gabungan & Limit Kredit',

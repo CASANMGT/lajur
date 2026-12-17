@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.59.0
+# PRD - Lavishome v2.60.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.59.0 (schema 25)
+**Version:** 2.60.0 (schema 25)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -826,6 +826,7 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-185 | Aging buckets (Belum jatuh tempo, 1–30, 31–60, 61–90, >90) show totals; totals footer updates with filters | Pass |
 | AC-186 | Notification Center shows H-3, due-date, and 7-day overdue reminders with WhatsApp quick link | Pass |
 | AC-187 | Quick payment modal per row, combined payment allocation across invoices, credit limit blocking, PDF statements, and saved filters work | Pass |
+| AC-188 | Pembayaran adopts the reference UI: inline Masuk/Keluar switch, 3-column summary, card header with count/overdue chip/history link, one-row filter bar with Ekspor, simplified tables with Tempo/status under Jatuh tempo, Terima/Bayar/Detail plus ellipsis menu | Pass |
 | AC-181 | Pengiriman has Daftar Pengiriman and Riwayat Pengiriman tabs; Buat Pengiriman is a header button opening the invoice picker | Pass |
 | AC-182 | Proyek is absent from sidebar and `#/proyek` redirects to Dashboard; Settings Data shows the read-only internal & import archive | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |
