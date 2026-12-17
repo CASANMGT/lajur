@@ -431,7 +431,7 @@ function renderIncomingHistory(ctx, receipts) {
         <td class="small"><div class="row" style="gap:6px;align-items:center">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div></td>
         <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)}" role="button" tabindex="0" style="width:52px;height:52px;object-fit:cover" />` : '<span class="xs muted">—</span>'}</td>
         <td class="num strong">${fmt.money(payment.amount)}</td>
-        <td class="right"><div class="row" style="justify-content:flex-end"><button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button>${can(ctx.role, 'invoice.pay') ? `<button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</div></td>
+        <td class="right"><div class="row" style="justify-content:flex-end">${ctx.role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</div></td>
       </tr>`).join('') || `<tr><td colspan="7"><div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong><p>Pembayaran yang dicatat dari faktur muncul di sini.</p></div></td></tr>`}</tbody>
     </table></div>
     <div class="mobile-cards">
@@ -439,7 +439,7 @@ function renderIncomingHistory(ctx, receipts) {
         <div class="top"><span class="id mono">${esc(payment.id)}</span>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</div>
         <div class="small strong">${esc(invoice?.customerName ?? '—')} · ${esc(payment.invoiceId)}</div>
         <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.reference ? ` · ${esc(payment.reference)}` : ''}</div>
-        <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="row" style="gap:6px"><button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button>${can(ctx.role, 'invoice.pay') ? `<button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</span></div>
+        <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="row" style="gap:6px">${ctx.role === 'manager' ? `<button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button><button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</span></div>
       </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong></div>`}
     </div>
   </section>`;

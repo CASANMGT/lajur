@@ -111,11 +111,60 @@ function enhanceRenderedDom(route) {
   document.querySelectorAll('[role="tab"]').forEach((tab) => {
     if (tab.tagName === 'BUTTON' && !tab.hasAttribute('type')) tab.setAttribute('type', 'button');
   });
+
+  // Complete tab/pane relationship for top-level tablists.
+  const main = document.getElementById('main');
+  let tabSeq = 0;
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    if (!tabs.length) return;
+    const listSeq = tabSeq++;
+    if (!list.hasAttribute('aria-label')) {
+      const heading = main?.querySelector('h1')?.textContent?.trim();
+      list.setAttribute('aria-label', heading || 'Navigasi tab');
+    }
+    const active = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') ?? tabs[0];
+    const isTopLevelTab = list.parentElement === main && !list.closest('[role="tabpanel"]');
+    const fallbackPanelId = list.parentElement?.parentElement?.id || 'main';
+    tabs.forEach((tab, index) => {
+      if (!tab.id) tab.id = `tab-${route?.name ?? 'view'}-${listSeq}-${index}`;
+      tab.tabIndex = tab === active ? 0 : -1;
+      tab.setAttribute('aria-selected', String(tab === active));
+      tab.setAttribute('aria-controls', isTopLevelTab ? 'main-tabpanel' : (tab.getAttribute('aria-controls') || fallbackPanelId));
+    });
+    if (isTopLevelTab) {
+      let panel = document.getElementById('main-tabpanel');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'main-tabpanel';
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('tabindex', '0');
+        let anchor = list.nextSibling;
+        main.insertBefore(panel, anchor);
+        while (anchor) {
+          const next = anchor.nextSibling;
+          panel.appendChild(anchor);
+          anchor = next;
+        }
+      }
+      panel.setAttribute('aria-labelledby', active.id);
+    }
+  });
+
+  // Menu semantics + trigger/panel linkage.
+  let menuSeq = 0;
   document.querySelectorAll('.menu-panel, [data-master-kelola-menu], [data-prod-menu], [data-pay-menu], [data-stock-more]').forEach((panel) => {
+    if (!panel.id) panel.id = `menu-panel-${++menuSeq}`;
     panel.setAttribute('role', 'menu');
     panel.querySelectorAll('.menu-item').forEach((item) => item.setAttribute('role', 'menuitem'));
+    const wrap = panel.closest('.menu-wrap');
+    const trigger = wrap?.querySelector('button[aria-haspopup], button[aria-expanded]');
+    if (trigger) {
+      trigger.setAttribute('aria-haspopup', 'menu');
+      trigger.setAttribute('aria-controls', panel.id);
+    }
   });
-  document.querySelectorAll('button[aria-haspopup="true"], .menu-wrap > button[aria-expanded]').forEach((btn) => {
+  document.querySelectorAll('.menu-wrap > button[aria-expanded]').forEach((btn) => {
     btn.setAttribute('aria-haspopup', 'menu');
   });
   if (route?.name) document.documentElement.dataset.route = route.name;
@@ -377,6 +426,30 @@ export async function start() {
         trigger?.focus();
         e.preventDefault();
       }
+      return;
+    }
+    if (target?.closest?.('[role="menu"]') && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      const menu = target.closest('[role="menu"]');
+      const items = [...menu.querySelectorAll('[role="menuitem"]')].filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!items.length) return;
+      const index = items.indexOf(target.closest('[role="menuitem"]'));
+      let next = index;
+      if (e.key === 'ArrowDown') next = (index + 1) % items.length;
+      if (e.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = items.length - 1;
+      e.preventDefault();
+      items[next].focus();
+      return;
+    }
+    if (target?.matches?.('button[aria-haspopup="menu"]') && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      target.click();
+      window.setTimeout(() => {
+        const panel = target.getAttribute('aria-controls') ? document.getElementById(target.getAttribute('aria-controls')) : target.closest('.menu-wrap')?.querySelector('[role="menu"]');
+        const items = [...(panel?.querySelectorAll('[role="menuitem"]') ?? [])].filter((el) => !el.disabled && el.offsetParent !== null);
+        if (items.length) (e.key === 'ArrowUp' ? items[items.length - 1] : items[0]).focus();
+      }, 30);
       return;
     }
     if (target?.matches?.('[role="tab"]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {

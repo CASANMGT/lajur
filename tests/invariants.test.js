@@ -640,7 +640,7 @@ test('legacy datasets migrate forward without losing warehouses', () => {
     audit: [],
   };
   const migrated = migrate(legacy);
-  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.meta.version, 26);
   assert.equal(migrated.warehouses[0].active, true);
   assert.deepEqual(migrated.goodsReceipts, []);
   assert.deepEqual(migrated.fleetAssets, []);
@@ -652,7 +652,7 @@ test('v2.11 datasets gain the demo fleet and J&T/JNE during migration', () => {
   db.fleetAssets = [];
   db.transportCompanies = db.transportCompanies.filter((t) => !['jnt', 'jne'].includes(t.code));
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.meta.version, 26);
   assert.equal(migrated.transportCompanies.length, 6);
   assert.equal(migrated.fleetAssets.length, 3);
   assert.equal(migrated.sequences.fleetAsset, 3);
@@ -668,7 +668,7 @@ test('v2.13 deliveries gain a transport snapshot during migration', () => {
   delete delivery.transportId;
   delete delivery.transportName;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.meta.version, 26);
   assert.equal(migrated.deliveries[0].transportId, 'TRP-006');
   assert.equal(migrated.deliveries[0].transportName, 'JNE Express');
 });
@@ -1591,7 +1591,7 @@ test('legacy SKUs migrate into one parent product per collection with old varian
   for (const sku of db.skus) delete sku.productId;
   db.meta.version = 22;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.meta.version, 26);
   assert.equal(migrated.products.length, 2);
   assert.deepEqual(migrated.products.map((p) => p.collectionId).sort(), ['col-luna', 'col-nova']);
   assert.ok(migrated.products.every((p) => /^PRD-\d{3}$/.test(p.id) && p.code && p.name));
@@ -1616,7 +1616,7 @@ test('migration from schema 24 purges Sheer/Aria collections, variants, rolls an
   db.supplierPrices.push({ id: 'SP-X', supplierId: 'SUP-001', skuId: 'sku-aria-x', price: 55000, currency: 'IDR', unit: 'm', validFrom: '2026-10-01', validTo: '2026-12-31' });
   db.sampleStocks.push({ id: 'SS-0099', collectionId: 'col-aria', skuId: null, qty: 2, minQty: 1, warehouseId: 'wh-jkt' });
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.meta.version, 26);
   assert.equal(migrated.categories.some((c) => c.id === 'cat-sheer'), false);
   assert.equal(migrated.collections.some((c) => c.id === 'col-aria'), false);
   assert.equal(migrated.products.some((p) => p.id === 'PRD-099'), false);

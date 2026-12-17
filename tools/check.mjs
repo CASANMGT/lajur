@@ -7,7 +7,7 @@ const modules = [
   '../src/domain/seed.js', '../src/domain/master.js', '../src/domain/cleanup.js', '../src/domain/pricing.js', '../src/domain/features.js', '../src/version.js',
   '../src/domain/tasks.js', '../src/domain/shipments.js', '../src/domain/attachments.js', '../src/domain/deliveries.js',
   '../src/domain/stock-sync.js', '../src/domain/stock-plan.js', '../src/domain/customer-plan.js', '../src/domain/supplier-plan.js', '../src/domain/internal-po.js', '../src/ui/excel.js',
-  '../src/data/store.js', '../src/data/backup.js', '../src/data/auth.js',
+  '../src/data/store.js', '../src/data/migrate.js', '../src/data/idb.js', '../src/data/backup.js', '../src/data/auth.js',
   '../src/data/cloud.js', '../src/data/cloud-sync.js', '../src/data/changelog.js', '../src/data/banks.js', '../src/ui/changelog.js',
   '../src/data/simulation.js', '../src/ui/dom.js', '../src/ui/shell.js', '../src/ui/i18n.js', '../src/ui/awb.js', '../src/ui/notify.js', '../src/ui/qr-scanner.js',
   '../src/ui/views/common.js', '../src/ui/views/print.js', '../src/ui/views/dashboard.js',

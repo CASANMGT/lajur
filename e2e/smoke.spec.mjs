@@ -34,6 +34,25 @@ test.describe('Lavishome smoke + accessibility', () => {
     expect(errors).toEqual([]);
   });
 
+  test('language toggle switches html lang and back', async ({ page }) => {
+    await loginManager(page);
+    await page.locator('[data-action="toggle-lang"]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.locator('[data-action="toggle-lang"]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  });
+
+  test('IndexedDB hydrates the dataset when localStorage is unavailable', async ({ page }) => {
+    await loginManager(page);
+    await page.locator('[data-action="toggle-mode"]').click();
+    await expect(page.locator('.version-link')).toContainText('Mode Lanjutan');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('.version-link')).toContainText('Mode Lanjutan');
+  });
+
   test('mobile viewport has no page-level horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await loginManager(page);

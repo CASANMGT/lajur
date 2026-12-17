@@ -2,6 +2,27 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.73.0] – 2026-12-17
+
+**Release name: P2 Backlog, Schema 26 & Council Re-Audit.** Menyelesaikan sisa backlog P2 utama dan menaikkan schema agar migrasi sample stock per-PT benar-benar berjalan pada dataset v25 yang sudah ada.
+
+### P2 / follow-up
+- **Schema 26**: `SCHEMA_VERSION = 26`; dataset v25 menjalankan migrasi sekali lagi (sample stock composite `(collectionId, companyId, warehouseId)`, tanpa purge Sheer/Aria ulang) lalu tersimpan sebagai v26; guard/backup menerima ≤26.
+- **ARIA lanjutan**: tablist top-level dibungkus `role="tabpanel"` ber-`aria-labelledby` + `aria-controls`, roving tabindex; tab non-top-level (pay-switch) diberi `aria-controls`; menu punya `role=menu/menuitem`, `aria-controls` dari trigger, navigasi panah/Home/End; wrapper panel tidak mengganggu listener.
+- **i18n batch lanjutan**: 80+ label dashboard/master/transaksi/status diterjemahkan (ID→EN) dan toggle bahasa diuji E2E (`html[lang]`).
+- **Decomposition**: `migrate()` (±470 baris) dipindah dari `store.js` ke `src/data/migrate.js`; `store.js` ±6 KB; check list modul mencakup `migrate.js` dan `idb.js`.
+- **E2E diperluas**: 5 test Playwright + axe: navigasi & mode lanjutan, toggle bahasa, hidrasi IndexedDB saat localStorage dihapus, mobile overflow 360px, axe critical=0.
+- **Build**: entry 74 KB, CSS 65 KB, initial 139 KB, 53 chunk lazy, max chunk 98 KB; `/src/version.js` tetap disalin untuk diagnostik.
+- **Role UI pembayaran**: tombol Edit/Hapus riwayat penerimaan hanya tampil untuk manajer (domain tetap menolak non-manajer).
+- **Council re-audit**: laporan terbaru di `AUDIT-COUNCIL-v2.73.md` berisi temuan/gap dan rekomendasi prioritas berikutnya.
+
+### Verification
+- Unit: 134 passed; render/module check lolos; bundle budget OK.
+- E2E: 5 passed (termasuk IndexedDB hydration & language).
+- `npm audit --omit=dev`: 0 vulnerabilities.
+
+---
+
 ## [2.72.0] – 2026-12-17
 
 **Release name: P1-4/P1-5/P1-8: IndexedDB, Bundler & CI.** Menutup item P1-4, P1-5, P1-8, search/filter UX P2, ARIA menu, i18n batch, serta CI E2E/axe/bundle budget.

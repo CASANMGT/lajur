@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.73.0',
+    date: '2026-12-17',
+    name: 'P2 Backlog, Schema 26 & Council Re-Audit',
+    items: [
+      'Schema naik ke 26 agar dataset v25 menjalankan migrasi sample stock per-PT satu kali.',
+      'ARIA tabpanel/aria-controls/roving tabindex, menu keyboard penuh, 80+ label EN tambahan.',
+      'Migrasi dipisah ke src/data/migrate.js; E2E Playwright + axe diperluas ke 5 test termasuk hidrasi IndexedDB.',
+      'Tombol edit/hapus pembayaran hanya untuk manajer; laporan audit council terbaru tersedia.',
+    ],
+  },
+  {
     version: '2.72.0',
     date: '2026-12-17',
     name: 'P1-4/P1-5/P1-8: IndexedDB, Bundler & CI',
