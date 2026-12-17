@@ -93,6 +93,8 @@ function applyReservations(db, orderId, built, user) {
 export function createSalesOrder(db, { customerId, projectId = null, date = todayJakarta(), lines, notes = '', user }) {
   const customer = byId(db.customers, customerId);
   assert(customer, 'CUSTOMER_NOT_FOUND', 'Pelanggan tidak ditemukan.');
+  assert(customer.status !== 'inactive', 'CUSTOMER_INACTIVE',
+    `Pelanggan "${customer.name}" berstatus Nonaktif. Aktifkan kembali sebelum membuat pesanan baru.`);
   assert(Array.isArray(lines) && lines.length > 0, 'EMPTY_LINES', 'Pesanan harus memiliki minimal satu baris.');
 
   const built = buildOrderLines(db, { lines });
@@ -131,6 +133,8 @@ export function updateSalesOrder(db, {
   assert(order.status === 'draft', 'INVALID_STATUS', 'Hanya pesanan draf yang dapat diubah.');
   const customer = byId(db.customers, customerId ?? order.customerId);
   assert(customer, 'CUSTOMER_NOT_FOUND', 'Pelanggan tidak ditemukan.');
+  assert(customer.id === order.customerId || customer.status !== 'inactive', 'CUSTOMER_INACTIVE',
+    `Pelanggan "${customer.name}" berstatus Nonaktif. Pilih pelanggan aktif untuk pesanan ini.`);
   assert(Array.isArray(lines) && lines.length > 0, 'EMPTY_LINES', 'Pesanan harus memiliki minimal satu baris.');
 
   const built = buildOrderLines(db, { lines, orderId: order.id });

@@ -1074,7 +1074,7 @@ async function openStockImport(ctx) {
 
 export function openStockShare(ctx, { customerId = null } = {}) {
   const { db } = ctx;
-  const customers = (db.customers ?? []).filter((c) => c.stage !== 'dormant');
+  const customers = (db.customers ?? []).filter((c) => c.stage !== 'dormant' && c.status !== 'inactive');
   if (!customers.length) {
     toast('Belum ada pelanggan dengan nomor WhatsApp.', { tone: 'error' });
     return;

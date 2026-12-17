@@ -214,6 +214,8 @@ export function createInvoice(db, {
 }) {
   const customer = byId(db.customers, customerId);
   assert(customer, 'CUSTOMER_NOT_FOUND', 'Pelanggan tidak ditemukan.');
+  assert(customer.status !== 'inactive', 'CUSTOMER_INACTIVE',
+    `Pelanggan "${customer.name}" berstatus Nonaktif. Aktifkan kembali sebelum membuat faktur baru.`);
   assert(Array.isArray(lines) && lines.length > 0, 'EMPTY_LINES', 'Faktur harus memiliki minimal satu baris.');
   const built = lines.map((l) => {
     if (l.kind === 'part') return buildPartLine(db, l);

@@ -119,6 +119,13 @@ export function migrate(db) {
   db.customers = db.customers ?? [];
   for (const customer of db.customers) {
     customer.companyId = customer.companyId ?? 'co-jkt';
+    customer.status = customer.status === 'inactive' ? 'inactive' : 'active';
+    if (!customer.createdByName) {
+      const created = (db.audit ?? []).find((entry) => (
+        entry.entity === 'customer' && entry.action === 'buat_pelanggan' && entry.entityId === customer.id
+      ));
+      customer.createdByName = created?.userName ?? 'Sistem';
+    }
   }
   const internalGroups = new Map();
   for (const customer of db.customers) {
@@ -148,10 +155,12 @@ export function migrate(db) {
       city,
       salespersonId: companyId === 'co-bali' ? 'u-bali' : 'u-sales',
       stage: 'pelanggan',
+      status: 'active',
       nextAction: '',
       followUpDate: '',
       notes: 'Pelanggan internal antar-PT.',
       createdAt: new Date().toISOString(),
+      createdByName: 'Sistem',
       activities: [],
     });
   };

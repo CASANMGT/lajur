@@ -1,12 +1,12 @@
-/** Pelanggan: CRM, sample, deposit, riwayat. */
+/** Pelanggan: master customer, CRM, sample, deposit, riwayat. */
 
 import {
-  esc, icon, fmt, badge, swatch, toast, openModal, field, confirmAction, amountCell,
+  esc, icon, fmt, badge, toast, openModal, openDrawer, field, confirmAction, downloadFile, toCsv,
 } from '../dom.js';
-import { byId, todayJakarta } from '../../domain/core.js';
+import { byId, peekId, todayJakarta } from '../../domain/core.js';
 import {
-  CRM_STAGE, SAMPLE_MODE, createCustomer, createDeposit, createSample, customerReceivable,
-  customersForCompany, depositBalance, linkSampleToInvoice, logActivity, refundDeposit, updateCustomer,
+  CRM_STAGE, CUSTOMER_STATUS, SAMPLE_MODE, createCustomer, createDeposit, createSample, customerReceivable,
+  customersForCompany, depositBalance, isCustomerActive, linkSampleToInvoice, logActivity, refundDeposit, updateCustomer,
 } from '../../domain/crm.js';
 import { invoiceOutstanding, invoiceStatusLabel } from '../../domain/sales.js';
 import { openStockShare } from './inventory.js';
@@ -16,59 +16,294 @@ import { buildCustomerPlanFromRows, importCustomerPlan } from '../../domain/cust
 import { readExcelRows } from '../excel.js';
 import { pageHead, statCard, can } from './common.js';
 
+const PAGE_SIZE = 10;
+const listState = { q: '', status: 'all', type: 'all', page: 1, filterOpen: false };
+const ACTIVITY_LABELS = {
+  telepon: 'Telepon',
+  kunjungan: 'Kunjungan',
+  whatsapp: 'WhatsApp',
+  catatan: 'Catatan',
+  sample: 'Sample',
+  deposit: 'Deposit',
+  refund: 'Refund',
+  konversi: 'Konversi',
+  pembelian: 'Pembelian',
+  penjualan: 'Penjualan',
+};
+
+function customerType(c) {
+  if (c.internal) return { key: 'internal', label: 'Internal', tone: 'navy' };
+  const name = String(c.name ?? '').trim();
+  const company = String(c.company ?? '').trim();
+  const personalCompany = /^(rumah pribadi|pribadi|individu|perorangan|perumahan)$/i.test(company);
+  const companyLike = company && company.toLowerCase() !== name.toLowerCase() && !personalCompany;
+  const businessName = /^(pt|cv|ud|pd|fa|tbk|toko|hotel|butik|klinik|graha|yayasan|restoran|kafe|apartemen|mall|ruko|toserba|minimarket|kantor|perusahaan|pabrik|showroom)\b/i.test(name);
+  if (companyLike || businessName) return { key: 'perusahaan', label: 'Perusahaan', tone: 'ok' };
+  return { key: 'individu', label: 'Individu', tone: 'warn' };
+}
+
+function customerCode(c) {
+  return String(c.externalCode || c.id);
+}
+
+function lastActivity(c) {
+  const activities = Array.isArray(c.activities) ? c.activities : [];
+  const latest = activities.reduce((best, item) => {
+    if (!best) return item;
+    const a = `${item.at ?? ''}|${item.date ?? ''}`;
+    const b = `${best.at ?? ''}|${best.date ?? ''}`;
+    return a > b ? item : best;
+  }, null);
+  if (latest) {
+    const label = ACTIVITY_LABELS[latest.type] ?? latest.type ?? 'Aktivitas';
+    const note = String(latest.note ?? '').trim();
+    const date = latest.date || (latest.at ? String(latest.at).slice(0, 10) : '');
+    return { label: note ? `${label}: ${note}` : label, date };
+  }
+  if (c.followUpDate || c.nextAction) {
+    return {
+      label: c.nextAction ? `Follow-up: ${c.nextAction}` : 'Follow-up direncanakan',
+      date: c.followUpDate || '',
+    };
+  }
+  return null;
+}
+
+function filteredCustomers(ctx) {
+  const visible = customersForCompany(ctx.db, ctx.companyId);
+  const q = listState.q.trim().toLowerCase();
+  return visible
+    .filter((c) => {
+      if (listState.status === 'active' && !isCustomerActive(c)) return false;
+      if (listState.status === 'inactive' && isCustomerActive(c)) return false;
+      if (listState.type !== 'all' && customerType(c).key !== listState.type) return false;
+      if (!q) return true;
+      const haystack = [
+        c.id, c.externalCode, c.name, c.company, c.contactName, c.phone, c.whatsapp, c.email, c.address, c.city, c.notes,
+      ].filter(Boolean).join(' ').toLowerCase();
+      return haystack.includes(q);
+    })
+    .sort((a, b) => {
+      const activeOrder = Number(!isCustomerActive(a)) - Number(!isCustomerActive(b));
+      if (activeOrder) return activeOrder;
+      return String(a.name ?? '').localeCompare(String(b.name ?? ''), 'id', { sensitivity: 'base' })
+        || String(a.id).localeCompare(String(b.id));
+    });
+}
+
+function filterCount() {
+  return Number(listState.status !== 'all') + Number(listState.type !== 'all');
+}
+
+function pageData(rows) {
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  listState.page = Math.min(Math.max(1, listState.page), totalPages);
+  const startIndex = (listState.page - 1) * PAGE_SIZE;
+  const pageRows = rows.slice(startIndex, startIndex + PAGE_SIZE);
+  const total = rows.length;
+  return {
+    total,
+    totalPages,
+    page: listState.page,
+    pageRows,
+    start: total ? startIndex + 1 : 0,
+    end: total ? startIndex + pageRows.length : 0,
+  };
+}
+
+function pageNumbers(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, current, current - 1, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((n) => pages.add(n));
+  if (current >= total - 2) [total - 1, total - 2, total - 3].forEach((n) => pages.add(n));
+  const sorted = [...pages].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out = [];
+  let previous = 0;
+  for (const n of sorted) {
+    if (previous && n - previous > 1) out.push('gap');
+    out.push(n);
+    previous = n;
+  }
+  return out;
+}
+
+function actionsHtml(role, c) {
+  const active = isCustomerActive(c);
+  const buttons = [];
+  buttons.push(`<a class="icon-btn" href="#/pelanggan/${esc(c.id)}" aria-label="Lihat ${esc(c.name)}" title="Lihat detail">${icon('eye')}</a>`);
+  if (can(role, 'customer.edit')) {
+    buttons.push(`<button class="icon-btn" type="button" data-cust-act="edit" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name)}" title="Edit">${icon('pencil')}</button>`);
+    if (!c.internal) {
+      buttons.push(active
+        ? `<button class="icon-btn cust-act-danger" type="button" data-cust-act="deactivate" data-id="${esc(c.id)}" aria-label="Nonaktifkan ${esc(c.name)}" title="Nonaktifkan">${icon('trash')}</button>`
+        : `<button class="icon-btn" type="button" data-cust-act="activate" data-id="${esc(c.id)}" aria-label="Aktifkan ${esc(c.name)}" title="Aktifkan kembali">${icon('refresh')}</button>`);
+    }
+  }
+  return `<div class="cust-actions">${buttons.join('')}</div>`;
+}
+
+function rowsHtml(role, rows) {
+  if (!rows.length) {
+    return `<tr><td colspan="11"><div class="empty">${icon('users')}<strong>Belum ada customer</strong><p>Ubah kata kunci/filter atau tambah customer baru.</p></div></td></tr>`;
+  }
+  return rows.map((c) => {
+    const type = customerType(c);
+    const status = CUSTOMER_STATUS[isCustomerActive(c) ? 'active' : 'inactive'];
+    const activity = lastActivity(c);
+    const meta = [c.company && c.company !== c.name ? c.company : '', c.shared ? 'Dibagi antar-PT' : ''].filter(Boolean).join(' · ');
+    return `<tr data-href="#/pelanggan/${esc(c.id)}" tabindex="0" role="link">
+      <td>${badge(type.label, type.tone, { dot: false })}</td>
+      <td><span class="mono small strong">${esc(customerCode(c))}</span></td>
+      <td><strong>${esc(c.name)}</strong>${meta ? `<div class="xs muted">${esc(meta)}</div>` : ''}</td>
+      <td class="small">${c.address ? esc(c.address) : '<span class="muted">—</span>'}${c.city ? `<div class="xs muted">${esc(c.city)}</div>` : ''}</td>
+      <td class="small">${esc(c.contactName || '—')}</td>
+      <td class="small nowrap">${esc(c.phone || c.whatsapp || '—')}</td>
+      <td>${badge(status.label, status.tone, { dot: false })}</td>
+      <td class="cust-activity">${activity
+        ? `<span class="act-text small" title="${esc(activity.label)}">${esc(activity.label)}</span><div class="xs muted">${esc(activity.date || '')}</div>`
+        : '<span class="xs muted">Belum ada aktivitas</span>'}</td>
+      <td class="small">${esc(c.createdByName || 'Sistem')}</td>
+      <td class="small nowrap">${c.updatedAt ? esc(fmt.datetime(c.updatedAt)) : '<span class="muted">—</span>'}</td>
+      <td class="right">${actionsHtml(role, c)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function cardsHtml(role, rows) {
+  if (!rows.length) {
+    return `<div class="empty">${icon('users')}<strong>Belum ada customer</strong><p>Ubah kata kunci/filter atau tambah customer baru.</p></div>`;
+  }
+  return rows.map((c) => {
+    const type = customerType(c);
+    const status = CUSTOMER_STATUS[isCustomerActive(c) ? 'active' : 'inactive'];
+    const activity = lastActivity(c);
+    return `<div class="roll-card cust-card" data-href="#/pelanggan/${esc(c.id)}" role="link" tabindex="0">
+      <div class="top">
+        <span class="id">${esc(customerCode(c))}</span>
+        <span class="row" style="gap:4px">${badge(type.label, type.tone, { dot: false })}${badge(status.label, status.tone, { dot: false })}</span>
+      </div>
+      <div class="small strong">${esc(c.name)}</div>
+      <div class="xs muted">${esc([c.company && c.company !== c.name ? c.company : '', c.contactName, c.phone || c.whatsapp].filter(Boolean).join(' · ') || '—')}</div>
+      <div class="xs muted">${esc([c.address, c.city].filter(Boolean).join(' · ') || 'Alamat belum diisi')}</div>
+      <div class="cust-card-meta">
+        <div class="kv"><span>Aktivitas terakhir</span><strong class="xs">${activity ? esc(activity.label) : 'Belum ada aktivitas'}</strong>${activity?.date ? `<span class="xs muted">${esc(activity.date)}</span>` : ''}</div>
+        <div class="kv"><span>Diedit pada</span><strong class="xs">${c.updatedAt ? esc(fmt.datetime(c.updatedAt)) : '—'}</strong></div>
+      </div>
+      <div class="cust-card-actions">${actionsHtml(role, c)}</div>
+    </div>`;
+  }).join('');
+}
+
+function pagerHtml(data) {
+  const info = `Menampilkan ${data.start.toLocaleString('id-ID')}–${data.end.toLocaleString('id-ID')} dari ${data.total.toLocaleString('id-ID')} data`;
+  if (data.totalPages <= 1) return `<div class="cust-pagination"><span class="xs muted">${info}</span></div>`;
+  const pages = pageNumbers(data.page, data.totalPages).map((item) => (
+    item === 'gap'
+      ? '<span class="pager-gap" aria-hidden="true">…</span>'
+      : `<button class="pager-btn ${item === data.page ? 'active' : ''}" type="button" data-cust-page="${item}" ${item === data.page ? 'aria-current="page"' : ''} aria-label="Halaman ${item}">${item}</button>`
+  )).join('');
+  return `<div class="cust-pagination">
+    <span class="xs muted">${info}</span>
+    <div class="pager" aria-label="Navigasi halaman customer">
+      <button class="pager-btn" type="button" data-cust-page="${data.page - 1}" ${data.page === 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">‹</button>
+      ${pages}
+      <button class="pager-btn" type="button" data-cust-page="${data.page + 1}" ${data.page === data.totalPages ? 'disabled' : ''} aria-label="Halaman berikutnya">›</button>
+    </div>
+  </div>`;
+}
+
+function renderListBody(ctx) {
+  const data = pageData(filteredCustomers(ctx));
+  const rows = document.getElementById('cust-rows');
+  if (rows) rows.innerHTML = rowsHtml(ctx.role, data.pageRows);
+  const cards = document.getElementById('cust-cards');
+  if (cards) cards.innerHTML = cardsHtml(ctx.role, data.pageRows);
+  const pager = document.getElementById('cust-pagination');
+  if (pager) pager.innerHTML = pagerHtml(data);
+  const count = document.getElementById('cust-filter-count');
+  if (count) count.textContent = filterCount() ? ` (${filterCount()})` : '';
+}
+
 export function render(ctx) {
   if (ctx.route.id) return renderDetail(ctx);
 
   const { db, role } = ctx;
   const visible = customersForCompany(db, ctx.companyId);
-  const rows = visible.map((c) => {
-    const projects = db.projects.filter((p) => p.customerId === c.id && p.status !== 'cancelled');
-    const samples = db.samples.filter((s) => s.customerId === c.id);
-    const receivable = customerReceivable(db, c.id);
-    const deposit = db.deposits.filter((d) => d.customerId === c.id).reduce((a, d) => a + depositBalance(d), 0);
-    return { c, projects, samples, receivable, deposit };
-  }).sort((a, b) => b.receivable - a.receivable || a.c.name.localeCompare(b.c.name));
-
-  const pipeline = rows.filter((r) => ['prospek', 'sample', 'negosiasi'].includes(r.c.stage));
+  const activeCount = visible.filter(isCustomerActive).length;
+  const inactiveCount = visible.length - activeCount;
+  const data = pageData(filteredCustomers(ctx));
+  const activeFilters = filterCount();
 
   return `
-    ${pageHead({
-      eyebrow: 'CRM',
-      title: 'Pelanggan',
-      sub: 'Profil, proyek, buku sample, deposit, piutang, dan riwayat aktivitas dalam satu tempat.',
-      actions: `${can(role, 'customer.create') ? `<button class="btn btn-primary" type="button" data-act="new-customer">${icon('plus')} Pelanggan baru</button><button class="btn" type="button" data-act="import-customers">${icon('upload')} Impor Excel</button>` : ''}`,
-    })}
-    <div class="kpi-strip" style="margin-bottom:16px">
-      ${statCard({ label: 'Total pelanggan', value: String(visible.length), meta: `${pipeline.length} dalam pipeline · ${visible.filter((c) => c.shared).length} dibagi antar-PT`, iconName: 'users' })}
-      ${statCard({ label: 'Piutang', value: fmt.money(rows.reduce((a, r) => a + r.receivable, 0)), meta: 'Saldo faktur terbit', tone: 'warn' })}
-      ${statCard({ label: 'Deposit terbuka', value: fmt.money(rows.reduce((a, r) => a + r.deposit, 0)), meta: 'Kewajiban ke pelanggan', tone: 'warn' })}
-      ${statCard({ label: 'Buku sample aktif', value: String(db.samples.filter((s) => s.status === 'active').length), meta: `${db.samples.filter((s) => s.status === 'converted').length} terkonversi`, iconName: 'spark' })}
+    <div class="page-head cust-head">
+      <div>
+        <h1>Master Customer</h1>
+        <nav class="cust-crumb" aria-label="Breadcrumb">
+          <a href="#/master">${icon('home')} Master Data</a>
+          <span aria-hidden="true">›</span>
+          <span>Customer</span>
+        </nav>
+      </div>
+      <div class="page-actions">
+        ${can(role, 'customer.create') ? `<button class="btn" type="button" data-act="import-customers">${icon('upload')} Import</button>` : ''}
+        <button class="btn" type="button" data-act="export-customers">${icon('download')} Export</button>
+        ${can(role, 'customer.create') ? `<button class="btn btn-primary" type="button" data-act="new-customer">${icon('plus')} Tambah Customer</button>` : ''}
+      </div>
     </div>
 
-    <section class="card">
+    <div class="cust-kpis">
+      <div class="cust-kpi total">
+        <span class="cust-kpi-icon">${icon('users')}</span>
+        <div><div class="label">Total Customer</div><div class="value">${visible.length.toLocaleString('id-ID')}</div></div>
+      </div>
+      <div class="cust-kpi active">
+        <span class="cust-kpi-icon">${icon('checkCircle')}</span>
+        <div><div class="label">Aktif</div><div class="value">${activeCount.toLocaleString('id-ID')}</div></div>
+      </div>
+      <div class="cust-kpi inactive">
+        <span class="cust-kpi-icon">${icon('pause')}</span>
+        <div><div class="label">Nonaktif</div><div class="value">${inactiveCount.toLocaleString('id-ID')}</div></div>
+      </div>
+    </div>
+
+    <section class="card cust-card-wrap" id="cust-table-card">
+      <div class="cust-toolbar">
+        <div class="search cust-search">
+          ${icon('search')}
+          <input class="input" id="cust-search" type="search" placeholder="Cari kode, nama, alamat, atau kontak..." value="${esc(listState.q)}" aria-label="Cari customer" />
+        </div>
+        <button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="cust-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="cust-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>
+      </div>
+      <div class="cust-filter-panel" id="cust-filter-panel" ${listState.filterOpen ? '' : 'hidden'}>
+        <div class="field">
+          <label for="cust-filter-status">Status</label>
+          <select class="select" id="cust-filter-status">
+            <option value="all" ${listState.status === 'all' ? 'selected' : ''}>Semua status</option>
+            <option value="active" ${listState.status === 'active' ? 'selected' : ''}>Aktif</option>
+            <option value="inactive" ${listState.status === 'inactive' ? 'selected' : ''}>Nonaktif</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cust-filter-type">Tipe</label>
+          <select class="select" id="cust-filter-type">
+            <option value="all" ${listState.type === 'all' ? 'selected' : ''}>Semua tipe</option>
+            <option value="perusahaan" ${listState.type === 'perusahaan' ? 'selected' : ''}>Perusahaan</option>
+            <option value="individu" ${listState.type === 'individu' ? 'selected' : ''}>Individu</option>
+            <option value="internal" ${listState.type === 'internal' ? 'selected' : ''}>Internal</option>
+          </select>
+        </div>
+        <button class="btn btn-ghost" type="button" data-act="reset-customer-filter">Reset</button>
+      </div>
       <div class="table-wrap desktop-table">
-        <table class="data">
-          <thead><tr><th>Pelanggan</th><th>Stage</th><th class="hide-sm">Aksi berikutnya</th><th class="num">Piutang</th><th class="num">Deposit</th></tr></thead>
-          <tbody>${rows.map(({ c, projects, samples, receivable, deposit }) => `<tr data-href="#/pelanggan/${c.id}" tabindex="0" role="link">
-            <td><strong>${esc(c.name)}</strong><div class="xs muted">${esc(c.company || c.city || '')} · ${projects.length} proyek · ${samples.length} buku sample</div><div class="xs muted">WA ${esc(c.whatsapp || c.phone || '—')}</div></td>
-            <td>${badge(CRM_STAGE[c.stage]?.label ?? c.stage, CRM_STAGE[c.stage]?.tone ?? 'muted')}</td>
-            <td class="hide-sm">${esc(c.nextAction || '—')}<div class="xs muted">${esc(c.followUpDate || '')}</div></td>
-            <td class="num ${receivable ? 'strong' : 'muted'}">${receivable ? fmt.money(receivable) : '—'}</td>
-            <td class="num">${deposit ? fmt.money(deposit) : '—'}</td>
-          </tr>`).join('')}</tbody>
+        <table class="data cust-table">
+          <thead><tr>
+            <th>Tipe</th><th>Kode Customer</th><th>Nama Customer</th><th>Alamat</th><th>Kontak Person</th><th>No. Telp</th><th>Status</th><th>Aktivitas Terakhir</th><th>Dibuat Oleh</th><th>Diedit Pada</th><th class="right">Aksi</th>
+          </tr></thead>
+          <tbody id="cust-rows">${rowsHtml(role, data.pageRows)}</tbody>
         </table>
       </div>
-      <div class="mobile-cards">
-        ${rows.map(({ c, projects, receivable, deposit }) => `<a class="roll-card" href="#/pelanggan/${c.id}" style="color:inherit;text-decoration:none">
-          <div class="top"><span class="small strong">${esc(c.name)}</span>${badge(CRM_STAGE[c.stage]?.label ?? c.stage, CRM_STAGE[c.stage]?.tone ?? 'muted')}</div>
-          <div class="xs muted">${esc(c.company || '')} · ${projects.length} proyek</div>
-          <div class="grid3">
-            <div class="kv"><span>Piutang</span><strong>${fmt.money(receivable)}</strong></div>
-            <div class="kv"><span>Deposit</span><strong>${fmt.money(deposit)}</strong></div>
-            <div class="kv"><span>Follow-up</span><strong class="xs">${esc(c.followUpDate || '—')}</strong></div>
-          </div>
-        </a>`).join('')}
-      </div>
+      <div class="mobile-cards" id="cust-cards">${cardsHtml(role, data.pageRows)}</div>
+      <div id="cust-pagination">${pagerHtml(data)}</div>
     </section>`;
 }
 
@@ -88,22 +323,25 @@ function renderDetail(ctx) {
   const receivable = customerReceivable(db, c.id);
   const openDeposit = deposits.reduce((a, d) => a + depositBalance(d), 0);
 
+  const active = isCustomerActive(c);
+  const statusInfo = CUSTOMER_STATUS[active ? 'active' : 'inactive'];
   const actions = [];
   if (can(role, 'customer.edit')) actions.push(`<button class="btn" data-act="edit">${icon('settings')} Edit</button>`);
-  if (can(role, 'sample.create')) actions.push(`<button class="btn" data-act="new-sample">${icon('spark')} Beri buku sample</button>`);
+  if (active && can(role, 'sample.create')) actions.push(`<button class="btn" data-act="new-sample">${icon('spark')} Beri buku sample</button>`);
   if (can(role, 'stock.view')) actions.push(`<button class="btn" data-act="share-stock">${icon('phone')} Info stok WA</button>`);
-  if (can(role, 'deposit.create')) actions.push(`<button class="btn btn-primary" data-act="new-deposit">${icon('wallet')} Terima deposit</button>`);
+  if (active && can(role, 'deposit.create')) actions.push(`<button class="btn btn-primary" data-act="new-deposit">${icon('wallet')} Terima deposit</button>`);
   if (can(role, 'customer.edit')) actions.push(`<button class="btn" data-act="log">${icon('plus')} Catat aktivitas</button>`);
 
   return `
     <div class="page-head">
       <div>
         <a class="small strong" href="#/pelanggan">← Semua pelanggan</a>
-        <div class="row" style="margin-top:6px"><h1>${esc(c.name)}</h1>${badge(CRM_STAGE[c.stage]?.label ?? c.stage, CRM_STAGE[c.stage]?.tone ?? 'muted')}</div>
+        <div class="row" style="margin-top:6px"><h1>${esc(c.name)}</h1>${badge(statusInfo.label, statusInfo.tone, { dot: false })} ${badge(CRM_STAGE[c.stage]?.label ?? c.stage, CRM_STAGE[c.stage]?.tone ?? 'muted')}</div>
         <p class="sub">${esc(c.company || '')} ${c.city ? `· ${esc(c.city)}` : ''} · PIC sales ${esc(byId(db.users, c.salespersonId)?.name ?? '—')}${c.contactName ? ` · PIC terima ${esc(c.contactName)}` : ''}</p>
       </div>
       <div class="page-actions">${actions.join('')}</div>
     </div>
+    ${!isCustomerActive(c) ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Pelanggan nonaktif.</strong> Riwayat, piutang, dan deposit tetap tersimpan. Aktifkan kembali melalui Edit atau tombol aktifkan di daftar customer untuk membuat transaksi baru.</div></div>` : ''}
 
     <div class="grid grid-main">
       <div class="stack">
@@ -178,7 +416,7 @@ function renderDetail(ctx) {
         <section class="card card-pad">
           <h2>Aktivitas</h2>
           <ul class="timeline" style="margin-top:10px">
-            ${(c.activities ?? []).map((a) => `<li><div class="t-head"><strong>${esc(a.type)}</strong><time>${esc(a.date)}</time></div><div class="t-body">${esc(a.note)} · ${esc(a.by)}</div></li>`).join('') || '<li class="muted small">Belum ada aktivitas.</li>'}
+            ${(c.activities ?? []).map((a) => `<li><div class="t-head"><strong>${esc(ACTIVITY_LABELS[a.type] ?? a.type)}</strong><time>${esc(a.date)}</time></div><div class="t-body">${esc(a.note)} · ${esc(a.by)}</div></li>`).join('') || '<li class="muted small">Belum ada aktivitas.</li>'}
           </ul>
         </section>
       </div>
@@ -192,9 +430,13 @@ function renderDetail(ctx) {
           <hr class="divider" />
           <div class="stack-sm">
             <div class="row-between"><span class="small muted">PIC penerimaan</span><span class="small">${esc(c.contactName || '—')}</span></div>
-            <div class="row-between"><span class="small muted">Kode pelanggan</span><span class="small mono">${esc(c.externalCode || '—')}</span></div>
+            <div class="row-between"><span class="small muted">Kode pelanggan</span><span class="small mono">${esc(c.externalCode || c.id)}</span></div>
+            <div class="row-between"><span class="small muted">Tipe</span><span class="small">${esc(customerType(c).label)}</span></div>
+            <div class="row-between"><span class="small muted">Status</span><span class="small">${badge(statusInfo.label, statusInfo.tone, { dot: false })}</span></div>
+            <div class="row-between"><span class="small muted">Dibuat oleh</span><span class="small">${esc(c.createdByName || 'Sistem')}</span></div>
+            <div class="row-between"><span class="small muted">Diedit pada</span><span class="small">${c.updatedAt ? esc(fmt.datetime(c.updatedAt)) : '—'}</span></div>
             <div class="row-between"><span class="small muted">NPWP</span><span class="small mono">${esc(c.npwp || '-')}</span></div>
-          <div class="row-between"><span class="small muted">Telepon</span><span class="small">${esc(c.phone || '-')}</span></div>
+            <div class="row-between"><span class="small muted">Telepon</span><span class="small">${esc(c.phone || '-')}</span></div>
             <div class="row-between"><span class="small muted">WhatsApp</span><span class="small">${esc(c.whatsapp || c.phone || '—')}</span></div>
             <div class="row-between"><span class="small muted">Email</span><span class="small">${esc(c.email || '—')}</span></div>
             <div class="row-between"><span class="small muted">Alamat</span><span class="small right">${esc(c.address || '—')}</span></div>
@@ -230,50 +472,91 @@ function renderDetail(ctx) {
 /* Actions                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function openEdit(ctx, c) {
-  openModal({
-    title: 'Edit pelanggan',
+function openCustomerDrawer(ctx, c = null) {
+  const editing = Boolean(c);
+  const code = editing ? customerCode(c) : peekId(ctx.db, 'customer', 'CUS', 4);
+  const val = (key, fallback = '') => esc(c?.[key] ?? fallback);
+  const active = isCustomerActive(c);
+  openDrawer({
+    title: editing ? 'Edit Customer' : 'Tambah Customer',
+    description: editing
+      ? 'Perbarui data master customer. Status Nonaktif menyimpan riwayat tanpa mengizinkan transaksi baru.'
+      : 'Lengkapi data customer. Kode customer dibuat otomatis oleh sistem.',
     submitLabel: 'Simpan',
-    wide: true,
-    body: `<div class="form-grid">
-      ${field('Nama', `<input class="input" name="name" value="${esc(c.name)}" required />`)}
-      ${field('Perusahaan', `<input class="input" name="company" value="${esc(c.company)}" />`)}
-      ${field('PIC penerimaan', `<input class="input" name="contactName" value="${esc(c.contactName ?? '')}" placeholder="Nama PIC di lokasi pengiriman" />`, { hint: 'Dipakai di surat jalan dan konfirmasi terima.' })}
-      ${field('NPWP (opsional)', `<input class="input" name="npwp" value="${esc(c.npwp ?? '')}" placeholder="00.000.000.0-000.000" maxlength="24" />`, { hint: 'Dipakai untuk faktur pajak. Boleh dikosongkan.' })}
-      ${field('Telepon', `<input class="input" name="phone" value="${esc(c.phone)}" />`)}
-      ${field('Nomor WhatsApp', `<input class="input" name="whatsapp" value="${esc(c.whatsapp ?? c.phone ?? '')}" placeholder="08xx-xxxx-xxxx" />`)}
-      ${field('Email', `<input class="input" name="email" value="${esc(c.email)}" />`)}
-      ${field('Alamat', `<input class="input" name="address" value="${esc(c.address)}" />`, { full: true })}
-      ${field('Kota', `<input class="input" name="city" value="${esc(c.city)}" />`)}
-      ${field('Stage', `<select class="select" name="stage">${Object.entries(CRM_STAGE).map(([k, v]) => `<option value="${k}" ${c.stage === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>`)}
-      ${field('Aksi berikutnya', `<input class="input" name="nextAction" value="${esc(c.nextAction)}" />`, { full: true })}
-      ${field('Tanggal follow-up', `<input class="input" type="date" name="followUpDate" value="${esc(c.followUpDate)}" />`)}
-      ${field('Catatan', `<input class="input" name="notes" value="${esc(c.notes)}" />`)}
+    cancelLabel: 'Batal',
+    body: `<div class="form-grid drawer-form">
+      ${field('Kode Customer', `<input class="input" value="${esc(code)}" readonly />`, { hint: editing ? 'Kode sistem / kode eksternal customer.' : 'Otomatis oleh sistem.' })}
+      ${field('Nama Customer *', `<input class="input" name="name" value="${val('name')}" required autocomplete="off" />`)}
+      ${field('Perusahaan', `<input class="input" name="company" value="${val('company')}" />`)}
+      ${field('Kontak Person', `<input class="input" name="contactName" value="${val('contactName')}" placeholder="Nama PIC" />`)}
+      ${field('No. Telepon', `<input class="input" name="phone" value="${val('phone')}" inputmode="tel" />`)}
+      ${field('WhatsApp', `<input class="input" name="whatsapp" value="${val('whatsapp', c?.phone ?? '')}" placeholder="08xx-xxxx-xxxx" inputmode="tel" />`)}
+      ${field('Email', `<input class="input" type="email" name="email" value="${val('email')}" />`)}
+      ${field('Kota', `<input class="input" name="city" value="${val('city')}" />`)}
+      ${field('Status *', `<select class="select" name="status"><option value="active" ${active ? 'selected' : ''}>Aktif</option><option value="inactive" ${!active ? 'selected' : ''}>Nonaktif</option></select>`)}
+      ${field('Stage CRM', `<select class="select" name="stage">${Object.entries(CRM_STAGE).map(([k, stage]) => `<option value="${k}" ${(c?.stage ?? 'prospek') === k ? 'selected' : ''}>${esc(stage.label)}</option>`).join('')}</select>`)}
+      ${field('NPWP (opsional)', `<input class="input" name="npwp" value="${val('npwp')}" placeholder="00.000.000.0-000.000" maxlength="24" />`, { hint: 'Dipakai untuk faktur pajak. Boleh dikosongkan.' })}
+      ${field('Alamat', `<textarea class="textarea" name="address" rows="3" placeholder="Alamat lengkap pengiriman">${val('address')}</textarea>`, { full: true })}
+      ${field('Aksi berikutnya', `<input class="input" name="nextAction" value="${val('nextAction')}" />`, { full: true })}
+      ${field('Tanggal follow-up', `<input class="input" type="date" name="followUpDate" value="${val('followUpDate')}" />`)}
+      ${field('Catatan', `<input class="input" name="notes" value="${val('notes')}" />`, { full: true })}
     </div>`,
     onSubmit(form, close) {
-      ctx.store.update((db) => updateCustomer(db, {
-        id: c.id,
-        user: ctx.user,
-        patch: {
-          name: form.name.value.trim(),
-          company: form.company.value,
-          contactName: form.contactName.value,
-          npwp: form.npwp.value,
-          phone: form.phone.value,
-          whatsapp: form.whatsapp.value,
-          email: form.email.value,
-          address: form.address.value,
-          city: form.city.value,
-          stage: form.stage.value,
-          nextAction: form.nextAction.value,
-          followUpDate: form.followUpDate.value,
-          notes: form.notes.value,
-        },
-      }));
+      const payload = {
+        name: form.name.value.trim(),
+        company: form.company.value.trim(),
+        contactName: form.contactName.value.trim(),
+        phone: form.phone.value.trim(),
+        whatsapp: form.whatsapp.value.trim(),
+        email: form.email.value.trim(),
+        city: form.city.value.trim(),
+        status: form.status.value === 'inactive' ? 'inactive' : 'active',
+        stage: form.stage.value,
+        npwp: form.npwp.value,
+        address: form.address.value.trim(),
+        nextAction: form.nextAction.value.trim(),
+        followUpDate: form.followUpDate.value,
+        notes: form.notes.value.trim(),
+      };
+      if (!payload.name) throw new Error('Nama customer wajib diisi.');
+      if (!payload.whatsapp && payload.phone) payload.whatsapp = payload.phone;
+      if (editing) {
+        ctx.store.update((db) => updateCustomer(db, { id: c.id, user: ctx.user, patch: payload }));
+        close();
+        toast('Profil customer diperbarui.', { tone: 'success' });
+        return;
+      }
+      const created = ctx.store.update((db) => createCustomer(db, {
+        ...payload,
+        companyId: ctx.companyId,
+        salespersonId: ctx.user.id,
+      }, ctx.user));
       close();
-      toast('Profil pelanggan diperbarui.', { tone: 'success' });
+      window.location.hash = `#/pelanggan/${created.id}`;
+      toast('Customer dibuat.', { tone: 'success' });
     },
   });
+}
+
+function exportCustomers(ctx) {
+  const rows = filteredCustomers(ctx);
+  const data = [
+    ['Kode Customer', 'Nama Customer', 'Perusahaan', 'Tipe', 'Kontak Person', 'No. Telepon', 'WhatsApp', 'Email', 'Alamat', 'Kota', 'Status', 'Stage', 'Aktivitas Terakhir', 'Dibuat Oleh', 'Diedit Pada'],
+    ...rows.map((c) => {
+      const activity = lastActivity(c);
+      return [
+        customerCode(c), c.name ?? '', c.company ?? '', customerType(c).label, c.contactName ?? '',
+        c.phone ?? '', c.whatsapp ?? '', c.email ?? '', c.address ?? '', c.city ?? '',
+        isCustomerActive(c) ? 'Aktif' : 'Nonaktif',
+        CRM_STAGE[c.stage]?.label ?? c.stage ?? '',
+        activity ? `${activity.label}${activity.date ? ` (${activity.date})` : ''}` : '',
+        c.createdByName ?? 'Sistem',
+        c.updatedAt ? fmt.datetime(c.updatedAt) : '',
+      ];
+    }),
+  ];
+  downloadFile(`lavishome-customer-${todayJakarta()}.csv`, toCsv(data), 'text/csv');
+  toast(`${rows.length.toLocaleString('id-ID')} data customer diekspor.`, { tone: 'success' });
 }
 
 function openSample(ctx, c) {
@@ -412,46 +695,7 @@ function openActivity(ctx, c) {
 }
 
 export function openCreate(ctx) {
-  openModal({
-    title: 'Pelanggan baru',
-    submitLabel: 'Simpan pelanggan',
-    wide: true,
-    body: `<div class="form-grid">
-      ${field('Nama', `<input class="input" name="name" required />`)}
-      ${field('Perusahaan', `<input class="input" name="company" />`)}
-      ${field('PIC penerimaan', `<input class="input" name="contactName" placeholder="Nama PIC di lokasi pengiriman" />`)}
-      ${field('NPWP (opsional)', `<input class="input" name="npwp" placeholder="00.000.000.0-000.000" maxlength="24" />`, { hint: 'Dipakai untuk faktur pajak. Boleh dikosongkan.' })}
-      ${field('Telepon', `<input class="input" name="phone" />`)}
-      ${field('Nomor WhatsApp', `<input class="input" name="whatsapp" placeholder="08xx-xxxx-xxxx" />`)}
-      ${field('Email', `<input class="input" name="email" />`)}
-      ${field('Kota', `<input class="input" name="city" />`)}
-      ${field('Stage', `<select class="select" name="stage">${Object.entries(CRM_STAGE).map(([k, v]) => `<option value="${k}" ${k === 'prospek' ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>`)}
-      ${field('Alamat', `<input class="input" name="address" />`, { full: true })}
-      ${field('Aksi berikutnya', `<input class="input" name="nextAction" />`, { full: true })}
-      ${field('Follow-up', `<input class="input" type="date" name="followUpDate" />`)}
-    </div>`,
-    onSubmit(form, close) {
-      const customer = ctx.store.update((db) => createCustomer(db, {
-        name: form.name.value,
-        company: form.company.value,
-        companyId: ctx.companyId,
-        contactName: form.contactName.value,
-        npwp: form.npwp.value,
-        phone: form.phone.value,
-        whatsapp: form.whatsapp.value || form.phone.value,
-        email: form.email.value,
-        address: form.address.value,
-        city: form.city.value,
-        stage: form.stage.value,
-        nextAction: form.nextAction.value,
-        followUpDate: form.followUpDate.value,
-        salespersonId: ctx.user.id,
-      }, ctx.user));
-      close();
-      window.location.hash = `#/pelanggan/${customer.id}`;
-      toast('Pelanggan dibuat.', { tone: 'success' });
-    },
-  });
+  openCustomerDrawer(ctx);
 }
 
 function openCustomerImport(ctx) {
@@ -544,9 +788,9 @@ export function mount(ctx) {
   if (ctx.route.id) {
     const c = ctx.db.customers.find((x) => x.id === ctx.route.id);
     if (!c) return;
-    document.querySelector('[data-act="edit"]')?.addEventListener('click', () => openEdit(ctx, c));
+    document.querySelector('[data-act="edit"]')?.addEventListener('click', () => openCustomerDrawer(ctx, c));
     document.querySelector('[data-act="new-sample"]')?.addEventListener('click', () => openSample(ctx, c));
-  document.querySelector('[data-act="share-stock"]')?.addEventListener('click', () => openStockShare(ctx, { customerId: c.id }));
+    document.querySelector('[data-act="share-stock"]')?.addEventListener('click', () => openStockShare(ctx, { customerId: c.id }));
     document.querySelector('[data-act="new-deposit"]')?.addEventListener('click', () => openDeposit(ctx, c));
     document.querySelector('[data-act="log"]')?.addEventListener('click', () => openActivity(ctx, c));
     document.querySelectorAll('[data-act="refund"]').forEach((btn) => btn.addEventListener('click', () => {
@@ -563,9 +807,101 @@ export function mount(ctx) {
     return;
   }
 
-  document.querySelector('[data-act="new-customer"]')?.addEventListener('click', () => openCreate(ctx));
+  mountList(ctx);
+}
+
+function mountList(ctx) {
+  const search = document.getElementById('cust-search');
+  let searchTimer = 0;
+  search?.addEventListener('input', () => {
+    listState.q = search.value;
+    listState.page = 1;
+    clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => renderListBody(ctx), 100);
+  });
+
+  document.querySelector('[data-act="toggle-filter"]')?.addEventListener('click', (e) => {
+    const panel = document.getElementById('cust-filter-panel');
+    if (!panel) return;
+    listState.filterOpen = panel.hidden;
+    panel.hidden = !listState.filterOpen;
+    e.currentTarget.setAttribute('aria-expanded', listState.filterOpen ? 'true' : 'false');
+  });
+
+  document.getElementById('cust-filter-status')?.addEventListener('change', (e) => {
+    listState.status = e.target.value;
+    listState.page = 1;
+    renderListBody(ctx);
+  });
+  document.getElementById('cust-filter-type')?.addEventListener('change', (e) => {
+    listState.type = e.target.value;
+    listState.page = 1;
+    renderListBody(ctx);
+  });
+  document.querySelector('[data-act="reset-customer-filter"]')?.addEventListener('click', () => {
+    Object.assign(listState, { q: '', status: 'all', type: 'all', page: 1 });
+    if (search) search.value = '';
+    const status = document.getElementById('cust-filter-status');
+    if (status) status.value = 'all';
+    const type = document.getElementById('cust-filter-type');
+    if (type) type.value = 'all';
+    renderListBody(ctx);
+  });
+
+  document.querySelector('[data-act="new-customer"]')?.addEventListener('click', () => openCustomerDrawer(ctx));
   document.querySelector('[data-act="import-customers"]')?.addEventListener('click', () => openCustomerImport(ctx));
-  document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
-    window.location.hash = tr.dataset.href.replace('#', '');
-  }));
+  document.querySelector('[data-act="export-customers"]')?.addEventListener('click', () => exportCustomers(ctx));
+
+  const card = document.getElementById('cust-table-card');
+  card?.addEventListener('click', async (e) => {
+    const action = e.target.closest('[data-cust-act]');
+    if (action) {
+      e.preventDefault();
+      e.stopPropagation();
+      const c = ctx.db.customers.find((x) => x.id === action.dataset.id);
+      if (!c) return;
+      if (action.dataset.custAct === 'edit') {
+        openCustomerDrawer(ctx, c);
+        return;
+      }
+      if (action.dataset.custAct === 'deactivate') {
+        const ok = await confirmAction({
+          title: 'Nonaktifkan pelanggan?',
+          message: `${c.name} akan berstatus Nonaktif. Riwayat transaksi tetap tersimpan, tetapi pelanggan tidak dapat dipilih untuk transaksi baru.`,
+          confirmLabel: 'Nonaktifkan',
+          tone: 'danger',
+        });
+        if (!ok) return;
+        ctx.store.update((db) => updateCustomer(db, { id: c.id, user: ctx.user, patch: { status: 'inactive' } }));
+        toast('Pelanggan dinonaktifkan.', { tone: 'success' });
+        return;
+      }
+      if (action.dataset.custAct === 'activate') {
+        ctx.store.update((db) => updateCustomer(db, { id: c.id, user: ctx.user, patch: { status: 'active' } }));
+        toast('Pelanggan diaktifkan kembali.', { tone: 'success' });
+      }
+      return;
+    }
+    const pageBtn = e.target.closest('[data-cust-page]');
+    if (pageBtn) {
+      e.preventDefault();
+      const page = Number(pageBtn.dataset.custPage);
+      if (!Number.isFinite(page)) return;
+      listState.page = page;
+      renderListBody(ctx);
+      document.getElementById('cust-table-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+    if (e.target.closest('a[href]')) return;
+    const target = e.target.closest('[data-href]');
+    if (target) window.location.hash = target.dataset.href.replace('#', '');
+  });
+  card?.addEventListener('keydown', (e) => {
+    if (!['Enter', ' '].includes(e.key)) return;
+    if (e.target.closest('button, a, input, select, textarea')) return;
+    const target = e.target.closest('[data-href]');
+    if (!target) return;
+    e.preventDefault();
+    window.location.hash = target.dataset.href.replace('#', '');
+  });
 }

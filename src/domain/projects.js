@@ -35,9 +35,11 @@ export function requireProject(db, id) {
 }
 
 export function createProject(db, { customerId, name, location, targetDate, notes = '', instructions = '', requirements = [], user }) {
-  assert(byId(db.customers, customerId), 'CUSTOMER_NOT_FOUND', 'Pelanggan tidak ditemukan.');
-  assert(name && name.trim(), 'NAME_REQUIRED', 'Nama proyek wajib diisi.');
   const customer = byId(db.customers, customerId);
+  assert(customer, 'CUSTOMER_NOT_FOUND', 'Pelanggan tidak ditemukan.');
+  assert(customer.status !== 'inactive', 'CUSTOMER_INACTIVE',
+    `Pelanggan "${customer.name}" berstatus Nonaktif. Aktifkan kembali sebelum membuat proyek baru.`);
+  assert(name && name.trim(), 'NAME_REQUIRED', 'Nama proyek wajib diisi.');
   const project = {
     id: nextId(db, 'project', 'PRJ', 3),
     companyId: customer.companyId ?? user?.companyId ?? 'co-jkt',

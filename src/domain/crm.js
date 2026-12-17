@@ -19,6 +19,22 @@ export const CRM_STAGE = {
   dormant: { label: 'Dormant', tone: 'danger' },
 };
 
+export const CUSTOMER_STATUS = {
+  active: { label: 'Aktif', tone: 'ok' },
+  inactive: { label: 'Nonaktif', tone: 'warn' },
+};
+
+export function isCustomerActive(customer) {
+  return customer?.status !== 'inactive';
+}
+
+export function assertActiveCustomer(customer) {
+  assert(customer, 'CUSTOMER_NOT_FOUND', 'Pelanggan tidak ditemukan.');
+  assert(isCustomerActive(customer), 'CUSTOMER_INACTIVE',
+    `Pelanggan "${customer.name}" berstatus Nonaktif. Aktifkan kembali sebelum membuat transaksi baru.`);
+  return customer;
+}
+
 export function getCustomer(db, id) {
   return db.customers.find((c) => c.id === id) ?? null;
 }
@@ -82,10 +98,12 @@ export function createCustomer(db, input, user) {
     city: input.city ?? '',
     salespersonId: input.salespersonId ?? 'u-sales',
     stage: input.stage ?? 'prospek',
+    status: input.status === 'inactive' ? 'inactive' : 'active',
     nextAction: input.nextAction ?? '',
     followUpDate: input.followUpDate ?? '',
     notes: input.notes ?? '',
     createdAt: isoNow(),
+    createdByName: user?.name ?? 'Sistem',
     activities: [],
   };
   db.customers.push(customer);
@@ -97,6 +115,7 @@ export function createCustomer(db, input, user) {
 export function updateCustomer(db, { id, patch, user }) {
   const c = requireCustomer(db, id);
   const clean = patch.npwp === undefined ? patch : { ...patch, npwp: normalizeNpwp(patch.npwp) };
+  if (clean.status !== undefined) clean.status = clean.status === 'inactive' ? 'inactive' : 'active';
   Object.assign(c, clean, { updatedAt: isoNow() });
   audit(db, user, 'ubah_pelanggan', 'customer', c.id, Object.keys(clean).join(','));
   return c;
@@ -415,7 +434,7 @@ export function createSample(db, {
   customerId, skuId, rollId = null, qtyMm = null, mode = 'free', amount = 0,
   date = todayJakarta(), notes = '', fromStockId = null, user,
 }) {
-  const customer = requireCustomer(db, customerId);
+  const customer = assertActiveCustomer(requireCustomer(db, customerId));
   let stock = null;
   let roll = null;
   let piece = null;
@@ -545,7 +564,7 @@ export function createSample(db, {
 export function createSampleBook(db, {
   name, customerId, date = todayJakarta(), items, notes = '', user,
 }) {
-  const customer = requireCustomer(db, customerId);
+  const customer = assertActiveCustomer(requireCustomer(db, customerId));
   const cleanName = String(name ?? '').trim();
   assert(cleanName.length >= 2, 'INVALID_NAME', 'Nama buku sample minimal 2 karakter.');
   assert(Array.isArray(items) && items.length > 0, 'EMPTY_ITEMS', 'Buku sample harus memiliki minimal satu sample koleksi.');
@@ -660,7 +679,7 @@ export function depositBalance(deposit) {
 }
 
 export function createDeposit(db, { customerId, kind = 'indent', amount, date = todayJakarta(), sampleId = null, note = '', user }) {
-  requireCustomer(db, customerId);
+  assertActiveCustomer(requireCustomer(db, customerId));
   const value = money(amount);
   assert(value > 0, 'INVALID_AMOUNT', 'Nominal deposit harus lebih dari 0.');
   assert(['indent', 'sample'].includes(kind), 'INVALID_KIND', 'Jenis deposit tidak dikenal.');

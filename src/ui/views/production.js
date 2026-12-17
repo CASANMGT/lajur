@@ -186,7 +186,7 @@ function openCreate(ctx) {
   const rollOptions = (wh) => db.rolls
     .filter((r) => r.warehouseId === wh && !r.transit && r.status === 'available' && availableMm(r) > 0)
     .map((r) => `<option value="${r.id}">${esc(r.id)} · ${esc(r.lot)} · ${fmt.m(availableMm(r))}</option>`).join('');
-  const customers = db.customers.filter((c) => c.stage !== 'dormant');
+  const customers = db.customers.filter((c) => c.stage !== 'dormant' && c.status !== 'inactive');
   const projects = db.projects.filter((p) => !['handover', 'cancelled'].includes(p.status));
 
   openModal({

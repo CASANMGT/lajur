@@ -383,7 +383,7 @@ function openSampleRequest(ctx, stock) {
 
 function openGiveStock(ctx, stock) {
   const collection = byId(ctx.db.collections, stock.collectionId);
-  const customers = ctx.db.customers.filter((c) => c.stage !== 'dormant');
+  const customers = ctx.db.customers.filter((c) => c.stage !== 'dormant' && c.status !== 'inactive');
   if (!customers.length) {
     toast('Belum ada pelanggan untuk menerima buku sample.', { tone: 'error' });
     return;

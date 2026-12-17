@@ -105,6 +105,7 @@ export function importCustomerPlan(db, { plan, user } = {}) {
       address: item.address || '',
       city: item.city || '',
       stage: item.stage || 'pelanggan',
+      status: item.active === false ? 'inactive' : 'active',
       salespersonId: user?.id || 'u-sales',
       nextAction: '',
       followUpDate: '',

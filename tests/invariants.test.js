@@ -19,10 +19,12 @@ import { createPO, receivePO } from '../src/domain/purchasing.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
 import {
-  applyDepositToInvoice, createSample, createSampleBook, createCustomer, createSampleRequest,
-  customersForCompany, decideSampleRequest, giveSampleBook, procureSampleStock, refundDeposit,
-  sampleCollectionStats, sampleCustomerStats, updateSampleStock,
+  applyDepositToInvoice, createDeposit, createSample, createSampleBook, createCustomer, createSampleRequest,
+  customersForCompany, decideSampleRequest, giveSampleBook, isCustomerActive, logActivity, procureSampleStock, refundDeposit,
+  sampleCollectionStats, sampleCustomerStats, updateCustomer, updateSampleStock,
 } from '../src/domain/crm.js';
+import { createSalesOrder } from '../src/domain/orders.js';
+import * as customersView from '../src/ui/views/customers.js';
 import { changeSellPrice, sellPriceHistory } from '../src/domain/pricing.js';
 import { invoicesWithoutDelivery } from '../src/domain/deliveries.js';
 import { exportBackup, importBackup, validateBackup } from '../src/data/backup.js';
@@ -620,7 +622,7 @@ test('legacy datasets migrate forward without losing warehouses', () => {
     audit: [],
   };
   const migrated = migrate(legacy);
-  assert.equal(migrated.meta.version, 21);
+  assert.equal(migrated.meta.version, 22);
   assert.equal(migrated.warehouses[0].active, true);
   assert.deepEqual(migrated.goodsReceipts, []);
   assert.deepEqual(migrated.fleetAssets, []);
@@ -632,7 +634,7 @@ test('v2.11 datasets gain the demo fleet and J&T/JNE during migration', () => {
   db.fleetAssets = [];
   db.transportCompanies = db.transportCompanies.filter((t) => !['jnt', 'jne'].includes(t.code));
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 21);
+  assert.equal(migrated.meta.version, 22);
   assert.equal(migrated.transportCompanies.length, 6);
   assert.equal(migrated.fleetAssets.length, 3);
   assert.equal(migrated.sequences.fleetAsset, 3);
@@ -648,7 +650,7 @@ test('v2.13 deliveries gain a transport snapshot during migration', () => {
   delete delivery.transportId;
   delete delivery.transportName;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 21);
+  assert.equal(migrated.meta.version, 22);
   assert.equal(migrated.deliveries[0].transportId, 'TRP-006');
   assert.equal(migrated.deliveries[0].transportName, 'JNE Express');
 });
@@ -1257,4 +1259,117 @@ test('movement log filters by type, warehouse, date and search text', () => {
   assert.equal(future.length, 0);
   const limited = movementLog(db, { limit: 2 });
   assert.equal(limited.length, Math.min(2, all.length));
+});
+
+test('customer migration defaults status active and backfills created-by from audit', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const target = db.customers[0];
+  delete target.status;
+  delete target.createdByName;
+  db.audit.unshift({
+    id: 'AUD-LEGACY', at: '2026-01-02T03:04:05.000Z', by: 'u-sales', userName: 'Henny',
+    action: 'buat_pelanggan', entity: 'customer', entityId: target.id, detail: target.name,
+  });
+  const second = db.customers[1];
+  delete second.createdByName;
+  second.status = 'inactive';
+  const migrated = migrate(db);
+  const first = migrated.customers.find((c) => c.id === target.id);
+  assert.equal(first.status, 'active');
+  assert.equal(first.createdByName, 'Henny');
+  const inactive = migrated.customers.find((c) => c.id === second.id);
+  assert.equal(inactive.status, 'inactive');
+  assert.ok(inactive.createdByName);
+  assert.equal(migrated.customers.every((c) => ['active', 'inactive'].includes(c.status)), true);
+});
+
+test('inactive customers are blocked from new transactions but keep history', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const customer = createCustomer(db, {
+    name: 'Customer Uji Nonaktif', company: 'PT Uji', phone: '081200000001', companyId: 'co-jkt',
+  }, MGR);
+  assert.equal(customer.status, 'active');
+  assert.equal(customer.createdByName, 'Arif');
+  updateCustomer(db, { id: customer.id, patch: { status: 'inactive' }, user: MGR });
+  assert.equal(isCustomerActive(customer), false);
+
+  const roll = db.rolls.find((r) => r.status === 'available' && (r.reservedMm || 0) === 0 && r.currentMm > 10000);
+  expectError(() => createInvoice(db, {
+    customerId: customer.id,
+    lines: [{ kind: 'fabric', rollId: roll.id, qtyMm: 5000 }],
+    user: SALES,
+  }), 'CUSTOMER_INACTIVE');
+  expectError(() => createSalesOrder(db, {
+    customerId: customer.id,
+    lines: [{ kind: 'fabric', rollId: roll.id, mode: 'cut', qtyMm: 5000 }],
+    user: SALES,
+  }), 'CUSTOMER_INACTIVE');
+  expectError(() => createProject(db, {
+    customerId: customer.id, name: 'Proyek nonaktif', user: SALES, requirements: [],
+  }), 'CUSTOMER_INACTIVE');
+  expectError(() => createSample(db, {
+    customerId: customer.id, skuId: roll.skuId, rollId: roll.id, qtyMm: 500, mode: 'free', user: SALES,
+  }), 'CUSTOMER_INACTIVE');
+  expectError(() => createDeposit(db, {
+    customerId: customer.id, kind: 'indent', amount: 100000, user: SALES,
+  }), 'CUSTOMER_INACTIVE');
+
+  updateCustomer(db, { id: customer.id, patch: { status: 'active' }, user: MGR });
+  assert.equal(isCustomerActive(customer), true);
+  const invoice = createInvoice(db, {
+    customerId: customer.id,
+    lines: [{ kind: 'fabric', rollId: roll.id, qtyMm: 5000 }],
+    user: SALES,
+  });
+  assert.equal(invoice.customerId, customer.id);
+});
+
+test('customer import maps inactive contact state to Nonaktif status', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const rows = [
+    ['INDEX KONTAK', 'KODE KONTAK', 'NAMA LENGKAP KONTAK', 'NO. TELP. UTAMA', 'ALAMAT PENGIRIMAN', 'KOTA ALAMAT PENGIRIMAN', 'KONTAK AKTIF'],
+    ['CTCS-9', 'OFF', 'TOKO NONAKTIF UJI', '081299990000', 'Jl. Lama 2', 'DENPASAR', '0'],
+  ];
+  const plan = buildCustomerPlanFromRows(rows, { date: '2026-12-17', source: 'nonaktif.xlsx' });
+  const result = importCustomerPlan(db, { plan, user: MGR });
+  assert.equal(result.created, 1);
+  const created = db.customers.find((customer) => customer.name === 'TOKO NONAKTIF UJI');
+  assert.equal(created.status, 'inactive');
+  assert.equal(created.stage, 'prospek');
+});
+
+test('customer list renders KPIs, status, last activity, pagination and drawer', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const inactive = createCustomer(db, {
+    name: 'Zeta Nonaktif Uji', phone: '081277770001', companyId: 'co-jkt', status: 'inactive',
+  }, MGR);
+  const active = createCustomer(db, {
+    name: 'Alpha Aktif Uji', phone: '081277770002', companyId: 'co-jkt',
+    contactName: 'Rina', address: 'Jl. Uji No. 1', city: 'Jakarta', nextAction: 'Kirim penawaran',
+    followUpDate: '2026-12-20',
+  }, MGR);
+  logActivity(db, { customerId: active.id, type: 'whatsapp', note: 'Follow up sample', user: MGR });
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'pelanggan', id: null, query: {} },
+  };
+  const html = customersView.render(ctx);
+  assert.match(html, /Master Customer/);
+  assert.match(html, /Total Customer/);
+  assert.match(html, /Cari kode, nama, alamat, atau kontak\.\.\./);
+  assert.match(html, /Tambah Customer/);
+  assert.match(html, /Aktivitas Terakhir/);
+  assert.match(html, /Status/);
+  assert.match(html, /Nonaktif/);
+  assert.match(html, /WhatsApp: Follow up sample/);
+  assert.match(html, /Zeta Nonaktif Uji/);
+  assert.equal(inactive.status, 'inactive');
+  assert.match(html, new RegExp(active.id));
+
+  for (let i = 0; i < 12; i += 1) {
+    createCustomer(db, { name: `Customer Tambahan ${String(i).padStart(2, '0')}`, phone: `08128888${String(i).padStart(4, '0')}`, companyId: 'co-jkt' }, MGR);
+  }
+  const paged = customersView.render(ctx);
+  assert.match(paged, /data-cust-page="2"/);
+  assert.match(paged, /dari 21 data/);
 });

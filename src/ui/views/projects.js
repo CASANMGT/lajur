@@ -198,7 +198,7 @@ function renderDetail(ctx) {
 
 export function openCreate(ctx) {
   const { db } = ctx;
-  const customers = db.customers.filter((c) => c.stage !== 'dormant');
+  const customers = db.customers.filter((c) => c.stage !== 'dormant' && c.status !== 'inactive');
   const skuOptions = db.skus.filter((s) => s.active).map((s) => `<option value="${s.id}">${esc(s.collectionName)} ${esc(s.colourName || s.colourCode)} — ${esc(s.code)}</option>`).join('');
   const partOptions = db.parts.map((p) => `<option value="${p.id}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('');
   const defaultWh = ctx.ui.warehouseId === 'all' ? 'wh-jkt' : ctx.ui.warehouseId;

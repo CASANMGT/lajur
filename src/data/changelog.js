@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.45.0',
+    date: '2026-12-17',
+    name: 'Master Customer & Status Pelanggan',
+    items: [
+      'Halaman Master Customer baru: KPI Total/Aktif/Nonaktif, pencarian, filter status/tipe, tabel padat, pagination 10 baris, Export CSV, dan panel Tambah/Edit dari kanan.',
+      'Status customer Aktif/Nonaktif tersimpan di data (default Aktif); customer Nonaktif tetap menyimpan riwayat tetapi diblokir dari transaksi baru.',
+      'Kolom Aktivitas Terakhir menampilkan aktivitas CRM atau follow-up terbaru; timeline lengkap tetap di halaman detail.',
+      'Kolom Tipe, Kode Customer, Dibuat Oleh, dan Diedit Pada diisi dari data yang ada tanpa field foto/logo baru.',
+      'Migrasi data lama mengisi status Aktif dan nama pembuat dari audit.',
+    ],
+  },
+  {
     version: '2.44.1',
     date: '2026-12-17',
     name: 'Urutan Menu Business Transactions',

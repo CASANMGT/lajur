@@ -188,7 +188,7 @@ function openEditOrder(ctx, order) {
   const { db } = ctx;
   const defaultWh = order.lines.find((l) => l.kind === 'part')?.warehouseId
     ?? (ctx.ui.warehouseId === 'all' ? db.warehouses.find((w) => w.active !== false)?.id : ctx.ui.warehouseId);
-  const customers = db.customers.filter((c) => c.stage !== 'dormant' || c.id === order.customerId);
+  const customers = db.customers.filter((c) => (c.stage !== 'dormant' && c.status !== 'inactive') || c.id === order.customerId);
   const projects = db.projects.filter((p) => p.status !== 'cancelled' || p.id === order.projectId);
   const partIds = new Set(db.partStock.filter((s) => s.qty > 0).map((s) => s.partId));
 

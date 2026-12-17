@@ -76,6 +76,10 @@ const PATHS = {
   spool: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4a8 8 0 0 0 8 8"/>',
   boxOpen: '<path d="m3 9 9-5 9 5-9 5z"/><path d="M3 9v9l9 5 9-5V9"/><path d="M12 14v9"/>',
   route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h7"/>',
+  eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  pencil: '<path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="m14 7 3 3"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
 };
 
 export function icon(name, className = 'ico') {
@@ -287,6 +291,116 @@ export function openModal({
     });
   }
   return { form, close, modal };
+}
+
+/** Right-side slide-over drawer with the same form lifecycle as openModal. */
+export function openDrawer({
+  title,
+  description = '',
+  body,
+  submitLabel = 'Simpan',
+  cancelLabel = 'Batal',
+  onSubmit = null,
+  onMount = null,
+  onClose = null,
+  danger = false,
+  autoFocus = true,
+}) {
+  const root = document.getElementById('modal-root');
+  if (!root) return null;
+  closeModal();
+  lastFocus = document.activeElement;
+  activeOnClose = onClose;
+  root.innerHTML = `
+    <button type="button" class="drawer-scrim scrim" data-modal-close aria-label="Tutup panel" tabindex="-1"></button>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <div class="titles" style="flex:1">
+          <h2 id="drawer-title">${esc(title)}</h2>
+          ${description ? `<p>${esc(description)}</p>` : ''}
+        </div>
+        <button type="button" class="icon-btn" data-modal-close aria-label="Tutup">${icon('x')}</button>
+      </div>
+      <form novalidate>
+        <div class="drawer-body">
+          <div data-modal-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
+          ${body}
+        </div>
+        <div class="drawer-foot">
+          <button type="button" class="btn btn-ghost" data-modal-close>${esc(cancelLabel)}</button>
+          <span class="spacer"></span>
+          <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="submit">${esc(submitLabel)}</button>
+        </div>
+      </form>
+    </aside>`;
+
+  const drawer = root.querySelector('.drawer');
+  const scrim = root.querySelector('.drawer-scrim');
+  const form = root.querySelector('form');
+  const errorBox = root.querySelector('[data-modal-error]');
+  const close = () => closeModal();
+  activeModal = { close };
+  document.body.style.overflow = 'hidden';
+  window.requestAnimationFrame(() => {
+    scrim?.classList.add('open');
+    drawer?.classList.add('open');
+  });
+
+  root.querySelectorAll('[data-modal-close]').forEach((btn) => btn.addEventListener('click', close));
+  scrim?.addEventListener('click', close);
+
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusables = [...drawer.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  activeKeyHandler = onKey;
+
+  const firstField = drawer.querySelector('input:not([readonly]):not([type=hidden]), select, textarea');
+  if (autoFocus) {
+    if (firstField) window.setTimeout(() => firstField.focus(), 60);
+    else drawer.querySelector('button')?.focus();
+  }
+
+  if (onMount) onMount(form, close);
+
+  if (onSubmit) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submit = form.querySelector('button[type=submit]');
+      errorBox.hidden = true;
+      submit?.setAttribute('disabled', 'disabled');
+      try {
+        await onSubmit(form, close);
+      } catch (err) {
+        errorBox.innerHTML = `${icon('alert')}<div><strong>${esc(err.message ?? 'Terjadi kesalahan')}</strong>${
+          err.detail ? `<div class="xs">${esc(typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))}</div>` : ''
+        }</div>`;
+        errorBox.hidden = false;
+        errorBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } finally {
+        submit?.removeAttribute('disabled');
+      }
+    });
+  }
+  return { form, close, drawer };
 }
 
 /**

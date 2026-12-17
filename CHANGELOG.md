@@ -2,6 +2,32 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.45.0] – 2026-12-17
+
+**Release name: Master Customer & Status Pelanggan.** Redesigns the Customer master page and adds a real customer status with activity columns.
+
+### Added
+
+- **Master Customer** page: breadcrumb, **Import / Export / + Tambah Customer** actions, and three KPI cards (**Total Customer**, **Aktif**, **Nonaktif**).
+- Search by code, name, address, contact or phone, plus Filter panel (Status and Tipe) with reset and active-filter count.
+- Dense table with Tipe, Kode Customer, Nama Customer, Alamat, Kontak Person, No. Telp, Status, Aktivitas Terakhir, Dibuat Oleh, Diedit Pada, and row actions (view, edit, deactivate/reactivate). Mobile cards and 10-row pagination included.
+- Right-side **Tambah/Edit Customer** drawer with Status field (default **Aktif**).
+- CSV export of the currently filtered customer list.
+- `status` (`active` / `inactive`) and `createdByName` on customers; migration backfills existing rows as active and reads the creator from audit entries. Schema bumped to **22**.
+
+### Changed
+
+- **Nonaktif** customers keep all history, receivables, deposits and detail timeline, but are hidden from new-transaction pickers and rejected by invoice, sales order, project, sample and deposit creation. The trash action now deactivates/activates instead of deleting.
+- Customer detail shows status, type, creator and edit time; sample/deposit create buttons are hidden while inactive.
+- Excel customer import maps an inactive contact state (`KONTAK AKTIF` = 0/no) to **Nonaktif**.
+- Last activity in the list uses the latest CRM activity or follow-up date; the full timeline stays on the detail page.
+
+### Verification
+
+- `node --test`: **109 passed**; module check **64/64**; render check passes.
+
+---
+
 ## [2.44.1] – 2026-12-17
 
 **Release name: Urutan Menu Business Transactions.** Reorders the sidebar group to match the requested sequence.

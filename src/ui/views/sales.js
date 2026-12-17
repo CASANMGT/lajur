@@ -403,8 +403,8 @@ export function openInvoice(ctx, presetRollId = null, docType = 'invoice', optio
   </div>`;
 
   const customerList = internal
-    ? db.customers.filter((c) => c.internal && c.companyId === sellerCompanyId && c.linkedCompanyId === buyerCompanyId)
-    : customersForCompany(db, sellerCompanyId).filter((c) => !c.internal && c.stage !== 'dormant');
+    ? db.customers.filter((c) => c.internal && c.status !== 'inactive' && c.companyId === sellerCompanyId && c.linkedCompanyId === buyerCompanyId)
+    : customersForCompany(db, sellerCompanyId).filter((c) => !c.internal && c.stage !== 'dormant' && c.status !== 'inactive');
   const customerOptions = customerList
     .map((c) => `<option value="${c.id}" ${sku && c.id === 'CUS-0002' ? 'selected' : ''}>${esc(c.name)}${c.company ? ` — ${esc(c.company)}` : ''}</option>`)
     .join('');
@@ -940,7 +940,9 @@ function deliveryFields(db, delivery, customer, user = null, invoice = null) {
   const selectedFleetId = delivery?.fleetAssetId ?? assignedFleet(delivery?.driverId)?.id ?? '';
   const address = delivery?.address ?? customer?.address ?? '';
   const chosenCustomerId = delivery?.recipientCustomerId ?? delivery?.customerId ?? customer?.id ?? '';
-  const customers = [...customersForCompany(db, user?.companyId ?? 'co-jkt')].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const customers = [...customersForCompany(db, user?.companyId ?? 'co-jkt')]
+    .filter((c) => c.status !== 'inactive' || c.id === chosenCustomerId)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const picUsers = (db.users ?? []).filter((u) => u.active !== false);
   const selectedPicId = delivery?.picUserId ?? picUsers.find((u) => u.name === delivery?.pic)?.id ?? user?.id ?? '';
   const picValue = delivery?.pic ?? picUsers.find((u) => u.id === selectedPicId)?.name ?? user?.name ?? '';
