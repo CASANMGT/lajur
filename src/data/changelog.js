@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.64.0',
+    date: '2026-12-17',
+    name: 'Cloud Sync Otomatis Aktif',
+    items: [
+      'Cloud sync kini aktif otomatis di semua browser/perangkat tanpa perlu isi kunci manual; workspace lavishome dan API /api/cloud terpasang dari build.',
+      'Perangkat yang sudah punya data lokal mempertahankan datanya dan mengirim sebagai revisi terbaru; perangkat baru menarik data terbaru dari cloud.',
+      'Tombol Matikan di Pengaturan → Data tetap berfungsi sebagai opt-out khusus perangkat tersebut.',
+      'Indikator cloud di topbar langsung aktif (Cloud rev N / Sync…) dan bisa diklik untuk sinkron semua data.',
+    ],
+  },
+  {
     version: '2.63.0',
     date: '2026-12-17',
     name: 'Swatch Varian Seragam & Indikator Sync',

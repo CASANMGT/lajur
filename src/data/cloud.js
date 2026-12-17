@@ -7,6 +7,7 @@
 const CONFIG_KEY = 'lajur.v2.cloud';
 const REVISION_KEY = 'lajur.v2.cloud.revision';
 const DIRTY_KEY = 'lajur.v2.cloud.dirty';
+const OFF_KEY = 'lajur.v2.cloud.off';
 
 export const CLOUD_ERROR = {
   CONFIG: 'Belum dikonfigurasi. Isi kunci sinkronisasi dan workspace.',
@@ -21,8 +22,7 @@ function readJson(key, fallback) {
   }
 }
 
-export function readCloudConfig() {
-  const raw = readJson(CONFIG_KEY, null);
+function normalizeConfig(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const url = String(raw.url || '').trim().replace(/\/+$/, '');
   return {
@@ -31,6 +31,29 @@ export function readCloudConfig() {
     workspace: String(raw.workspace || '').trim(),
     auto: raw.auto !== false,
   };
+}
+
+function defaultConfig() {
+  const def = typeof globalThis !== 'undefined' ? globalThis.__LAJUR_CLOUD_DEFAULT__ : null;
+  if (!def || typeof def !== 'object' || !def.key || !def.workspace) return null;
+  return normalizeConfig({ url: def.url || '', key: def.key, workspace: def.workspace, auto: def.auto !== false });
+}
+
+export function isDefaultCloudConfig() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(OFF_KEY) === '1') return false;
+    if (typeof localStorage !== 'undefined' && readJson(CONFIG_KEY, null)) return false;
+  } catch { /* ignore */ }
+  return Boolean(defaultConfig());
+}
+
+export function readCloudConfig() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(OFF_KEY) === '1') return null;
+  } catch { /* ignore */ }
+  const raw = readJson(CONFIG_KEY, null);
+  if (raw && typeof raw === 'object') return normalizeConfig(raw);
+  return defaultConfig();
 }
 
 export function cloudConfigured(config = readCloudConfig()) {
@@ -46,6 +69,7 @@ export function saveCloudConfig(patch) {
   delete next.secret;
   delete next.anonKey;
   localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
+  localStorage.removeItem(OFF_KEY);
   return next;
 }
 
@@ -53,6 +77,8 @@ export function clearCloudConfig() {
   localStorage.removeItem(CONFIG_KEY);
   localStorage.removeItem(REVISION_KEY);
   localStorage.removeItem(DIRTY_KEY);
+  // Keep cloud disabled on this device even when a build-time default config exists.
+  localStorage.setItem(OFF_KEY, '1');
 }
 
 /** Local edits not yet accepted by the cloud. */

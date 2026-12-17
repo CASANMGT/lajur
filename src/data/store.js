@@ -51,6 +51,7 @@ export const storage = {
 const state = {
   dataset: 'main',
   db: null,
+  loadedFromSeed: false,
   ui: { ...defaultUi },
   listeners: new Set(),
 };
@@ -734,6 +735,7 @@ export const store = {
     const ui = readJson(keys.ui);
     if (ui && ui.role) state.ui = { ...defaultUi, ...ui };
     state.dataset = 'main';
+    state.loadedFromSeed = !readJson(keys.main);
     state.db = loadDataset('main');
     return state;
   },
@@ -752,6 +754,9 @@ export const store = {
   },
   get simExists() {
     return Boolean(readJson(keys.sim));
+  },
+  get loadedFromSeed() {
+    return Boolean(state.loadedFromSeed);
   },
 
   subscribe(fn) {

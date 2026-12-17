@@ -2,6 +2,27 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.64.0] – 2026-12-17
+
+**Release name: Cloud Sync Otomatis Aktif.** Configures cloud sync out of the box for all browsers/devices.
+
+### Changed
+
+- **Build-time default cloud config:** `tools/build.mjs` injects `window.__LAJUR_CLOUD_DEFAULT__` into `public/index.html` from Vercel env (`LAJUR_SYNC_KEY`, workspace `lavishome`, same-origin `/api/cloud`). Local `tools/serve.mjs` injects the same from `.env.local`. No manual localStorage setup needed on any device.
+- **`src/data/cloud.js`:** `readCloudConfig()` falls back to the injected default (stored settings still override); `clearCloudConfig()` sets a per-device opt-out marker (`lajur.v2.cloud.off`) so "Matikan" still works; `saveCloudConfig()` clears the opt-out marker.
+- **First-run sync safety:** `store.loadedFromSeed` tracks fresh devices. On first run with default config:
+  - Existing device with local data: keeps local dataset, marks dirty, and pushes it to cloud as the newest revision.
+  - Fresh device (seeded): pulls the latest cloud revision.
+- **Cloud workspace refreshed:** prior rev 6 backed up to temp; current schema-25 seed pushed as **rev 7** on workspace `lavishome`.
+- Topbar cloud chip now becomes active automatically (`Cloud rev N` / `Sync…`) and pushes all data when clicked.
+
+### Verification
+
+- `node --test`: **128 passed**; module check **69/69**; render check passes.
+- Build output contains injected default config for workspace `lavishome`; live API GET returns revision 7 with current dataset.
+
+---
+
 ## [2.63.0] – 2026-12-17
 
 **Release name: Swatch Varian Seragam & Indikator Sync.** Follows the two recommended fixes for cross-device consistency.
