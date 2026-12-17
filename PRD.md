@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.66.0
+# PRD - Lavishome v2.67.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.66.0 (schema 25)
+**Version:** 2.67.0 (schema 25)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -833,6 +833,7 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-192 | Cloud sync configured automatically via build-injected default workspace/key; existing local data is pushed as newest revision, fresh devices pull latest; per-device opt-out marker works | Pass |
 | AC-193 | Produk & Varian shows Tambah Koleksi directly; manager modal buttons say Tambah Koleksi/Tambah Kategori; creating a collection reopens manager modal and prepares its parent product | Pass |
 | AC-194 | Product cards have Edit Koleksi; delete is blocked when variants/rolls/sample stock exist; archive toggles product active; product search/filter; bulk Excel/CSV variant import; Roll/Stok indicator links to filtered Stok & Roll | Pass |
+| AC-195 | Previous rich cloud dataset restored as revision 14 (50 collections, 36 products, 261 variants, 2195 rolls, 22 customers) and cloud bootstrap pulls remote first (no local overwrite) | Pass |
 | AC-181 | Pengiriman has Daftar Pengiriman and Riwayat Pengiriman tabs; Buat Pengiriman is a header button opening the invoice picker | Pass |
 | AC-182 | Proyek is absent from sidebar and `#/proyek` redirects to Dashboard; Settings Data shows the read-only internal & import archive | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |

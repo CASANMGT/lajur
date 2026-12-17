@@ -2,6 +2,25 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.67.0] – 2026-12-17
+
+**Release name: Restore Data Lama ke Cloud.** Restores the previous rich dataset (47+ collections, 263 variants, 2203 rolls) to the shared cloud workspace and prevents local pushes from overwriting it.
+
+### Changed
+
+- **Old cloud dataset restored:** recovered the rev-6 backup (schema 21, 51 collections, 263 SKUs, 2203 rolls, 22 customers, 42 sample collections), migrated it through schema 25 (Sheer/Aria purged per v2.52 rule, parent products auto-created, sample stocks merged, users/settings migrated), and pushed it as cloud **revision 14**:
+  - 50 collections, 36 parent products, 261 variants, 2195 rolls, 22 customers.
+  - Previous rev 13 backed up to temp before overwrite.
+- **Cloud bootstrap safety fixed:** first run with the build-time default config now marks the device as bootstrapped and **pulls remote with `preferRemote`** once (cloud authoritative) instead of pushing local data; subsequent loads use normal last-write-wins. This stops older devices from overwriting restored data.
+- Existing devices should hard refresh (`Ctrl + Shift + R`) to load v2.67.0 and pull revision 14 automatically.
+
+### Verification
+
+- `node --test`: **129 passed**; module check **70/70**; render check passes.
+- Live API GET `/api/cloud?workspace=lavishome` returns **revision 14**, schema 25, 50 collections / 36 products / 261 SKUs / 2195 rolls / 22 customers.
+
+---
+
 ## [2.66.0] – 2026-12-17
 
 **Release name: Koleksi Lanjutan, Filter, Import & Stok Varian.** Completes the recommended Produk & Varian improvements.

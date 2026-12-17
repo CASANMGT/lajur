@@ -6,8 +6,8 @@
 import { store } from './store.js';
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup.js';
 import {
-  cloudConfigured, cloudPull, cloudPush, getLocalCloudRevision, isCloudDirty, isDefaultCloudConfig, readCloudConfig,
-  setCloudDirty, setLocalCloudRevision,
+  cloudConfigured, cloudPull, cloudPush, getLocalCloudRevision, isCloudDirty, isDefaultCloudConfig, markCloudBootstrapped,
+  readCloudConfig, setCloudDirty, setLocalCloudRevision,
 } from './cloud.js';
 
 const listeners = new Set();
@@ -119,11 +119,11 @@ export function startCloudSync() {
     publish({ state: 'off', message: 'Cloud sync belum dikonfigurasi' });
     return Promise.resolve(null);
   }
-  // First run with a build-time default config: keep data already stored on
-  // this device and push it as the newest revision; only fresh devices pull.
-  if (isDefaultCloudConfig() && !store.loadedFromSeed) {
-    setCloudDirty(true);
-    return pushNow({ force: true });
+  // First run with a build-time default config: cloud is authoritative and
+  // pulls the latest shared dataset once; later loads use normal last-write-wins.
+  if (isDefaultCloudConfig()) {
+    markCloudBootstrapped();
+    return pullNow({ silent: true, preferRemote: true });
   }
   return pullNow({ silent: true });
 }

@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.67.0',
+    date: '2026-12-17',
+    name: 'Restore Data Lama ke Cloud',
+    items: [
+      'Data lama dengan koleksi & varian lengkap (50 koleksi, 36 produk induk, 261 varian, 2195 roll, 22 customer) dipulihkan ke cloud revisi 14.',
+      'Migrasi schema 21 → 25 dijalankan: Sheer/Aria dibersihkan, produk induk dibuat otomatis, stok sample digabung per koleksi.',
+      'Bootstrap cloud diperbaiki: perangkat menarik data cloud dulu sekali (cloud otoritatif), tidak lagi mengirim data lokal lama menimpa cloud.',
+      'Hard refresh di perangkat lain untuk memuat v2.67.0 dan menarik revisi 14.',
+    ],
+  },
+  {
     version: '2.66.0',
     date: '2026-12-17',
     name: 'Koleksi Lanjutan, Filter, Import & Stok Varian',

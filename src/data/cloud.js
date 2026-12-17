@@ -8,6 +8,7 @@ const CONFIG_KEY = 'lajur.v2.cloud';
 const REVISION_KEY = 'lajur.v2.cloud.revision';
 const DIRTY_KEY = 'lajur.v2.cloud.dirty';
 const OFF_KEY = 'lajur.v2.cloud.off';
+const BOOT_KEY = 'lajur.v2.cloud.bootstrapped';
 
 export const CLOUD_ERROR = {
   CONFIG: 'Belum dikonfigurasi. Isi kunci sinkronisasi dan workspace.',
@@ -42,9 +43,16 @@ function defaultConfig() {
 export function isDefaultCloudConfig() {
   try {
     if (typeof localStorage !== 'undefined' && localStorage.getItem(OFF_KEY) === '1') return false;
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(BOOT_KEY) === '1') return false;
     if (typeof localStorage !== 'undefined' && readJson(CONFIG_KEY, null)) return false;
   } catch { /* ignore */ }
   return Boolean(defaultConfig());
+}
+
+export function markCloudBootstrapped() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(BOOT_KEY, '1');
+  } catch { /* ignore */ }
 }
 
 export function readCloudConfig() {
