@@ -21,6 +21,7 @@ const defaultUi = {
   role: 'manager',
   warehouseId: 'wh-jkt',
   density: 'comfortable',
+  lang: 'id',
 };
 
 function readJson(key) {

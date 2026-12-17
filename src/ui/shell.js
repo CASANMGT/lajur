@@ -109,7 +109,7 @@ export const ROUTE_META = {
   katalog: { title: 'Katalog', sub: 'Daftar produk dan harga untuk pelanggan — cetak/PDF' },
   opname: { title: 'Stock Opname', sub: 'Hitung buta, review, dan penyesuaian' },
   laporan: { title: 'Laporan', sub: 'Saldo saat ini dan riwayat — bukan buku besar' },
-  master: { title: 'Produk & Barang', sub: 'Produk induk, varian, spare part, stok sample, dan katalog' },
+  master: { title: 'Produk & Barang', sub: 'Produk induk, varian, dan buku sample per koleksi' },
   pengaturan: { title: 'Pengaturan', sub: 'Akun, PIN, pengguna, peran, dan preferensi' },
   panduan: { title: 'Panduan', sub: 'Langkah input untuk setiap proses bisnis' },
   simulasi: { title: 'Simulasi Data', sub: 'Dataset terpisah untuk uji alur' },
@@ -140,6 +140,7 @@ export function renderShell(ctx, contentHtml) {
   const advanced = isAdvancedMode(db);
   const counts = countsFor(db, { role, userId: user?.id });
   const activeWh = ui.warehouseId === 'all' ? null : byId(db.warehouses, ui.warehouseId);
+  const lang = ui.lang === 'en' ? 'en' : 'id';
   const canSee = (item) => canAccess(role, item.id)
     && (!ADVANCED_VIEWS.has(item.id) || advanced)
     && (item.id !== 'pesanan' || prefs.salesOrderEnabled)
@@ -231,6 +232,9 @@ export function renderShell(ctx, contentHtml) {
             ${advanced ? `<button class="btn ${dataset === 'sim' ? 'btn-copper' : 'btn-navy'} btn-sm hide-sm" type="button" data-action="open-sim">
               ${icon('flask')} ${dataset === 'sim' ? 'Simulasi aktif' : 'Simulasi Data'}
             </button>` : ''}
+            <button class="lang-switch" type="button" data-action="toggle-lang" title="Ganti bahasa" aria-label="Ganti bahasa" aria-pressed="${lang === 'en'}">
+              <span class="${lang === 'id' ? 'active' : ''}">ID</span><span class="${lang === 'en' ? 'active' : ''}">EN</span>
+            </button>
             <button class="account-btn" type="button" data-action="account" title="Akun ${esc(ctx.user.name)}">
               <span class="avatar">${esc(ctx.user.name.split(' ').slice(0, 2).map((n) => n[0]).join(''))}</span>
               <span class="hide-sm">${esc(ctx.user.name.split(' ')[0])}</span>
@@ -443,6 +447,10 @@ export function mountShell(ctx) {
       ? 'Mode Lanjutan aktif: laporan, master data, dokumen pajak/pengiriman, impor, WIP/Pesanan tersedia bila diaktifkan.'
       : 'Mode Sederhana aktif: hanya operasi dasar yang ditampilkan.',
     { tone: 'success' });
+  }));
+  document.querySelectorAll('[data-action="toggle-lang"]').forEach((btn) => btn.addEventListener('click', () => {
+    const next = (ctx.ui.lang === 'en') ? 'id' : 'en';
+    ctx.store.setUi({ lang: next });
   }));
   document.querySelectorAll('[data-action="account"]').forEach((btn) => btn.addEventListener('click', () => openAccount(ctx)));
   document.querySelectorAll('[data-action="mobile-qr"]').forEach((btn) => btn.addEventListener('click', () => openMobileQr(ctx)));

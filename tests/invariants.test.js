@@ -25,6 +25,7 @@ import * as suppliersView from '../src/ui/views/suppliers.js';
 import * as masterView from '../src/ui/views/master.js';
 import * as inventoryView from '../src/ui/views/inventory.js';
 import * as settingsView from '../src/ui/views/settings.js';
+import { isEnglish, setLanguage, translateText } from '../src/ui/i18n.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
 import {
@@ -1606,40 +1607,64 @@ test('parent product stays one per collection and syncs variants on collection e
   assert.equal(db.skus.find((s) => s.id === variant.id).clothType, 'Dimout');
 });
 
-test('Produk & Barang renders minimal tabs and parent/variant lists without spare parts and catalog', () => {
+test('Produk & Barang combines parent products and variants in one hierarchy with Buku Sample tab', () => {
   const db = buildSeed({ dataset: 'main' });
   const base = { db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' }, dataset: 'main' };
   const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
   assert.match(produk, /<h1>Produk &amp; Barang<\/h1>|Produk & Barang/);
-  assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'varian', 'sampel']);
-  assert.match(produk, /Daftar Produk/);
-  assert.match(produk, /Daftar Varian/);
+  assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'sampel']);
+  assert.match(produk, /Produk &amp; Varian|Produk & Varian/);
   assert.match(produk, /Buku Sample/);
   assert.doesNotMatch(produk, /Spare Part|Katalog/);
-  assert.match(produk, /Kode Produk Induk/);
-  assert.match(produk, /Jumlah Varian/);
+  assert.match(produk, /prod-hier-product/);
   assert.match(produk, /PRD-001/);
+  assert.match(produk, /Tambah Varian/);
+  assert.match(produk, /data-add-variant="PRD-001"/);
+  assert.match(produk, /Aria-01/);
+  assert.match(produk, /data-edit-sku="sku-luna-01"/);
   assert.match(produk, /Kelola Koleksi (?:&amp;|&) Tipe/);
   assert.doesNotMatch(produk, /Roll ID|Sisa Meter/);
-  const varian = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'varian' } } });
-  assert.match(varian, /Daftar Varian/);
-  assert.match(varian, /Aria-01/);
-  assert.match(varian, /ARIA/);
+  const legacyVarian = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'varian' } } });
+  assert.match(legacyVarian, /prod-hier-product/);
+  assert.doesNotMatch(legacyVarian, /data-tab="varian"/);
   const sampel = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'sampel' } } });
   assert.match(sampel, /<h2>Buku Sample<\/h2>/);
   assert.match(sampel, /Luna/);
   assert.match(sampel, /Buka Buku Sample/);
   const fallbackPart = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'part' } } });
-  assert.match(fallbackPart, /Daftar Produk/);
+  assert.match(fallbackPart, /prod-hier-product/);
   assert.doesNotMatch(fallbackPart, /data-tab="part"/);
   const fallbackCatalog = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'katalog' } } });
-  assert.match(fallbackCatalog, /Daftar Produk/);
+  assert.match(fallbackCatalog, /prod-hier-product/);
   assert.doesNotMatch(fallbackCatalog, /data-act="print-catalog"/);
 
   const settings = settingsView.render({ ...base, route: { name: 'pengaturan', id: null, query: { tab: 'operasional' } } });
   assert.match(settings, /Driver &amp; armada|Driver & armada/);
   assert.match(settings, /Gudang Pusat Jakarta/);
   assert.match(settings, /data-tab="operasional"/);
+});
+
+test('language toggle translates UI between Indonesian and English', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const base = { db, ui: { warehouseId: 'wh-jkt', lang: 'en' }, role: 'manager', user: manager, dataset: 'main', companyId: 'co-jkt' };
+  const html = renderShell({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } }, '<p>x</p>');
+  assert.match(html, /data-action="toggle-lang"/);
+  assert.match(html, /<span class="active">EN<\/span>/);
+  try {
+    setLanguage('id');
+    assert.equal(isEnglish(), false);
+    assert.equal(translateText('Stok & Roll'), 'Stok & Roll');
+    setLanguage('en');
+    assert.equal(isEnglish(), true);
+    assert.equal(translateText('Stok & Roll'), 'Stock & Rolls');
+    assert.equal(translateText('Kelola Koleksi & Tipe'), 'Manage Collections & Types');
+    assert.equal(translateText('3 Varian'), '3 Variants');
+    assert.equal(translateText('Data pelanggan khusus'), 'Data pelanggan khusus');
+    assert.equal(translateText('Buka Buku Sample'), 'Open Sample Books');
+  } finally {
+    setLanguage('id');
+  }
 });
 
 test('Stok & Roll rekap sorts collection, type, variant by physical stock and one row per roll', () => {

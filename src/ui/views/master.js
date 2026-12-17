@@ -19,10 +19,10 @@ import { APP_VERSION, SCHEMA_VERSION } from '../../version.js';
 import { pageHead, statCard, can, warehouseOf, warehouseOptions } from './common.js';
 
 const MASTER_TABS = [
-  ['produk', 'Daftar Produk'], ['varian', 'Daftar Varian'], ['sampel', 'Buku Sample'],
+  ['produk', 'Produk & Varian'], ['sampel', 'Buku Sample'],
 ];
 const LEGACY_TABS = {
-  kategori: 'produk', produk: 'produk', varian: 'varian',
+  kategori: 'produk', produk: 'produk', varian: 'produk', part: 'produk', katalog: 'produk',
   sampel: 'sampel', 'buku-sample': 'sampel', buku: 'sampel',
 };
 
@@ -47,7 +47,6 @@ export function render(ctx) {
       ${MASTER_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
     ${tab === 'produk' ? renderProducts(ctx) : ''}
-    ${tab === 'varian' ? renderVariants(ctx) : ''}
     ${tab === 'sampel' ? renderSampleStock(ctx) : ''}`;
 }
 
@@ -82,7 +81,7 @@ function renderProducts(ctx) {
   const sampleTotal = (db.sampleStocks ?? []).reduce((a, s) => a + (Number(s.qty) || 0), 0);
   const unitTypes = new Set(products.map((p) => p.unit || 'm'));
   return `<div class="row-between" style="margin-bottom:12px">
-      <div><h2>Daftar Produk</h2><p class="xs muted">Identitas produk induk dan koleksi. Tidak mencatat ID roll, jumlah roll, atau sisa meter — stok fisik ada di Stok & Roll.</p></div>
+      <div><h2>Produk & Varian</h2><p class="xs muted">Satu tampilan hierarki: produk induk di atas, varian warna di bawahnya. Tidak mencatat ID roll, jumlah roll, atau sisa meter — stok fisik ada di Stok & Roll.</p></div>
       ${role === 'manager' ? `<div class="row">
         <button class="btn" type="button" data-act="manage-collections">${icon('settings')} Kelola Koleksi & Tipe</button>
         <button class="btn btn-primary" type="button" data-act="new-product">${icon('plus')} Tambah Produk</button>
@@ -94,28 +93,50 @@ function renderProducts(ctx) {
       ${statCard({ label: 'Tipe Satuan', value: String(unitTypes.size), meta: [...unitTypes].join(', ') || '—' })}
       ${statCard({ label: 'Buku Sample', value: fmt.pcs(sampleTotal), meta: 'Buku sample per koleksi', iconName: 'book' })}
     </div>
-    <section class="card">
-      <div class="table-wrap"><table class="data">
-        <thead><tr><th>Kode Produk Induk</th><th>Nama Produk & Brand</th><th>Koleksi</th><th>Tipe Kain</th><th>Kategori</th><th class="num">Jumlah Varian</th><th>Satuan</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-        <tbody>${products.map((product) => {
-          const variants = variantsOfProduct(db, product);
-          const collection = byId(db.collections, product.collectionId);
-          const category = byId(db.categories, product.categoryId ?? collection?.categoryId);
-          return `<tr>
-            <td><span class="mono strong">${esc(product.code)}</span><div class="xs muted">${esc(product.id)}</div></td>
-            <td><strong>${esc(product.name)}</strong><div class="xs muted">${esc(product.brand || 'Tanpa brand')}</div></td>
-            <td>${esc(collection?.name ?? '—')}</td>
-            <td>${badge(product.clothType || collection?.clothType || '—', 'teal', { dot: false })}</td>
-            <td>${esc(category?.name ?? '—')}</td>
-            <td class="num">${variants.length} Varian</td>
-            <td>${esc(product.unit || 'm')}</td>
-            <td>${product.active === false ? badge('Nonaktif', 'danger') : badge('Aktif', 'ok')}</td>
-            <td class="right"><div class="row" style="justify-content:flex-end">${role === 'manager' ? `<button class="btn btn-sm btn-ghost" data-add-variant="${esc(product.id)}">+ Varian</button><button class="btn btn-sm" data-edit-product="${esc(product.id)}">Edit</button>` : ''}</div></td>
-          </tr>`;
-        }).join('') || '<tr><td colspan="9" class="muted">Belum ada produk induk. Klik Tambah Produk.</td></tr>'}</tbody>
-      </table></div>
-      <div class="card-pad"><p class="xs muted">Satu koleksi memiliki satu produk induk; varian warna/warna turunan dikelola di tab <strong>Daftar Varian</strong> atau tombol + Varian. Kode varian lama tidak diubah saat migrasi.</p></div>
-    </section>`;
+    <div class="stack prod-hier">${products.map((product) => {
+      const variants = variantsOfProduct(db, product).sort((a, b) => String(a.code).localeCompare(String(b.code), 'id', { sensitivity: 'base' }));
+      const collection = byId(db.collections, product.collectionId);
+      const category = byId(db.categories, product.categoryId ?? collection?.categoryId);
+      return `<details class="card prod-hier-product" open>
+        <summary class="prod-hier-summary">
+          <span class="prod-hier-main">
+            <span class="mono strong prod-hier-code">${esc(product.code)}</span>
+            <span class="prod-hier-title"><strong>${esc(product.name)}</strong><span class="xs muted">${esc(product.brand || 'Tanpa brand')}</span></span>
+          </span>
+          <span class="prod-hier-meta xs muted">${esc([
+            collection?.name ?? '—',
+            product.clothType || collection?.clothType || '—',
+            category?.name && category.name !== (product.clothType || collection?.clothType) ? category.name : null,
+          ].filter(Boolean).join(' · '))}</span>
+          <span class="prod-hier-count">${variants.length} Varian</span>
+          ${product.active === false ? badge('Nonaktif', 'danger', { dot: false }) : badge('Aktif', 'ok', { dot: false })}
+        </summary>
+        <div class="prod-hier-body">
+          <div class="prod-hier-toolbar">
+            <span class="xs muted">Satuan ${esc(product.unit || 'm')}${collection?.motive ? ` · Motif ${esc(collection.motive)}` : ''}</span>
+            ${role === 'manager' ? `<div class="row">
+              <button class="btn btn-sm btn-ghost" type="button" data-add-variant="${esc(product.id)}">${icon('plus')} Tambah Varian</button>
+              <button class="btn btn-sm" type="button" data-edit-product="${esc(product.id)}">Edit Produk</button>
+            </div>` : ''}
+          </div>
+          ${variants.length ? `<div class="table-wrap"><table class="data prod-variant-table">
+            <thead><tr><th>Kode Varian</th><th>Nama Varian / Warna</th><th class="num">Lebar</th><th class="num">Beli / m</th><th class="num">Jual / m</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+            <tbody>${variants.map((s) => {
+              return `<tr>
+                <td><div class="cell-main">${s.image ? `<img src="${esc(s.image)}" alt="Foto ${esc(s.code)}" class="thumb zoomable" data-zoom="${esc(s.image)}" data-zoom-title="Foto ${esc(s.code)}" role="button" tabindex="0" aria-label="Perbesar foto ${esc(s.code)}" />` : `<span class="thumb thumb-empty">${swatch(s)}</span>`}<div class="txt"><strong class="mono">${esc(s.code)}</strong><span>${esc(s.id)}</span></div></div></td>
+                <td><div class="row" style="gap:6px;flex-wrap:nowrap">${swatch(s)}<span>${esc(s.colourName || '—')} <span class="muted xs">(${esc(s.colourCode)})</span><div class="xs mono">${s.swatch ? esc(s.swatch) : 'hex belum diset'}</div></span></div></td>
+                <td class="num">${s.widthCm ? `${s.widthCm} cm` : '—'}</td>
+                <td class="num">${fmt.money(s.buyPrice)}${latestPriceNote(db, { skuId: s.id })}</td>
+                <td class="num">${fmt.money(s.sellPrice)}<div class="xs muted">${esc(s.sellPriceUpdatedAt ?? '—')}</div>${sellPriceAgeDays(db, { itemType: 'sku', itemId: s.id }) >= 90 ? badge(`Cek ${sellPriceAgeDays(db, { itemType: 'sku', itemId: s.id })} hari`, 'warn') : ''}</td>
+                <td>${s.active === false ? badge('Nonaktif / dormant', 'danger') : badge('Aktif', 'ok')}</td>
+                <td class="right"><div class="row" style="justify-content:flex-end">${role === 'manager' ? `<button class="btn btn-sm btn-ghost" data-price-sku="${s.id}">Harga beli</button><button class="btn btn-sm btn-ghost" data-sell-sku="${s.id}">Harga jual</button><button class="btn btn-sm" data-edit-sku="${s.id}">Edit</button>` : ''}</div></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table></div>` : `<div class="empty" style="padding:18px">${icon('layers')}<strong>Belum ada varian</strong><p>Klik Tambah Varian untuk menambah warna/warna turunan produk ini.</p></div>`}
+        </div>
+      </details>`;
+    }).join('') || `<section class="card card-pad"><div class="empty">${icon('layers')}<strong>Belum ada produk induk</strong><p>Klik Tambah Produk untuk membuat produk induk dari koleksi.</p></div></section>`}</div>
+    <p class="xs muted" style="margin-top:10px">Satu koleksi memiliki satu produk induk; varian warna dikelola langsung di bawah produknya. Kode varian lama tidak diubah saat migrasi.</p>`;
 }
 
 function renderVariants(ctx) {

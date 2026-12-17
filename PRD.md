@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.48.0
+# PRD - Lavishome v2.49.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
-**Locale:** Indonesian UI, IDR, Asia/Jakarta
-**Version:** 2.48.0 (schema 24)
+**Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
+**Version:** 2.49.0 (schema 24)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -71,7 +71,9 @@ Role scope in v2.44.1: **operator** (Fauzi) can reach Dashboard, tasks, producti
 
 Sidebar navigation (v2.47.0): **Dashboard**; **DATA MANAGEMENT → Master Data** (Customer, Supplier, Produk & Barang); **OPERATIONS → Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP); **BUSINESS TRANSACTIONS** (Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek, Buku Sample; optional Pesanan at the end when enabled); **REPORT & SYSTEM** (Laporan, Pengaturan, Panduan, Simulasi Data). Master Data and Operasional Gudang are collapsible; the group containing the active route opens automatically. Customer → `#/pelanggan`, Supplier → `#/pemasok` and Produk & Barang → `#/master?tab=produk`. Katalog is merged as a tab inside Produk & Barang; `#/katalog` redirects to `#/master?tab=katalog` for managers (sales keeps read-only legacy access).
 
-Produk & Barang (v2.48.0): tabs **Daftar Produk**, **Daftar Varian**, and **Buku Sample**. Spare Part and Katalog tabs are temporarily hidden from Produk & Barang; spare-part stock remains visible in Stok & Roll and catalog data remains sourced from products and stock. One parent product (Produk Induk) is created per collection; existing SKUs are migrated as variants under their parent and retain old variant codes. Master stores identity only (code, name, brand, collection, cloth type, category, unit, status) — no roll IDs, roll counts or metres. **Buku Sample** manages buku sample per collection. Koleksi & Tipe are managed via the **Kelola Koleksi & Tipe** modal. Driver & armada and Gudang moved to **Pengaturan → Operasional**; legacy master tab links redirect there or fall back to Daftar Produk.
+Produk & Barang (v2.49.0): tabs **Produk & Varian** and **Buku Sample**. Produk & Varian combines parent products and variants into one expandable hierarchy: the parent card summary shows code, name/brand, collection, cloth type, category, variant count and status; the body shows the variant table (variant code, colour name/code, width, buy/sell price, status, actions) plus **Tambah Varian** and **Edit Produk**. Spare Part and Katalog tabs are temporarily hidden from Produk & Barang; spare-part stock remains visible in Stok & Roll. One parent product (Produk Induk) is created per collection; existing SKUs are migrated as variants under their parent and retain old variant codes. Master stores identity only (code, name, brand, collection, cloth type, category, unit, status) — no roll IDs, roll counts or metres. **Buku Sample** manages buku sample per collection. Koleksi & Tipe are managed via the **Kelola Koleksi & Tipe** modal. Driver & armada and Gudang moved to **Pengaturan → Operasional**; legacy master tab links redirect there or fall back to Produk & Varian.
+
+Bahasa (v2.49.0): topbar toggle **ID | EN** switches UI language; default Indonesian, preference persisted in UI state. English translation applies to navigation, shell, login, common actions, Produk & Barang, Stok & Roll, Buku Sample, Customer/Supplier tables, Settings tabs, modals and toasts via a DOM translator with exact dictionary, dynamic count patterns and safe phrase fallback; user-entered data is not translated.
 
 Stok & Roll (v2.47.0): tabs **Stok Barang (Rekap)** and **Stok Sample (Buku Sample)**. The Rekap hierarchy is Koleksi → Tipe Kain → Varian/Warna → Roll ID. One row at Roll level equals one physical roll (`Jumlah Roll = 1`) with ID Roll, total meter, lot, location, reserved, available and status. Default order: Koleksi A–Z → Tipe Kain A–Z → Varian by total physical metres including reserved (largest to smallest) → Roll ID A–Z. Header rows show roll count, total physical metres (including reserved) and availability badge. A Tipe Kain filter is available.
 
@@ -804,6 +806,8 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-167 | Produk & Barang renders tabs Daftar Produk, Daftar Varian, Buku Sample; Spare Part and Katalog are hidden for now and legacy links fall back to Daftar Produk | Pass |
 | AC-168 | Stok & Roll Rekap shows Koleksi → Tipe Kain → Varian → Roll ID, one row per physical roll, sorted collection A–Z → type A–Z → variant by total physical incl. reserved descending → Roll ID A–Z | Pass |
 | AC-169 | Stok Sample tab appears in Stok & Roll; Driver & armada and Gudang render under Pengaturan → Operasional with legacy master tab redirects | Pass |
+| AC-170 | Produk & Barang combines parent products and variants in one expandable hierarchy with Tambah Varian/Edit Produk actions and only Produk & Varian + Buku Sample tabs | Pass |
+| AC-171 | Topbar ID/EN toggle translates navigation, shell, Produk & Barang, Stok & Roll and common labels, persists the choice, and leaves user data unchanged | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |
 | AC-94 | Stock hierarchy/list groups available above sold and sorts colour groups by most available metres | Pass |
 

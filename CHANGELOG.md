@@ -2,6 +2,22 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.49.0] – 2026-12-17
+
+**Release name: Hierarki Produk & Varian dan Bahasa ID/EN.** Combines parent products and variants into one hierarchy view and adds a global Indonesian/English switch.
+
+### Added
+
+- **Produk & Varian hierarchy** inside Produk & Barang: one tab combines parent products with their colour variants as expandable `<details>` cards. Parent summary shows code, name/brand, collection/type/category, variant count and status; body shows variant table (code, colour, width, buy/sell price, status, actions) with **Tambah Varian** and **Edit Produk** buttons.
+- **Global ID/EN language switch** in the topbar (`ID | EN`). Preference persists in UI state; default remains Indonesian. English translation covers navigation, shell, login, common actions, Produk & Barang, Stok & Roll, Buku Sample, Customers/Suppliers tables and settings tabs using a DOM translator with exact dictionary + safe phrase fallback, including placeholders/titles/aria-labels and modals/toasts.
+- Produk & Barang tabs now **Produk & Varian** and **Buku Sample**; legacy `#/master?tab=varian|part|katalog` fall back to the combined product tab.
+
+### Verification
+
+- `node --test`: **119 passed**; module check **67/67**; render check passes.
+
+---
+
 ## [2.48.0] – 2026-12-17
 
 **Release name: Produk & Barang: Produk Induk, Varian & Buku Sample.** Trims Produk & Barang to the current focus.

@@ -8,6 +8,7 @@ import { invoiceOutstanding } from '../domain/sales.js';
 import { renderShell, mountShell, ROUTE_META, canAccess } from './shell.js';
 import { ADVANCED_VIEWS, isAdvancedMode } from '../domain/features.js';
 import { icon, toast, closeModal, openImagePreview } from './dom.js';
+import { applyLanguage, observeLanguage, setLanguage, translateText } from './i18n.js';
 import * as login from './views/login.js';
 import * as dashboard from './views/dashboard.js';
 import * as inventory from './views/inventory.js';
@@ -105,6 +106,7 @@ function errorPanel(err) {
 
 export function renderApp() {
   const app = document.getElementById('app');
+  setLanguage(store.ui?.lang ?? 'id');
   const users = store.db.users.filter((u) => u.active !== false);
   const user = sessionUser(store.db.users);
   const scanRoute = parseHash();
@@ -119,6 +121,7 @@ export function renderApp() {
     closeModal();
     try {
       app.innerHTML = login.render({ users });
+      applyLanguage(document.body);
       login.mount({
         users: store.db.users,
         onAuthenticated: (u) => {
@@ -134,7 +137,7 @@ export function renderApp() {
           else window.location.hash = target;
         },
       });
-      document.title = 'Masuk - Lavishome';
+      document.title = `${translateText('Masuk')} - Lavishome`;
     } catch (err) {
       console.error(err);
       app.innerHTML = `<div class="content">${errorPanel(err)}</div>`;
@@ -211,9 +214,10 @@ export function renderApp() {
 
   try {
     app.innerHTML = renderShell(ctx, content);
+    applyLanguage(document.body);
     mountShell(ctx);
     if (!content.startsWith('<div class="error-box"')) view.mount?.(ctx);
-    document.title = `${ROUTE_META[route.name]?.title ?? 'Lavishome'} - Lavishome`;
+    document.title = `${translateText(ROUTE_META[route.name]?.title ?? 'Lavishome')} - Lavishome`;
   } catch (err) {
     console.error(err);
     app.innerHTML = `<div class="content">${errorPanel(err)}</div>`;
@@ -232,6 +236,7 @@ export function go(hash) {
 
 export async function start() {
   store.init();
+  observeLanguage(() => store.ui?.lang ?? 'id');
   await ensureAccounts(store.db.users);
   // Pull the shared dataset in the background when cloud sync is configured.
   // A successful pull emits and re-renders through the normal store path.

@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.49.0',
+    date: '2026-12-17',
+    name: 'Hierarki Produk & Varian dan Bahasa ID/EN',
+    items: [
+      'Daftar Produk dan Daftar Varian digabung menjadi satu tampilan hierarki Produk & Varian: produk induk di atas, varian warna dapat dibuka di bawahnya, dengan tombol Tambah Varian dan Edit Produk.',
+      'Tab Produk & Barang kini: Produk & Varian dan Buku Sample. Tautan lama ke tab varian/spare part/katalog diarahkan ke Produk & Varian.',
+      'Tambah tombol bahasa ID | EN di topbar. Pilihan bahasa tersimpan di preferensi UI; default tetap Bahasa Indonesia.',
+      'Terjemahan Inggris mencakup navigasi, shell, login, aksi umum, Produk & Barang, Stok & Roll, Buku Sample, tabel Customer/Supplier, tab Pengaturan, serta modal/toast melalui translator DOM.',
+    ],
+  },
+  {
     version: '2.48.0',
     date: '2026-12-17',
     name: 'Produk & Barang: Produk Induk, Varian & Buku Sample',
