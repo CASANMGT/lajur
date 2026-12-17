@@ -2,6 +2,24 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.80.0] – 2026-12-18
+
+**Release name: UI/UX Council Fixes: Maps CSP frame-src & Accessible Mobile Cells.** Audit UI/UX/feature/functional menemukan 2 cacat konkret dan memperbaikinya.
+
+### Fixed
+- **Peta Google diblokir CSP strict**: iframe Google Maps di detail Customer dan form pengiriman diblokir `default-src 'self'` (console CSP error, pratinjau peta kosong). Tambah `frame-src https://www.google.com https://maps.google.com` di `vercel.json` dan `tools/serve.mjs`; CSP script/style tetap strict. Rekomendasi privasi: click-to-load map placeholder (belum).
+- **Konteks sel mobile untuk screen reader**: label kartu `.stack-mobile` sebelumnya hanya `::before content: attr(data-label)` (tidak dibaca screen reader). `enhanceRenderedDom` kini memberi `aria-label` berisi `header: isi sel` pada sel non-interaktif; sel aksi tetap memakai kontrol aslinya.
+
+### Audit Report
+- Laporan baru **`AUDIT-COUNCIL-v2.80.md`**: crawl 24 rute + 15 rute detail (axe serious/critical/landmark = 0, mobile 360 overflow 0), uji interaksi search/filter/navigasi/keyboard, temuan per council (UI/UX, Accessibility, Feature, Functional), daftar prioritas + jadwal berikutnya.
+- Hal yang belum dibangun didaftar jujur: default PIN enforcement, encrypted backup export, click-to-load maps, unifikasi filter toggle/inline, dekomposisi penuh <50 KB, real-device a11y + screenshot baseline, `utilities.css` hashed.
+
+### Verification
+- Unit **145 passed**; lint OK (739 i18n unik, 97 file); CSP audit 0 inline style + strict; 81 modul; render; budget raw entry 85 KB/CSS 67/initial 152/chunks 60/max 82; gzip 28/13/41/23; brotli 24/12/36/21.
+- E2E **10 passed**; detail crawl tanpa CSP/console error.
+
+---
+
 ## [2.79.0] – 2026-12-18
 
 **Release name: Batch E1/E2: Strict CSP (style-src self), Shared Toolbars & Master Ops Split.**

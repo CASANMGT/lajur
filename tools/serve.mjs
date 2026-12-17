@@ -34,7 +34,7 @@ function loadEnv(file) {
 loadEnv(path.join(root, '.env.local'));
 loadEnv(path.join(root, '.env'));
 
-const STRICT_CSP = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:";
+const STRICT_CSP = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; frame-src https://www.google.com https://maps.google.com";
 const SECURITY_HEADERS = {
   'content-security-policy': STRICT_CSP,
   'x-content-type-options': 'nosniff',

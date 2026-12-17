@@ -204,7 +204,13 @@ function enhanceRenderedDom(route) {
       }
       cells.forEach((td) => {
         const label = headers[td.cellIndex];
-        if (label && !td.hasAttribute('data-label')) td.setAttribute('data-label', translateText(label, { safe: true }));
+        if (!label) return;
+        const labelText = translateText(label, { safe: true });
+        if (!td.hasAttribute('data-label')) td.setAttribute('data-label', labelText);
+        if (!td.querySelector('a, button, input, select, textarea') && !td.hasAttribute('aria-label')) {
+          const text = td.textContent.replace(/\s+/g, ' ').trim();
+          if (text) td.setAttribute('aria-label', `${labelText}: ${text.slice(0, 180)}`);
+        }
       });
     });
   });

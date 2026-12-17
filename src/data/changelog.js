@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.80.0',
+    date: '2026-12-18',
+    name: 'UI/UX Council Fixes: Maps CSP frame-src & Accessible Mobile Cells',
+    items: [
+      'CSP frame-src eksplisit untuk Google Maps; pratinjau peta Customer & pengiriman kembali tampil tanpa pelanggaran CSP.',
+      'Sel tabel mobile non-interaktif mendapat aria-label "header: isi" agar konteks kartu terbaca screen reader.',
+      'Laporan audit UI/UX/feature/functional AUDIT-COUNCIL-v2.80.md: temuan, rekomendasi, prioritas, jadwal.',
+      'Belum: default PIN enforcement, encrypted backup, click-to-load map, filter unification, <50KB split, device a11y/screenshots.',
+    ],
+  },
+  {
     version: '2.79.0',
     date: '2026-12-18',
     name: 'Batch E1/E2: Strict CSP (style-src self), Shared Toolbars & Master Ops Split',
