@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.44.0',
+    date: '2026-12-17',
+    name: 'Menu Baru & Pergerakan Stok',
+    items: [
+      'Sidebar memakai grup Dashboard, DATA MANAGEMENT, OPERATIONS, BUSINESS TRANSACTIONS, REPORT & SYSTEM.',
+      'Submenu Master Data dan Operasional Gudang bisa dilipat; grup aktif terbuka otomatis.',
+      'Customer, Supplier, dan Produk & Barang membuka halaman/tab yang sudah ada.',
+      'Halaman baru Pergerakan Stok dengan filter tanggal, gudang, jenis mutasi, pencarian, dan ekspor CSV.',
+      'Fitur lama tetap tersedia di grup terdekat dan bottom nav mobile tidak berubah.',
+    ],
+  },
+  {
     version: '2.43.1',
     date: '2026-11-21',
     name: 'Audit Pembayaran & Opname',

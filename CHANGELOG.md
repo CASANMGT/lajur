@@ -2,7 +2,30 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
-## [2.43.1] — 2026-11-21
+## [2.44.0] – 2026-12-17
+
+**Release name: Menu Baru & Pergerakan Stok.** Restructures the sidebar to match the approved sketch while keeping every existing feature reachable.
+
+### Changed
+
+- Sidebar groups: **Dashboard**, **DATA MANAGEMENT**, **OPERATIONS**, **BUSINESS TRANSACTIONS**, **REPORT & SYSTEM** with exact sketch labels.
+- Collapsible submenus: **Master Data** (Customer, Supplier, Produk & Barang, Katalog) and **Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP). Active submenu opens automatically.
+- **Customer**, **Supplier**, and **Produk & Barang** deep-link to the existing Pelanggan page, Pembelian → Pemasok tab, and Master Data → Produk kain tab.
+- Old features stay in the nearest groups: Pembelian under Business Transactions; Pesanan near Penjualan; Stock Opname, Permintaan Gudang and Produksi WIP under Operasional Gudang; Katalog under Master Data; Simulasi Data under Report & System.
+- Mobile bottom nav is unchanged.
+
+### Added
+
+- Standalone **Pergerakan Stok** page (`#/pergerakan`) with date range, warehouse-scope, movement-type and text filters, KPI summary, mobile cards, and CSV export.
+- `movementLog()` report helper and shared `movementTypeLabel()` mapping.
+
+### Verification
+
+- `node --test`: **105 passed**; module check **64/64**; render check includes Pergerakan Stok and the new sidebar.
+
+---
+
+## [2.43.1] – 2026-11-21
 
 **Release name: Audit Pembayaran & Opname.** Bug-fix patch after the QR/opname update.
 

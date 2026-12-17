@@ -41,8 +41,11 @@ export function render(ctx) {
     ['po', 'Purchase order'], ['penerimaan', 'Penerimaan'],
     ...((db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false) ? [['internal', 'Pembelian internal']] : []),
     ...(advanced ? [['pengiriman', 'Pengiriman impor']] : []),
-    ...(showFinance && advanced ? [['tagihan', 'Tagihan & pembayaran'], ['pemasok', 'Pemasok']] : []),
+    ...(showFinance && advanced ? [['tagihan', 'Tagihan & pembayaran']] : []),
+    ...(showFinance ? [['pemasok', 'Pemasok']] : []),
   ];
+  const requestedTab = ctx.route.query?.tab;
+  if (requestedTab && tabs.some(([k]) => k === requestedTab)) tab = requestedTab;
   if (!tabs.some(([k]) => k === tab)) tab = 'po';
 
   return `
@@ -998,6 +1001,7 @@ export function mount(ctx) {
 
   document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
     tab = btn.dataset.tab;
+    history.replaceState(null, '', `#/pembelian?tab=${encodeURIComponent(tab)}`);
     ctx.store.emit();
   }));
   document.querySelector('[data-act="new-po"]')?.addEventListener('click', () => openCreatePo(ctx));
@@ -1032,11 +1036,4 @@ export function mount(ctx) {
     if (supplier) openSupplier(ctx, supplier);
   }));
   document.querySelector('[data-act="new-supplier"]')?.addEventListener('click', () => openSupplier(ctx));
-
-  if (ctx.route.query?.tab) {
-    const allowed = ['po', 'penerimaan', 'internal', 'pengiriman', 'tagihan', 'pemasok'];
-    if (allowed.includes(ctx.route.query.tab)) tab = ctx.route.query.tab;
-    history.replaceState(null, '', '#/pembelian');
-    ctx.store.emit();
-  }
 }

@@ -3,6 +3,7 @@
 import { esc, icon } from '../dom.js';
 import { byId } from '../../domain/core.js';
 import { courierBrand } from '../../domain/deliveries.js';
+import { movementTypeLabel } from '../../domain/inventory.js';
 
 export function courierMark(courier, { small = false } = {}) {
   const brand = courierBrand(courier);
@@ -103,12 +104,7 @@ export function movementRow(db, m) {
     : m.qtyPcs !== null && m.qtyPcs !== undefined
       ? `${m.qtyPcs > 0 ? '+' : ''}${m.qtyPcs} pcs`
       : '';
-  const label = {
-    receive: 'Penerimaan', receive_po: 'Terima PO', adhoc_receive: 'Tambah stok', sale: 'Penjualan', sale_whole: 'Jual roll utuh',
-    cut: 'Potong', transfer_out: 'Kirim transfer', transfer_in: 'Terima transfer', adjust: 'Penyesuaian',
-    reserve: 'Reservasi', release: 'Lepas reservasi', return_in: 'Retur masuk', supplier_return: 'Retur pemasok',
-    issue_part: 'Keluar part', consume: 'Terpakai', quarantine: 'Karantina', sample: 'Sample',
-  }[m.type] ?? m.type;
+  const label = movementTypeLabel(m.type);
   return `<li class="${m.type === 'adjust' || m.type === 'quarantine' ? 'warn' : ''}">
     <div class="t-head"><strong>${esc(label)}</strong><span class="mono">${esc(m.ref || '—')}</span><time>${esc(new Date(m.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</time></div>
     <div class="t-body">

@@ -15,46 +15,74 @@ import { cloudConfigured, readCloudConfig } from '../data/cloud.js';
 
 export const NAV = [
   {
-    group: 'Operasi gudang',
+    group: null,
     items: [
-      { id: 'ringkasan', label: 'Ringkasan', icon: 'home' },
-      { id: 'tugas', label: 'Tugas Operasi', icon: 'listCheck' },
-      { id: 'produksi', label: 'Produksi WIP', icon: 'needle' },
-      { id: 'stok', label: 'Stok & Roll', icon: 'box' },
-      { id: 'transfer', label: 'Permintaan Gudang', icon: 'transfer' },
-      { id: 'pembelian', label: 'Pembelian', icon: 'truck' },
-      { id: 'opname', label: 'Stock Opname', icon: 'clipboard' },
+      { id: 'ringkasan', label: 'Dashboard', icon: 'home' },
     ],
   },
   {
-    group: 'Komersial',
+    group: 'DATA MANAGEMENT',
     items: [
-      { id: 'penjualan', label: 'Penjualan', icon: 'receipt' },
-      { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
-      { id: 'pengiriman', label: 'Pengiriman / Surat Jalan', icon: 'ship' },
+      {
+        key: 'master-data',
+        label: 'Master Data',
+        icon: 'database',
+        children: [
+          { id: 'pelanggan', label: 'Customer', icon: 'users' },
+          { id: 'pembelian', label: 'Supplier', icon: 'truck', href: '#/pembelian?tab=pemasok', activeTab: 'pemasok' },
+          { id: 'master', label: 'Produk & Barang', icon: 'box', href: '#/master?tab=produk' },
+          { id: 'katalog', label: 'Katalog', icon: 'layers' },
+        ],
+      },
+    ],
+  },
+  {
+    group: 'OPERATIONS',
+    items: [
+      {
+        key: 'warehouse-ops',
+        label: 'Operasional Gudang',
+        icon: 'warehouse',
+        children: [
+          { id: 'stok', label: 'Stok & Roll', icon: 'box' },
+          { id: 'pergerakan', label: 'Pergerakan Stok', icon: 'route' },
+          { id: 'tugas', label: 'Tugas Operasi', icon: 'listCheck' },
+          { id: 'opname', label: 'Stock Opname', icon: 'clipboard' },
+          { id: 'transfer', label: 'Permintaan Gudang', icon: 'transfer' },
+          { id: 'produksi', label: 'Produksi WIP', icon: 'needle' },
+        ],
+      },
+    ],
+  },
+  {
+    group: 'BUSINESS TRANSACTIONS',
+    items: [
+      { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
       { id: 'pesanan', label: 'Pesanan', icon: 'clipboard' },
-      { id: 'proyek', label: 'Proyek', icon: 'layers' },
-      { id: 'pelanggan', label: 'Pelanggan', icon: 'users' },
-      { id: 'sampel', label: 'Buku Sample', icon: 'spark' },
-      { id: 'katalog', label: 'Katalog', icon: 'layers' },
+      { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
+      { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
+      { id: 'proyek', label: 'Proyek', icon: 'folder' },
+      { id: 'sampel', label: 'Buku Sample', icon: 'book' },
+      { id: 'pembelian', label: 'Pembelian', icon: 'receipt', excludeTab: 'pemasok' },
     ],
   },
   {
-    group: 'Analitik & sistem',
+    group: 'REPORT & SYSTEM',
     items: [
       { id: 'laporan', label: 'Laporan', icon: 'chart' },
-      { id: 'master', label: 'Master Data', icon: 'settings' },
-      { id: 'pengaturan', label: 'Pengaturan', icon: 'userCheck' },
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' },
       { id: 'panduan', label: 'Panduan', icon: 'listCheck' },
       { id: 'simulasi', label: 'Simulasi Data', icon: 'flask' },
     ],
   },
 ];
 
+const openNavGroups = new Set();
+
 const ACCESS = {
   manager: null,
-  operator: new Set(['ringkasan', 'tugas', 'produksi', 'stok', 'transfer', 'pembelian', 'opname', 'panduan', 'simulasi']),
-  sales: new Set(['ringkasan', 'tugas', 'stok', 'penjualan', 'pembayaran', 'pesanan', 'pengiriman', 'proyek', 'pelanggan', 'sampel', 'katalog', 'panduan', 'simulasi']),
+  operator: new Set(['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname', 'panduan', 'simulasi']),
+  sales: new Set(['ringkasan', 'tugas', 'stok', 'pergerakan', 'penjualan', 'pembayaran', 'pesanan', 'pengiriman', 'proyek', 'pelanggan', 'sampel', 'katalog', 'panduan', 'simulasi']),
 };
 
 export function canAccess(role, view) {
@@ -64,10 +92,11 @@ export function canAccess(role, view) {
 }
 
 export const ROUTE_META = {
-  ringkasan: { title: 'Ringkasan', sub: 'Kondisi operasi hari ini' },
+  ringkasan: { title: 'Dashboard', sub: 'Kondisi operasi hari ini' },
   tugas: { title: 'Tugas Operasi', sub: 'Antrean potong, terima, picking, QC, dan kirim' },
   produksi: { title: 'Produksi WIP', sub: 'Potong → jahit → QC per piece, payroll, dan kapasitas' },
   stok: { title: 'Stok & Roll', sub: 'Fisik, terpesan, tersedia, karantina, dan transit' },
+  pergerakan: { title: 'Pergerakan Stok', sub: 'Riwayat penerimaan, potong, transfer, penyesuaian, dan penjualan' },
   transfer: { title: 'Permintaan Gudang', sub: 'PO internal antar gudang — tanpa pemasok' },
   pembelian: { title: 'Pembelian', sub: 'PO pemasok, penerimaan, dan utang' },
   pengiriman: { title: 'Pengiriman', sub: 'Surat jalan, driver, kurir, dan konfirmasi penerimaan' },
@@ -111,26 +140,52 @@ export function renderShell(ctx, contentHtml) {
   const advanced = isAdvancedMode(db);
   const counts = countsFor(db, { role, userId: user?.id });
   const activeWh = ui.warehouseId === 'all' ? null : byId(db.warehouses, ui.warehouseId);
+  const canSee = (item) => canAccess(role, item.id)
+    && (!ADVANCED_VIEWS.has(item.id) || advanced)
+    && (item.id !== 'pesanan' || prefs.salesOrderEnabled)
+    && (item.id !== 'produksi' || prefs.productionEnabled)
+    && (item.activeTab !== 'pemasok' || role === 'manager');
+  const tabOf = () => ctx.route.query?.tab ?? '';
+  const isActive = (item) => {
+    if (ctx.route.name !== item.id) return false;
+    if (item.activeTab) return tabOf() === item.activeTab;
+    if (item.excludeTab) return tabOf() !== item.excludeTab;
+    return true;
+  };
+  const countFor = (item) => (item.id === 'transfer' ? counts.transfer
+    : item.id === 'opname' ? counts.opname
+      : item.id === 'pengiriman' ? counts.pengiriman : 0);
+  const leafHtml = (item, className = 'nav-link') => {
+    const count = countFor(item);
+    return `<a class="${className}" href="${esc(item.href ?? `#/${item.id}`)}" ${isActive(item) ? 'aria-current="page"' : ''}>
+      ${icon(item.icon)}
+      <span>${esc(item.label)}</span>
+      ${count ? `<span class="nav-count">${count}</span>` : ''}
+    </a>`;
+  };
   const navHtml = NAV.map((group) => {
-    const items = group.items
-      .filter((item) => canAccess(role, item.id))
-      .filter((item) => !ADVANCED_VIEWS.has(item.id) || advanced)
-      .filter((item) => item.id !== 'pesanan' || prefs.salesOrderEnabled)
-      .filter((item) => item.id !== 'produksi' || prefs.productionEnabled);
-    if (!items.length) return '';
-    return `<nav class="nav-group" aria-label="${esc(group.group)}">
-      <span class="nav-label">${esc(group.group)}</span>
-      ${items.map((item) => {
-        const active = ctx.route.name === item.id;
-        const count = item.id === 'transfer' ? counts.transfer
-          : item.id === 'opname' ? counts.opname
-            : item.id === 'pengiriman' ? counts.pengiriman : 0;
-        return `<a class="nav-link" href="#/${item.id}" ${active ? 'aria-current="page"' : ''}>
+    const items = group.items.map((item) => {
+      if (!item.children) return canSee(item) ? leafHtml(item) : '';
+      const children = item.children.filter(canSee);
+      if (!children.length) return '';
+      const childActive = children.some(isActive);
+      if (childActive) openNavGroups.add(item.key);
+      const open = openNavGroups.has(item.key);
+      return `<div class="nav-folder${open ? ' open' : ''}">
+        <button class="nav-parent" type="button" data-nav-toggle="${esc(item.key)}" aria-expanded="${open}" aria-controls="nav-folder-${esc(item.key)}">
           ${icon(item.icon)}
           <span>${esc(item.label)}</span>
-          ${count ? `<span class="nav-count">${count}</span>` : ''}
-        </a>`;
-      }).join('')}
+          ${icon('chevron', 'ico nav-chevron')}
+        </button>
+        <div class="nav-children" id="nav-folder-${esc(item.key)}">
+          ${children.map((child) => leafHtml(child, 'nav-link nav-sublink')).join('')}
+        </div>
+      </div>`;
+    }).filter(Boolean);
+    if (!items.length) return '';
+    return `<nav class="nav-group" aria-label="${esc(group.group ?? 'Utama')}">
+      ${group.group ? `<span class="nav-label">${esc(group.group)}</span>` : ''}
+      ${items.join('')}
     </nav>`;
   }).join('');
 
@@ -368,6 +423,16 @@ export function mountShell(ctx) {
 
   toggle?.addEventListener('click', () => setNav(!sidebar.classList.contains('open')));
   scrim?.addEventListener('click', () => setNav(false));
+  sidebar?.querySelectorAll('[data-nav-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+    const folder = btn.closest('.nav-folder');
+    if (!folder) return;
+    const key = btn.dataset.navToggle;
+    const open = !folder.classList.contains('open');
+    folder.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) openNavGroups.add(key);
+    else openNavGroups.delete(key);
+  }));
   sidebar?.querySelectorAll('.nav-link').forEach((link) => link.addEventListener('click', () => setNav(false)));
   if (window.__lajurNavKey) document.removeEventListener('keydown', window.__lajurNavKey);
   window.__lajurNavKey = (e) => {

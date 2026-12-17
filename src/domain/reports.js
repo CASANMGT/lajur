@@ -7,7 +7,7 @@
  */
 
 import { MM_PER_M, daysBetween, todayJakarta, byId } from './core.js';
-import { availableMm, isPhysical, isSellable } from './inventory.js';
+import { availableMm, isPhysical, isSellable, movementTypeLabel } from './inventory.js';
 import { invoiceOutstanding, receivablesAging, invoiceMargin } from './sales.js';
 import { payablesAging } from './purchasing.js';
 import { projectShortage, projectMaterialCost } from './projects.js';
@@ -334,6 +334,32 @@ export function movementHistory(db, { skuId = null, rollId = null, warehouseId =
     .filter((m) => (!skuId || m.skuId === skuId) && (!rollId || m.rollId === rollId || m.parentRollId === rollId))
     .filter((m) => (!warehouseId || m.warehouseId === warehouseId || m.warehouseToId === warehouseId))
     .slice(0, limit);
+}
+
+/** Full stock movement log with UI filters (warehouse, type, date range, free text). */
+export function movementLog(db, {
+  warehouseId = null, type = 'all', from = '', to = '', q = '', limit = null,
+} = {}) {
+  const term = String(q ?? '').trim().toLowerCase();
+  const rows = (db.movements ?? []).filter((m) => {
+    if (warehouseId && warehouseId !== 'all' && m.warehouseId !== warehouseId && m.warehouseToId !== warehouseId) return false;
+    if (type && type !== 'all' && m.type !== type) return false;
+    const day = String(m.date ?? (m.at ? String(m.at).slice(0, 10) : ''));
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    if (!term) return true;
+    const sku = byId(db.skus, m.skuId);
+    const part = byId(db.parts, m.partId);
+    const wh = byId(db.warehouses, m.warehouseId);
+    const toWh = byId(db.warehouses, m.warehouseToId);
+    const haystack = [
+      m.id, m.type, movementTypeLabel(m.type), m.ref, m.note, m.userName, m.rollId, m.parentRollId,
+      sku?.code, sku?.collectionName, sku?.colourName, sku?.colourCode, sku?.motive,
+      part?.sku, part?.name, part?.brand, wh?.code, wh?.name, toWh?.code, toWh?.name,
+    ].map((value) => String(value ?? '').toLowerCase()).join(' ');
+    return haystack.includes(term);
+  });
+  return limit == null ? rows : rows.slice(0, limit);
 }
 
 export function invoiceProfit(invoice) {

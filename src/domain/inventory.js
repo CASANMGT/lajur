@@ -279,6 +279,36 @@ export function deliveryEstimate(db, lines) {
 /* Movements                                                                  */
 /* -------------------------------------------------------------------------- */
 
+export const MOVEMENT_TYPE_LABELS = {
+  receive: 'Penerimaan',
+  receive_po: 'Terima PO',
+  adhoc_receive: 'Tambah stok',
+  opening: 'Saldo awal',
+  sale: 'Penjualan',
+  sale_whole: 'Jual roll utuh',
+  internal_sale: 'Penjualan internal',
+  cut: 'Potong',
+  production_cut: 'Potong produksi',
+  transfer_out: 'Kirim transfer',
+  transfer_in: 'Terima transfer',
+  adjust: 'Penyesuaian',
+  reserve: 'Reservasi',
+  release: 'Lepas reservasi',
+  reserve_part: 'Reservasi part',
+  release_part: 'Lepas reservasi part',
+  return_in: 'Retur masuk',
+  supplier_return: 'Retur pemasok',
+  issue_part: 'Keluar part',
+  consume: 'Terpakai',
+  quarantine: 'Karantina',
+  sample: 'Sample',
+  void: 'Arsip / void',
+};
+
+export function movementTypeLabel(type) {
+  return MOVEMENT_TYPE_LABELS[type] ?? type;
+}
+
 export function recordMovement(db, data) {
   const mv = {
     id: `MV-${String(db.movements.length + 1).padStart(5, '0')}`,

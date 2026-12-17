@@ -11,6 +11,7 @@ import { icon, toast, closeModal, openImagePreview } from './dom.js';
 import * as login from './views/login.js';
 import * as dashboard from './views/dashboard.js';
 import * as inventory from './views/inventory.js';
+import * as movements from './views/movements.js';
 import * as transfers from './views/transfers.js';
 import * as purchasing from './views/purchasing.js';
 import * as sales from './views/sales.js';
@@ -36,6 +37,7 @@ const VIEWS = {
   tugas: tasks,
   produksi: production,
   stok: inventory,
+  pergerakan: movements,
   transfer: transfers,
   pembelian: purchasing,
   pengiriman: deliveries,

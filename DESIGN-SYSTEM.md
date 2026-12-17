@@ -1,4 +1,4 @@
-# Design System - Lavishome v2.43.1
+# Design System - Lavishome v2.44.0
 
 **Source of truth:** `src/styles/tokens.css` and `src/styles/app.css`
 **Brand reference:** *Lavishome - Brand Platform v1.0, 07 Nov 2026*
@@ -229,6 +229,9 @@ Texture, rolls and racks, organised aisles. Patterns only in brand areas, never 
 
 ### 5.14 Simple and Advanced modes
 
+- **Sidebar groups (v2.44.0):** `Dashboard`; `DATA MANAGEMENT` → `Master Data` → Customer, Supplier, Produk & Barang (plus Katalog); `OPERATIONS` → `Operasional Gudang` → Stok & Roll, Pergerakan Stok, Tugas Operasi (plus Stock Opname, Permintaan Gudang, Produksi WIP); `BUSINESS TRANSACTIONS` → Penjualan, Pesanan, Pembayaran, Pengiriman, Proyek, Buku Sample, Pembelian; `REPORT & SYSTEM` → Laporan, Pengaturan, Panduan, Simulasi Data. Use the exact uppercase English group labels from the approved sketch.
+- **Collapsible folders:** Master Data and Operasional Gudang use parent buttons with `aria-expanded` and chevron rotation; active child route/submenu opens automatically. Master Data children deep-link to existing pages/tabs: Customer → `#/pelanggan`, Supplier → `#/pembelian?tab=pemasok` (manager only), Produk & Barang → `#/master?tab=produk`. Active state respects `?tab=` on deep links.
+- **Pergerakan Stok:** standalone movement log with text search, movement type, date range, warehouse scope from the topbar, KPI strip, desktop table/mobile cards, and CSV export. It must keep the same reverse-chronological order as `db.movements`.
 - **Simple** is the default and should feel lighter: core nav only, no report/simulation items, no tax invoice or surat jalan cards, no import tabs, and no WIP/Pesanan. **Master Data stays available** for the manager because master updates are basic operation.
 - **Advanced** adds the analytical and setup layers. Do not simply grey out hidden items; remove them from navigation and redirect direct URLs.
 - **Switch placement:** manager sees a topbar chip `Mode Sederhana` / `Mode Lanjutan`; the same choice is in Settings → Preferensi. Non-managers see the current mode in the sidebar footer but cannot switch.

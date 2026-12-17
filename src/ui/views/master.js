@@ -17,10 +17,17 @@ import { procureSampleStock } from '../../domain/crm.js';
 import { APP_VERSION, SCHEMA_VERSION } from '../../version.js';
 import { pageHead, statCard, can, warehouseOptions } from './common.js';
 
+const MASTER_TABS = [
+  ['produk', 'Produk kain'], ['part', 'Spare part'], ['driver', 'Driver & armada'],
+  ['kategori', 'Kategori & koleksi'], ['gudang', 'Gudang'], ['data', 'Data & peran'],
+];
+
 let tab = 'produk';
 
 export function render(ctx) {
   const { db, role } = ctx;
+  const requested = ctx.route.query?.tab;
+  if (requested && MASTER_TABS.some(([k]) => k === requested)) tab = requested;
   return `
     ${pageHead({
       eyebrow: 'Pengaturan',
@@ -29,7 +36,7 @@ export function render(ctx) {
       actions: `${role === 'manager' ? `<button class="btn btn-primary" type="button" data-act="new-product">${icon('plus')} Produk kain</button>` : ''}`,
     })}
     <div class="tabs" role="tablist">
-      ${[['produk', 'Produk kain'], ['part', 'Spare part'], ['driver', 'Driver & armada'], ['kategori', 'Kategori & koleksi'], ['gudang', 'Gudang'], ['data', 'Data & peran']].map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
+      ${MASTER_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
     ${tab === 'produk' ? renderProducts(ctx) : ''}
     ${tab === 'part' ? renderParts(ctx) : ''}
@@ -804,6 +811,7 @@ function openCollection(ctx, collection = null) {
 export function mount(ctx) {
   document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
     tab = btn.dataset.tab;
+    history.replaceState(null, '', `#/master?tab=${encodeURIComponent(tab)}`);
     ctx.store.emit();
   }));
   document.querySelector('[data-act="new-product"]')?.addEventListener('click', () => openSku(ctx));

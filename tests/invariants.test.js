@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { buildSeed } from '../src/domain/seed.js';
+import { movementLog } from '../src/domain/reports.js';
+import { NAV, canAccess, renderShell } from '../src/ui/shell.js';
 import {
   availableMm, createRoll, deliveryEstimate, lineEstimatedKg, partQty, quarantineRoll, receiveAdhocStock,
   reserveRoll, stockSummary,
@@ -1175,4 +1177,85 @@ test('payments can be deposit, installment and full with proof photo', () => {
   deletePayment(db, { id: final.id, user: MGR });
   assert.ok(!inv.payments.some((p) => p.id === final.id));
   assert.ok(invoiceOutstanding(inv) > 0);
+});
+
+test('sidebar follows grouped sketch menu with collapsible submenus', () => {
+  assert.deepEqual(NAV.map((g) => g.group), [
+    null, 'DATA MANAGEMENT', 'OPERATIONS', 'BUSINESS TRANSACTIONS', 'REPORT & SYSTEM',
+  ]);
+  assert.equal(NAV[0].items[0].label, 'Dashboard');
+  assert.equal(NAV[0].items[0].id, 'ringkasan');
+
+  const masterData = NAV[1].items[0];
+  assert.equal(masterData.label, 'Master Data');
+  assert.deepEqual(masterData.children.slice(0, 3).map((c) => c.label), ['Customer', 'Supplier', 'Produk & Barang']);
+  assert.equal(masterData.children[0].id, 'pelanggan');
+  assert.equal(masterData.children[1].href, '#/pembelian?tab=pemasok');
+  assert.equal(masterData.children[2].href, '#/master?tab=produk');
+
+  const warehouseOps = NAV[2].items[0];
+  assert.equal(warehouseOps.label, 'Operasional Gudang');
+  assert.deepEqual(warehouseOps.children.slice(0, 3).map((c) => c.label), ['Stok & Roll', 'Pergerakan Stok', 'Tugas Operasi']);
+  assert.equal(warehouseOps.children[1].id, 'pergerakan');
+
+  const business = NAV[3].items.map((i) => i.label);
+  for (const label of ['Penjualan', 'Pembayaran', 'Pengiriman', 'Proyek', 'Buku Sample', 'Pembelian']) {
+    assert.ok(business.includes(label), `missing business item ${label}`);
+  }
+  const system = NAV[4].items.map((i) => i.label);
+  for (const label of ['Laporan', 'Pengaturan', 'Panduan']) assert.ok(system.includes(label));
+
+  const managerIds = new Set();
+  const walk = (items) => items.forEach((item) => {
+    if (item.children) walk(item.children);
+    else managerIds.add(item.id);
+  });
+  NAV.forEach((g) => walk(g.items));
+  for (const legacy of ['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname',
+    'penjualan', 'pembayaran', 'pengiriman', 'pesanan', 'proyek', 'pelanggan', 'sampel', 'katalog',
+    'laporan', 'master', 'pengaturan', 'panduan', 'simulasi']) {
+    assert.ok(managerIds.has(legacy), `route ${legacy} missing from menu`);
+  }
+  assert.equal(canAccess('operator', 'pergerakan'), true);
+  assert.equal(canAccess('sales', 'pergerakan'), true);
+  assert.equal(canAccess('operator', 'master'), false);
+
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const operator = db.users.find((u) => u.role === 'operator');
+  const base = { db, ui: { warehouseId: 'wh-jkt' }, role: 'manager', user: manager, dataset: 'main', companyId: 'co-jkt' };
+  const supplierHtml = renderShell({ ...base, route: { name: 'pembelian', id: null, query: { tab: 'pemasok' } } }, '<p>x</p>');
+  assert.match(supplierHtml, /aria-label="DATA MANAGEMENT"/);
+  assert.match(supplierHtml, /data-nav-toggle="master-data"/);
+  assert.match(supplierHtml, /class="nav-folder open"/);
+  assert.match(supplierHtml, /href="#\/pembelian\?tab=pemasok" aria-current="page"/);
+  assert.match(supplierHtml, /href="#\/master\?tab=produk"/);
+
+  const moveHtml = renderShell({ ...base, route: { name: 'pergerakan', id: null, query: {} } }, '<p>x</p>');
+  assert.match(moveHtml, /class="nav-folder open"/);
+  assert.match(moveHtml, /href="#\/pergerakan" aria-current="page"/);
+
+  const operatorHtml = renderShell({ ...base, role: 'operator', user: operator, route: { name: 'ringkasan', id: null, query: {} } }, '<p>x</p>');
+  assert.doesNotMatch(operatorHtml, /href="#\/pembelian\?tab=pemasok"/);
+  assert.doesNotMatch(operatorHtml, /aria-label="DATA MANAGEMENT"/);
+});
+
+test('movement log filters by type, warehouse, date and search text', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const all = movementLog(db, {});
+  assert.equal(all.length, db.movements.length);
+  assert.ok(all.length > 0);
+  const type = all[0].type;
+  const byType = movementLog(db, { type });
+  assert.ok(byType.length > 0);
+  assert.ok(byType.every((m) => m.type === type));
+  const wh = movementLog(db, { warehouseId: 'wh-jkt' });
+  assert.ok(wh.every((m) => m.warehouseId === 'wh-jkt' || m.warehouseToId === 'wh-jkt'));
+  const first = all[0];
+  const found = movementLog(db, { q: first.id });
+  assert.ok(found.some((m) => m.id === first.id));
+  const future = movementLog(db, { from: '2999-01-01' });
+  assert.equal(future.length, 0);
+  const limited = movementLog(db, { limit: 2 });
+  assert.equal(limited.length, Math.min(2, all.length));
 });

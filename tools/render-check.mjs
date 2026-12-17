@@ -6,6 +6,7 @@ import { USERS } from '../src/domain/seed.js';
 
 import * as dashboard from '../src/ui/views/dashboard.js';
 import * as inventory from '../src/ui/views/inventory.js';
+import * as movements from '../src/ui/views/movements.js';
 import * as transfers from '../src/ui/views/transfers.js';
 import * as purchasing from '../src/ui/views/purchasing.js';
 import * as sales from '../src/ui/views/sales.js';
@@ -26,9 +27,9 @@ import * as catalog from '../src/ui/views/catalog.js';
 import * as guide from '../src/ui/views/guide.js';
 
 const db = buildSeed({ dataset: 'main' });
-const views = { ringkasan: dashboard, tugas: tasks, produksi: production, stok: inventory, transfer: transfers, pembelian: purchasing, pengiriman: deliveries, penjualan: sales, pesanan: orders, proyek: projects, pelanggan: customers, sampel: samples, katalog: catalog, opname, laporan: reports, master, pengaturan: settings, panduan: guide, simulasi: simulation };
+const views = { ringkasan: dashboard, tugas: tasks, produksi: production, stok: inventory, pergerakan: movements, transfer: transfers, pembelian: purchasing, pengiriman: deliveries, penjualan: sales, pesanan: orders, proyek: projects, pelanggan: customers, sampel: samples, katalog: catalog, opname, laporan: reports, master, pengaturan: settings, panduan: guide, simulasi: simulation };
 const samplesById = {
-  ringkasan: null, tugas: null, produksi: null, stok: 'RL-0001', transfer: 'TRF-0001', pembelian: 'PO-0001', pengiriman: null, penjualan: 'INV-0003',
+  ringkasan: null, tugas: null, produksi: null, stok: 'RL-0001', pergerakan: null, transfer: 'TRF-0001', pembelian: 'PO-0001', pengiriman: null, penjualan: 'INV-0003',
   pesanan: 'SO-0002', proyek: 'PRJ-001', pelanggan: 'CUS-0002', sampel: null, katalog: null, opname: 'OPN-001', laporan: null, master: null, pengaturan: null, panduan: null, simulasi: null,
 };
 
