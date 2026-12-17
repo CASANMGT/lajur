@@ -16,7 +16,7 @@ import {
   trackingLabel, updateDelivery,
 } from '../../domain/deliveries.js';
 import { driversForFleetAsset, fleetAssetsForDriver, VEHICLE_TYPES } from '../../domain/master.js';
-import { applyDepositToInvoice, customersForCompany, depositBalance } from '../../domain/crm.js';
+import { applyDepositToInvoice, customersForCompany, depositBalance, DEPOSIT_KIND } from '../../domain/crm.js';
 import { createSalesOrder } from '../../domain/orders.js';
 import { settingsOf } from '../../domain/settings.js';
 import { isAdvancedMode } from '../../domain/features.js';
@@ -27,6 +27,7 @@ import { courierMark, listToolbar, pageHead, statCard, warehouseOf, can, roleHin
 import { printInvoiceHtml, printTaxInvoiceHtml } from './print.js';
 import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
 import { openDeliveryPrint } from './delivery-print.js';
+import { RETURN_STATUS } from '../labels.js';
 import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
@@ -366,7 +367,7 @@ function renderDetail(ctx) {
           ${db.returns.filter((r) => r.type === 'customer' && r.invoiceId === inv.id).length
             ? `<div class="stack-sm" style="margin-top:10px">${db.returns.filter((r) => r.type === 'customer' && r.invoiceId === inv.id).map((r) => `<div class="row-between">
                 <div><strong class="small">${esc(r.id)}</strong><div class="xs muted">${esc(r.reason)}</div></div>
-                <div class="right"><div class="small num">−${fmt.money(r.credit)}</div>${badge(r.status === 'posted' ? 'Diposting' : r.status, r.status === 'posted' ? 'ok' : 'warn')}</div>
+                <div class="right"><div class="small num">−${fmt.money(r.credit)}</div>${badge(RETURN_STATUS[r.status]?.label ?? r.status, RETURN_STATUS[r.status]?.tone ?? 'warn')}</div>
               </div>`).join('')}</div>`
             : '<p class="small muted" style="margin-top:8px">Belum ada retur untuk faktur ini.</p>'}
         </section>
@@ -391,7 +392,7 @@ function renderDetail(ctx) {
         <section class="card card-pad">
           <h2>Deposit pelanggan</h2>
           ${deposits.length ? `<div class="stack-sm" style="margin-top:10px">${deposits.map((d) => `<div class="row-between">
-            <div><strong class="small">${esc(d.id)}</strong><div class="xs muted">${d.kind} · ${esc(d.note)}</div></div>
+            <div><strong class="small">${esc(d.id)}</strong><div class="xs muted">${esc(DEPOSIT_KIND[d.kind]?.label ?? d.kind)} · ${esc(d.note)}</div></div>
             <span class="small num">${fmt.money(depositBalance(d))}</span>
           </div>`).join('')}</div>` : '<p class="small muted" style="margin-top:8px">Tidak ada saldo deposit terbuka.</p>'}
           <a class="btn btn-sm btn-block" style="margin-top:10px" href="#/pelanggan/${inv.customerId}">${icon('users')} Profil pelanggan</a>
@@ -1269,7 +1270,7 @@ function bindDeliveryFields(form, db, currentDelivery = null) {
       return;
     }
     panel.hidden = false;
-    panel.innerHTML = `${icon('calendar')}<div><strong>Jadwal driver pada ${esc(form.date.value)}</strong>${list.map((d) => `<div class="small">${esc(d.customerName)} · ${esc(d.id)} · ${esc(d.status)}</div>`).join('')}</div>`;
+    panel.innerHTML = `${icon('calendar')}<div><strong>Jadwal driver pada ${esc(form.date.value)}</strong>${list.map((d) => `<div class="small">${esc(d.customerName)} · ${esc(d.id)} · ${esc(DELIVERY_STATUS[d.status]?.label ?? d.status)}</div>`).join('')}</div>`;
   };
   const syncService = () => {
     const options = servicesForCourier(form.courier.value);

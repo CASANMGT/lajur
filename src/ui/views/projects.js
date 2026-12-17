@@ -9,6 +9,7 @@ import {
   projectMaterialCost, projectProgress, projectShortage, requireProject, reserveProject,
 } from '../../domain/projects.js';
 import { availableMm } from '../../domain/inventory.js';
+import { INVOICE_STATUS } from '../../domain/sales.js';
 import { pageHead, statCard, warehouseOf, can, warehouseOptions } from './common.js';
 import { printInstructionsHtml } from './print.js';
 
@@ -148,8 +149,8 @@ function renderDetail(ctx) {
           <div class="card-head"><div><h2>Dokumen terkait</h2><p>Faktur adalah bukti stok keluar.</p></div></div>
           <div class="card-pad">
             ${invoice ? `<div class="row-between">
-              <div><a class="mono strong" href="#/penjualan/${invoice.id}">${esc(invoice.id)}</a><div class="xs muted">${esc(invoice.status)} · ${fmt.money(invoice.total)}</div></div>
-              ${badge(invoice.status === 'posted' ? 'Terbit' : invoice.status, invoice.status === 'posted' ? 'ok' : 'muted')}
+              <div><a class="mono strong" href="#/penjualan/${invoice.id}">${esc(invoice.id)}</a><div class="xs muted">${esc(INVOICE_STATUS[invoice.status]?.label ?? invoice.status)} · ${fmt.money(invoice.total)}</div></div>
+              ${badge(INVOICE_STATUS[invoice.status]?.label ?? invoice.status, INVOICE_STATUS[invoice.status]?.tone ?? 'muted')}
             </div>` : '<p class="small muted">Belum ada faktur. Stok belum keluar.</p>'}
             ${p.history?.length ? `<hr class="divider" /><ul class="timeline">${p.history.slice(-4).reverse().map((h) => `<li><div class="t-head"><strong>${esc(h.action)}</strong><time>${esc(new Date(h.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</time></div><div class="t-body">${esc(h.by ?? '')}${h.note ? ` · ${esc(h.note)}` : ''}</div></li>`).join('')}</ul>` : ''}
           </div>

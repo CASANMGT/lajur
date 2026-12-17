@@ -54,9 +54,10 @@ test.describe('Lavishome smoke + accessibility', () => {
   });
 
   test('mobile viewport has no page-level horizontal overflow', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
     await loginManager(page);
-    for (const hash of ['#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran']) {
+    await page.locator('[data-action="toggle-mode"]').click();
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const hash of ['#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran', '#/stok', '#/laporan?tab=keuangan', '#/opname']) {
       await page.goto(`/${hash}`);
       await expect(page.locator('h1')).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -64,11 +65,28 @@ test.describe('Lavishome smoke + accessibility', () => {
     }
   });
 
-  test('critical accessibility violations are absent on dashboard and master', async ({ page }) => {
+  test('mobile tables without dedicated cards stack into readable cards', async ({ page }) => {
     await loginManager(page);
+    await page.locator('[data-action="toggle-mode"]').click();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/#/laporan?tab=keuangan');
+    const stacked = page.locator('table.data.stack-mobile').first();
+    await expect(stacked).toBeVisible();
+    await expect(stacked.locator('tbody td[data-label]').first()).toBeVisible();
+    const labels = await stacked.locator('tbody td[data-label]').evaluateAll((cells) => [...new Set(cells.map((c) => c.getAttribute('data-label')))]);
+    expect(labels.length).toBeGreaterThan(1);
+  });
+
+  test('critical accessibility violations are absent across key routes', async ({ page }) => {
+    await loginManager(page);
+    await page.locator('[data-action="toggle-mode"]').click();
     await page.goto('/#/ringkasan');
     await expect(page.locator('h1')).toBeVisible();
-    for (const hash of ['#/ringkasan', '#/master?tab=produk']) {
+    const routes = [
+      '#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran', '#/stok',
+      '#/laporan?tab=keuangan', '#/opname', '#/pelanggan', '#/pemasok', '#/pembelian',
+    ];
+    for (const hash of routes) {
       await page.goto(`/${hash}`);
       await expect(page.locator('h1')).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();

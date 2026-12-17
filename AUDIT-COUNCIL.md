@@ -1,6 +1,6 @@
 # Lavishome — Council Audit Report & Improvement Checklist
 
-> **Latest council report:** see [`AUDIT-COUNCIL-v2.73.md`](./AUDIT-COUNCIL-v2.73.md) (updated with v2.74.0 P1-sprint follow-up). This file retains the v2.69 baseline checklist.
+> **Latest council report:** see [`AUDIT-COUNCIL-v2.75.md`](./AUDIT-COUNCIL-v2.75.md) (v2.75.0 P2 polish batch, honest built/not-built list). Previous: [`AUDIT-COUNCIL-v2.73.md`](./AUDIT-COUNCIL-v2.73.md). This file retains the v2.69 baseline checklist.
 
 **Audit date:** 2026-12-17  
 **Audited release:** v2.69.0 (schema 25); UX regression fixes included in v2.69.1  

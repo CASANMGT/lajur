@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.75.0',
+    date: '2026-12-18',
+    name: 'P2 Polish: i18n, Mobile Cards, Lint & Server-Auth E2E',
+    items: [
+      'Kamus EN dedupe 94 duplikat ke 0, 700 entri unik, audit i18n 282 -> 163 (data dinamis tetap Indonesia).',
+      'Label enum manusiawi di Laporan, detail faktur, Dashboard, Proyek, print/PDF, jadwal driver.',
+      'Tabel data non-mobile-card otomatis jadi kartu di layar <=700px; hover dibungkus @media (hover: hover).',
+      'Budget bundle raw + gzip + brotli, tools/lint.mjs di build, helper pagination.js & labels.js.',
+      'E2E mode server auth (mock /api/auth) + axe 10 rute; total 7 E2E dan 138 unit test.',
+    ],
+  },
+  {
     version: '2.74.0',
     date: '2026-12-17',
     name: 'P1 Sprint: Debounce, PIN Banner, A11y & Shared Helpers',

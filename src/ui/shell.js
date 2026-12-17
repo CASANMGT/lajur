@@ -281,11 +281,15 @@ export function renderShell(ctx, contentHtml) {
             <button class="lang-switch" type="button" data-action="toggle-lang" title="Ganti bahasa" aria-label="Ganti bahasa: ID / EN" aria-pressed="${lang === 'en'}">
               <span class="${lang === 'id' ? 'active' : ''}">ID</span> / <span class="${lang === 'en' ? 'active' : ''}">EN</span>
             </button>
-            ${role === 'manager' || role === 'sales' ? `<button class="account-btn" type="button" data-action="notifications" title="Pusat notifikasi" aria-label="Pusat notifikasi">
-              <span class="avatar">${icon('bell')}</span>
-              ${reminders.length ? `<span class="nav-count">${reminders.length}</span>` : ''}
-              <span class="hide-sm">Notifikasi</span>
-            </button>` : ''}
+            ${role === 'manager' || role === 'sales' ? (() => {
+              const count = reminders.length;
+              const label = `Notifikasi${count ? ` ${count}` : ''}`;
+              return `<button class="account-btn" type="button" data-action="notifications" title="Pusat notifikasi" aria-label="${esc(label)}">
+                <span class="avatar" aria-hidden="true">${icon('bell')}</span>
+                <span class="hide-sm">Notifikasi</span>
+                ${count ? `<span class="nav-count">${count}</span>` : ''}
+              </button>`;
+            })() : ''}
             <button class="account-btn" type="button" data-action="account" title="Akun ${esc(ctx.user.name)}">
               <span class="avatar">${esc(ctx.user.name.split(' ').slice(0, 2).map((n) => n[0]).join(''))}</span>
               <span class="hide-sm">${esc(ctx.user.name.split(' ')[0])}</span>
@@ -389,6 +393,7 @@ function openAccount(ctx) {
       await changePin(user.id, form.pinCurrent.value, form.pinNext.value);
       close();
       toast('PIN diperbarui. Gunakan PIN baru pada login berikutnya.', { tone: 'success' });
+      ctx.store.emit();
     },
   });
 }

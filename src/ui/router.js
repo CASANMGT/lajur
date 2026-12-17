@@ -179,6 +179,26 @@ function enhanceRenderedDom(route) {
     }
   }
 
+  // Responsive card fallback for data tables without dedicated mobile-cards.
+  document.querySelectorAll('table.data').forEach((table) => {
+    if (table.closest('.desktop-table') || table.closest('.modal-wrap') || table.hasAttribute('data-no-cards')) return;
+    const headers = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    if (headers.length < 2) return;
+    table.classList.add('stack-mobile');
+    table.querySelectorAll('tbody tr').forEach((tr) => {
+      const cells = [...tr.children].filter((cell) => cell.tagName === 'TD');
+      if (!cells.length) return;
+      if (cells.length < 2 || cells.some((td) => td.colSpan > 1)) {
+        tr.classList.add('stack-empty');
+        return;
+      }
+      cells.forEach((td) => {
+        const label = headers[td.cellIndex];
+        if (label && !td.hasAttribute('data-label')) td.setAttribute('data-label', translateText(label, { safe: true }));
+      });
+    });
+  });
+
   // Table semantics: accessible caption + column scopes.
   document.querySelectorAll('table').forEach((table, index) => {
     if (table.querySelector('caption')) return;
@@ -199,7 +219,7 @@ function enhanceRenderedDom(route) {
     if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', 'Aksi pembayaran lainnya');
   });
   document.querySelectorAll('button[data-act="stock-more"]').forEach((btn) => {
-    if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', 'Aksi stok lainnya');
+    if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', 'Aksi Lainnya');
   });
 
   // Menu semantics + trigger/panel linkage.

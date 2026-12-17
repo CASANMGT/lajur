@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
-      - name: Unit tests, module check, render check, build & bundle budget
+      - name: Unit tests, lint, module check, render check, build & raw/gzip/brotli budget
         run: npm run build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

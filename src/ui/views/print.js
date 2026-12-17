@@ -3,11 +3,13 @@
 import { esc, fmt } from '../dom.js';
 import qrcode from '../../vendor/qrcode.js';
 import { byId, weekdayName } from '../../domain/core.js';
-import { transferTotals, lineStats } from '../../domain/transfers.js';
-import { invoiceOutstanding } from '../../domain/sales.js';
+import { transferTotals, lineStats, TRANSFER_STATUS } from '../../domain/transfers.js';
+import { invoiceOutstanding, INVOICE_STATUS } from '../../domain/sales.js';
 import { COURIERS, DELIVERY_STATUS, courierBrand, deliveryTrackingUrl } from '../../domain/deliveries.js';
 import { VEHICLE_TYPES } from '../../domain/master.js';
 import { PRIORITY, TASK_STATUS, TASK_TYPE } from '../../domain/tasks.js';
+import { ORDER_STATUS as SALES_ORDER_STATUS } from '../../domain/orders.js';
+import { PO_STATUS } from '../../domain/purchasing.js';
 import { opnameEffectiveMm, opnameLineDone, opnameResult } from '../../domain/opname.js';
 
 const whName = (db, id) => byId(db.warehouses, id)?.name ?? '—';
@@ -110,7 +112,7 @@ export function printTransferHtml(db, transfer, kind = 'permintaan') {
   const title = kind === 'surat-jalan' ? 'SURAT JALAN INTERNAL' : 'PERMINTAAN GUDANG / PO INTERNAL';
   return `
     <h1>${title}</h1>
-    <p class="pill">${esc(transfer.id)} · ${esc(transfer.status)}</p>
+    <p class="pill">${esc(transfer.id)} · ${esc(TRANSFER_STATUS[transfer.status]?.label ?? transfer.status)}</p>
     <div class="meta" style="margin-top:12px">
       <div><span>Dari</span><strong>${esc(whName(db, transfer.fromWarehouseId))}</strong></div>
       <div><span>Ke</span><strong>${esc(whName(db, transfer.toWarehouseId))}</strong></div>
@@ -147,7 +149,7 @@ export function printInvoiceHtml(db, invoice) {
     : 'Diskon';
   return `
     <h1>FAKTUR</h1>
-    <p class="pill">${esc(invoice.id)} · ${esc(invoice.status)}</p>
+    <p class="pill">${esc(invoice.id)} · ${esc(INVOICE_STATUS[invoice.status]?.label ?? invoice.status)}</p>
     <div class="meta" style="margin-top:12px">
       <div><span>Pelanggan</span><strong>${esc(customer?.name ?? invoice.customerName)}</strong></div>
       <div><span>Tanggal</span><strong>${esc(invoice.date)}</strong></div>
@@ -423,7 +425,7 @@ export function printSalesOrderHtml(db, order) {
   const project = order.projectId ? db.projects.find((p) => p.id === order.projectId) : null;
   return `
     <h1>PESANAN PENJUALAN</h1>
-    <p class="pill">${esc(order.id)} · ${esc(order.status)}</p>
+    <p class="pill">${esc(order.id)} · ${esc(SALES_ORDER_STATUS[order.status]?.label ?? order.status)}</p>
     <div class="meta" style="margin-top:12px">
       <div><span>Pelanggan</span><strong>${esc(customer?.name ?? order.customerName)}</strong></div>
       <div><span>Perusahaan</span><strong>${esc(customer?.company ?? '—')}</strong></div>
@@ -454,7 +456,7 @@ export function printPoHtml(db, po) {
   const supplier = byId(db.suppliers, po.supplierId);
   return `
     <h1>PURCHASE ORDER</h1>
-    <p class="pill">${esc(po.id)} · ${esc(po.status)}</p>
+    <p class="pill">${esc(po.id)} · ${esc(PO_STATUS[po.status]?.label ?? po.status)}</p>
     <div class="meta" style="margin-top:12px">
       <div><span>Pemasok</span><strong>${esc(supplier?.name)}</strong></div>
       <div><span>Kontak</span><strong>${esc(supplier?.contact ?? '—')} · ${esc(supplier?.phone ?? '')}</strong></div>
@@ -517,7 +519,7 @@ export function printTaskTicketsHtml(db, tasks) {
       <div style="margin-top:12px;display:flex;gap:2px" aria-hidden="true">
         ${Array.from({ length: 48 }, (_, i) => `<i style="display:inline-block;width:${i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1}px;height:30px;background:#172b3a"></i>`).join('')}
       </div>
-      <div style="font-size:8px;color:#62727c;margin-top:3px">${esc(task.id)} · ${esc(task.type)} · dicetak ${esc(task.printCount ?? 0)}×</div>
+      <div style="font-size:8px;color:#62727c;margin-top:3px">${esc(task.id)} · ${esc(TASK_TYPE[task.type]?.label ?? task.type)} · dicetak ${esc(task.printCount ?? 0)}×</div>
       <div style="display:flex;gap:30px;margin-top:26px;font-size:10px">
         <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Petugas / tanda tangan</div>
         <div style="flex:1;border-top:1px solid #172b3a;padding-top:4px">Supervisor</div>

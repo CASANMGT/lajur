@@ -2,6 +2,34 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.75.0] – 2026-12-18
+
+**Release name: P2 Polish: i18n, Mobile Cards, Lint & Server-Auth E2E.** Batch P2 berikutnya: kamus EN dirapikan, kartu mobile untuk tabel tersisa, budget gzip/brotli, lint, E2E mode auth server, dan label enum manusiawi.
+
+### Built
+- **i18n**: kamus EN dedupe 94 duplikat → **0** (700 entri unik), +127 terjemahan label UI statis; audit string Indonesia turun dari 282 → 163 (sisanya data/ID unik seperti lot, nama, catatan seed, dan kata yang sama di EN); test `tests/i18n.test.js` memastikan tidak ada duplikat/terjemahan kosong.
+- **Label enum**: `src/ui/labels.js` dipakai Laporan, detail faktur, Dashboard, Proyek, print/PDF, dan jadwal driver — status order/deposit/retur/opname/audit/role/PO/transfer/pengiriman tidak lagi tampil sebagai kode mentah.
+- **Mobile cards**: `enhanceRenderedDom` menandai `table.data` non-`.desktop-table` sebagai `.stack-mobile` dengan `data-label` dari header; CSS mobile menumpuk baris menjadi kartu, sehingga Stok, Laporan, Opname, Master, dan tabel detail lain tidak perlu scroll horizontal. E2E cek overflow 360px di Stok/Laporan/Opname dan stacked card di Laporan.
+- **Touch-safe hover**: 37 blok aturan `:hover` di `app.css` dibungkus `@media (hover: hover)`.
+- **Shared helpers**: `pagination.js` (dipakai Pelanggan & Pemasok; `pageNumbers`/`pagerHtml` bersama), `labels.js`; breadcrumb Pelanggan/Pemasok kini menunjuk Dashboard (bukan Produk & Varian).
+- **Budget compressed**: `bundle-budget.mjs` menghitung & membatasi ukuran **raw, gzip, dan brotli** untuk entry, CSS, initial, dan chunk terbesar; CI memeriksanya.
+- **Lint**: `tools/lint.mjs` (unique i18n keys/non-empty, tanpa `debugger`/`console.log`/`eval`/`new Function`/inline handler di src/api, tanpa `.only` di test) ikut `npm run build`.
+- **E2E server-auth (mock `/api/auth`)**: login lewat endpoint server, banner PIN default hilang setelah ganti PIN, logout kembali ke layar login; total **7 E2E passed**.
+- **Axe diperluas ke 10 rute** (advanced mode): Dashboard, Master, Penjualan, Pembayaran, Stok, Laporan, Opname, Pelanggan, Pemasok, Pembelian — serious/critical = 0.
+
+### Not built (honest gaps)
+- E2E server/cloud **dengan Postgres/Neon branch nyata** belum ada; test server-auth memakai mock rute. Verifikasi cloud live/production tetap manual + unit test API.
+- **Enkripsi at-rest PII lokal** dan kebijakan retensi otomatis belum dibangun; IndexedDB/localStorage masih polos (blob sudah terpisah).
+- **Penghapusan `style-src 'unsafe-inline'`** dari CSP belum dibangun; masih banyak inline style dan lebar bar dinamis.
+- **Dekomposisi penuh view besar** belum; baru `migrate.js`, `payment-statement.js`, `pagination.js`, `labels.js` yang diekstrak — `sales.js`, `master.js`, `inventory.js` masih besar.
+- **100% terjemahan data dinamis** tidak diklaim; catatan/nama seed tetap Indonesia (data, bukan UI chrome).
+
+### Verification
+- Unit: **138 passed**; lint OK; 75 modul check; render check; bundle raw entry 81 KB, CSS 67 KB, initial 148 KB, 55 chunks, max chunk 98 KB; gzip entry 27 KB, CSS 13 KB, initial 40 KB, max chunk 30 KB; brotli entry 23 KB, CSS 12 KB, initial 35 KB, max chunk 27 KB.
+- E2E Playwright + axe: **7 passed** (termasuk server-auth mock, mobile stacking, axe 10 rute).
+
+---
+
 ## [2.74.0] – 2026-12-17
 
 **Release name: P1 Sprint: Debounce, PIN Banner, A11y & Shared Helpers.** Menjalankan backlog P1 council.

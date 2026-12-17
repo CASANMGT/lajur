@@ -12,6 +12,7 @@ import { productionStats } from '../../domain/production.js';
 import { settingsOf } from '../../domain/settings.js';
 import { isAdvancedMode } from '../../domain/features.js';
 import { DELIVERY_STATUS } from '../../domain/deliveries.js';
+import { INVOICE_STATUS } from '../../domain/sales.js';
 import { pageHead, statCard, barChart, movementRow, warehouseOf } from './common.js';
 
 const ICON_BY_NAME = {
@@ -244,7 +245,7 @@ export function render(ctx) {
                 <td>${esc(inv.date)}</td>
                 <td class="num">${fmt.money(inv.total)}</td>
                 <td class="num">${fmt.money(ctx.helpers.outstanding(inv))}</td>
-                <td>${badge(inv.status === 'posted' ? 'Terbit' : inv.status, 'ok')}</td>
+                <td>${badge(INVOICE_STATUS[inv.status]?.label ?? inv.status, INVOICE_STATUS[inv.status]?.tone ?? 'ok')}</td>
               </tr>`).join('')}</tbody>
           </table>
         </div>

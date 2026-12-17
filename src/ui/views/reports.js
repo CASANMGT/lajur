@@ -12,6 +12,11 @@ import { payablesAging } from '../../domain/purchasing.js';
 import { capacityLoad, orderStats, productionStats } from '../../domain/production.js';
 import { settingsOf } from '../../domain/settings.js';
 import { pageHead, statCard, barChart, warehouseOf, movementRow } from './common.js';
+import { DEPOSIT_KIND } from '../../domain/crm.js';
+import { ORDER_STATUS } from '../../domain/orders.js';
+import { OPNAME_STATUS } from '../../domain/opname.js';
+import { ORDER_STATUS as PRODUCTION_ORDER_STATUS } from '../../domain/production.js';
+import { ROLE_LABEL, DEPOSIT_STATUS, RETURN_TYPE, RETURN_STATUS, auditActionLabel } from '../labels.js';
 
 let tab = 'persediaan';
 
@@ -171,7 +176,7 @@ function renderSales(ctx, sales) {
         <thead><tr><th>Pesanan</th><th>Pelanggan</th><th>Status</th><th class="num">Total</th><th>Faktur</th></tr></thead>
         <tbody>${db.orders.map((o) => `<tr>
           <td class="mono">${esc(o.id)}</td><td>${esc(o.customerName)}</td>
-          <td>${badge(o.status, o.status === 'converted' ? 'ok' : o.status === 'cancelled' ? 'danger' : 'muted')}</td>
+          <td>${badge(ORDER_STATUS[o.status]?.label ?? o.status, ORDER_STATUS[o.status]?.tone ?? 'muted')}</td>
           <td class="num">${fmt.money(o.total)}</td>
           <td>${o.invoiceId ? `<a class="mono xs" href="#/penjualan/${o.invoiceId}">${esc(o.invoiceId)}</a>` : '—'}</td>
         </tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada pesanan.</td></tr>'}</tbody>
@@ -204,7 +209,7 @@ function renderProduction(ctx) {
               <td>${esc(o.targetDate)}</td>
               <td class="num">${s.done}/${s.pieces}</td>
               <td class="num">${fmt.money(s.payroll)}</td>
-              <td>${badge(o.status, 'muted')}</td></tr>`;
+              <td>${badge(PRODUCTION_ORDER_STATUS[o.status]?.label ?? o.status, PRODUCTION_ORDER_STATUS[o.status]?.tone ?? 'muted')}</td></tr>`;
           }).join('') || '<tr><td colspan="6" class="muted">Belum ada order.</td></tr>'}</tbody>
         </table></div>
       </section>
@@ -275,10 +280,10 @@ function renderFinance(ctx, ar, ap) {
         <div class="table-wrap"><table class="data">
           <thead><tr><th>Deposit</th><th>Pelanggan</th><th class="num">Saldo</th><th>Status</th></tr></thead>
           <tbody>${deposits.map((d) => `<tr>
-            <td class="mono">${esc(d.deposit.id)}<div class="xs muted">${esc(d.deposit.kind)}</div></td>
+            <td class="mono">${esc(d.deposit.id)}<div class="xs muted">${esc(DEPOSIT_KIND[d.deposit.kind]?.label ?? d.deposit.kind)}</div></td>
             <td>${esc(d.customer?.name ?? '')}</td>
             <td class="num">${fmt.money(d.balance)}</td>
-            <td>${badge(d.deposit.status, d.balance > 0 ? 'warn' : 'ok')}</td>
+            <td>${badge(DEPOSIT_STATUS[d.deposit.status]?.label ?? d.deposit.status, DEPOSIT_STATUS[d.deposit.status]?.tone ?? (d.balance > 0 ? 'warn' : 'ok'))}</td>
           </tr>`).join('')}</tbody>
         </table></div>
       </section>
@@ -288,9 +293,9 @@ function renderFinance(ctx, ar, ap) {
           <thead><tr><th>Retur</th><th>Jenis</th><th class="num">Kredit</th><th>Status</th></tr></thead>
           <tbody>${returns.rows.map((r) => `<tr>
             <td class="mono">${esc(r.id)}<div class="xs muted">${esc(r.reason)}</div></td>
-            <td>${esc(r.type)}</td>
+            <td>${esc(RETURN_TYPE[r.type] ?? r.type)}</td>
             <td class="num">${fmt.money(r.credit)}</td>
-            <td>${badge(r.status, 'ok')}</td>
+            <td>${badge(RETURN_STATUS[r.status]?.label ?? r.status, RETURN_STATUS[r.status]?.tone ?? 'muted')}</td>
           </tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada retur.</td></tr>'}</tbody>
         </table></div>
       </section>
@@ -322,7 +327,7 @@ function renderControl(ctx) {
           <tbody>${opnames.map((s) => `<tr>
             <td class="mono"><a href="#/opname/${s.id}">${esc(s.id)}</a></td>
             <td>${esc(warehouseOf(db, s.warehouseId)?.code)}</td>
-            <td>${badge(s.status, s.status === 'posted' ? 'ok' : 'warn')}</td>
+            <td>${badge(OPNAME_STATUS[s.status]?.label ?? s.status, OPNAME_STATUS[s.status]?.tone ?? 'warn')}</td>
             <td class="num">${s.postedAt ? fmt.m(s.adjustments.reduce((a, x) => a + x.varianceMm, 0), { signed: true }) : '—'}</td>
           </tr>`).join('') || '<tr><td colspan="4" class="muted">Belum ada sesi.</td></tr>'}</tbody>
         </table></div>
@@ -334,9 +339,9 @@ function renderControl(ctx) {
       <thead><tr><th>Waktu</th><th>Aksi</th><th>Entitas</th><th>Pelaku</th><th>Detail</th></tr></thead>
       <tbody>${db.audit.slice(0, 20).map((a) => `<tr>
         <td class="small nowrap">${esc(new Date(a.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</td>
-        <td class="small">${esc(a.action)}</td>
+        <td class="small">${esc(auditActionLabel(a.action))}</td>
         <td class="mono">${esc(a.entity)} ${esc(a.entityId)}</td>
-        <td class="small">${esc(a.userName)} <span class="xs muted">${esc(a.role)}</span></td>
+        <td class="small">${esc(a.userName)} <span class="xs muted">${esc(ROLE_LABEL[a.role] ?? a.role)}</span></td>
         <td class="small muted">${esc(a.detail)}</td>
       </tr>`).join('')}</tbody>
     </table></div></section>
