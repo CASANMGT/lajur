@@ -5,6 +5,16 @@
 
 export const CHANGELOG = [
   {
+    version: '2.65.0',
+    date: '2026-12-17',
+    name: 'Tambah Koleksi di Produk & Varian',
+    items: [
+      'Tombol Tambah Koleksi kini tampil langsung di header halaman Produk & Varian untuk manajer.',
+      'Tombol di modal Kelola Koleksi & Tipe diperjelas: Tambah Koleksi dan Tambah Kategori.',
+      'Setelah membuat koleksi dari modal kelola, modal terbuka kembali otomatis; produk induk juga otomatis disiapkan.',
+    ],
+  },
+  {
     version: '2.64.0',
     date: '2026-12-17',
     name: 'Cloud Sync Otomatis Aktif',

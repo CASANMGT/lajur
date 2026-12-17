@@ -1643,6 +1643,7 @@ test('Produk & Varian combines parent products and variants in one hierarchy wit
   const base = { db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' }, dataset: 'main' };
   const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
   assert.match(produk, /<h1>Produk &amp; Varian<\/h1>|Produk & Varian/);
+  assert.match(produk, /data-act="new-collection"[^>]*>.*?Tambah Koleksi/s);
   assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'sampel']);
   assert.match(produk, /Produk &amp; Varian|Produk & Varian/);
   assert.match(produk, /Buku Sample/);

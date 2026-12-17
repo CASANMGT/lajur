@@ -82,7 +82,8 @@ function renderProducts(ctx) {
   const unitTypes = new Set(products.map((p) => p.unit || 'm'));
   return `<div class="row-between" style="margin-bottom:12px">
       <div><h2>Produk & Varian</h2><p class="xs muted">Satu tampilan hierarki: produk induk di atas, varian warna di bawahnya. Tidak mencatat ID roll, jumlah roll, atau sisa meter — stok fisik ada di Stok & Roll.</p></div>
-      ${role === 'manager' ? `<div class="row">
+      ${role === 'manager' ? `<div class="row" style="flex-wrap:wrap">
+        <button class="btn" type="button" data-act="new-collection">${icon('plus')} Tambah Koleksi</button>
         <button class="btn" type="button" data-act="manage-collections">${icon('settings')} Kelola Koleksi & Tipe</button>
         <button class="btn btn-primary" type="button" data-act="new-product">${icon('plus')} Tambah Produk</button>
       </div>` : ''}
@@ -360,7 +361,7 @@ function renderCategories(ctx) {
   const { db, role } = ctx;
   return `<div class="grid grid-2">
     <section class="card">
-      <div class="card-head"><div><h2>Kategori</h2><p>Nama dapat diubah; ID tetap.</p></div>${role === 'manager' ? `<button class="btn btn-sm" data-act="new-category">Tambah</button>` : ''}</div>
+      <div class="card-head"><div><h2>Kategori</h2><p>Nama dapat diubah; ID tetap.</p></div>${role === 'manager' ? `<button class="btn btn-sm" data-act="new-category">${icon('plus')} Tambah Kategori</button>` : ''}</div>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>ID</th><th>Nama</th><th class="num">Produk</th><th><span class="sr-only">Aksi</span></th></tr></thead>
         <tbody>${db.categories.map((c) => {
@@ -372,7 +373,7 @@ function renderCategories(ctx) {
       </table></div>
     </section>
     <section class="card">
-      <div class="card-head"><div><h2>Koleksi</h2><p>Tipe kain ditentukan sebelum warna. Default roll 60 m × 300 cm; nama dan ID tetap.</p></div>${role === 'manager' ? `<button class="btn btn-sm" data-act="new-collection">Tambah</button>` : ''}</div>
+      <div class="card-head"><div><h2>Koleksi</h2><p>Tipe kain ditentukan sebelum warna. Default roll 60 m × 300 cm; nama dan ID tetap.</p></div>${role === 'manager' ? `<button class="btn btn-sm" data-act="new-collection">${icon('plus')} Tambah Koleksi</button>` : ''}</div>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Koleksi</th><th>Tipe kain</th><th>Kategori</th><th class="num">Warna</th><th>Default roll</th><th>Buku sample</th><th class="num">Stok buku sample</th><th><span class="sr-only">Aksi</span></th></tr></thead>
         <tbody>${db.collections.map((c) => {
@@ -1044,7 +1045,7 @@ function openWarehouse(ctx, warehouse = null) {
   });
 }
 
-function openCollection(ctx, collection = null) {
+function openCollection(ctx, collection = null, { reopenManager = false } = {}) {
   const editing = Boolean(collection);
   openModal({
     title: editing ? `Edit ${collection.name}` : 'Koleksi baru',
@@ -1101,16 +1102,17 @@ function openCollection(ctx, collection = null) {
         return collectionRow;
       });
       close();
+      if (reopenManager) openCollectionsManager(ctx);
       toast(editing
         ? `Koleksi diperbarui${sampleQty ? ` + ${sampleQty} buku sample pabrik` : ''}.`
-        : `Koleksi ${saved.name} dibuat${sampleQty ? ` dengan ${sampleQty} buku sample pabrik` : ''}.`, { tone: 'success' });
+        : `Koleksi ${saved.name} dibuat. Produk induk otomatis disiapkan${sampleQty ? ` + ${sampleQty} buku sample pabrik` : ''}.`, { tone: 'success' });
     },
   });
 }
 
 function openCollectionsManager(ctx) {
   const bind = (root) => {
-    root.querySelector('[data-act="new-collection"]')?.addEventListener('click', () => openCollection(ctx));
+    root.querySelector('[data-act="new-collection"]')?.addEventListener('click', () => openCollection(ctx, null, { reopenManager: true }));
     root.querySelector('[data-act="new-category"]')?.addEventListener('click', () => openCategory(ctx));
     root.querySelectorAll('[data-edit-collection]').forEach((btn) => btn.addEventListener('click', () => {
       const col = ctx.db.collections.find((c) => c.id === btn.dataset.editCollection);
@@ -1205,7 +1207,7 @@ export function mount(ctx) {
     if (part) openSellPriceModal(ctx, { kind: 'part', item: part });
   }));
   document.querySelector('[data-act="new-category"]')?.addEventListener('click', () => openCategory(ctx));
-  document.querySelector('[data-act="new-collection"]')?.addEventListener('click', () => openCollection(ctx));
+  document.querySelectorAll('[data-act="new-collection"]').forEach((btn) => btn.addEventListener('click', () => openCollection(ctx)));
   document.querySelectorAll('[data-edit-collection]').forEach((btn) => btn.addEventListener('click', () => {
     const col = ctx.db.collections.find((c) => c.id === btn.dataset.editCollection);
     if (col) openCollection(ctx, col);

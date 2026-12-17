@@ -2,6 +2,25 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.65.0] – 2026-12-17
+
+**Release name: Tambah Koleksi di Produk & Varian.** Restores the missing direct collection action and tidies related flows.
+
+### Changed
+
+- **Produk & Varian header** now shows **Tambah Koleksi** for managers next to **Kelola Koleksi & Tipe** and **Tambah Produk** (no longer hidden only inside the manager modal / Buku Sample tab).
+- **Kelola Koleksi & Tipe modal:** buttons are labeled **Tambah Koleksi** and **Tambah Kategori** (previously vague "Tambah").
+- **After creating a collection from the manager modal**, the manager modal reopens automatically so users can continue managing collections without reopening it.
+- **Create collection toast** clarifies that the parent product is prepared automatically (one parent product per collection via `ensureProductForCollection`).
+- **Mount bindings** for `new-collection` use `querySelectorAll` so every visible Tambah Koleksi button works.
+
+### Verification
+
+- `node --test`: **128 passed**; module check **69/69**; render check passes.
+- Added test assertion that the Produk & Varian page renders the **Tambah Koleksi** button.
+
+---
+
 ## [2.64.0] – 2026-12-17
 
 **Release name: Cloud Sync Otomatis Aktif.** Configures cloud sync out of the box for all browsers/devices.
