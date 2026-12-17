@@ -46,9 +46,9 @@ export function render(ctx) {
 
           ${summary ? `
             <div class="kpi-strip cols-3 kpi-compact" style="margin-top:14px;margin-bottom:0">
-              ${statCard({ label: 'Roll', value: summary.roll ? `<a href="#/stok/${summary.roll.id}">${esc(summary.roll.id)}</a>` : '—', meta: summary.roll ? `${fmt.m(summary.roll.originalMm)} awal` : '', iconName: 'spool', compact: true })}
+              ${statCard({ label: 'Roll', value: summary.roll?.id ?? '—', valueHtml: summary.roll ? `<a href="#/stok/${encodeURIComponent(summary.roll.id)}">${esc(summary.roll.id)}</a>` : '', meta: summary.roll ? `${fmt.m(summary.roll.originalMm)} awal` : '', iconName: 'spool', compact: true })}
               ${statCard({ label: 'Sisa setelah potong', value: summary.remainingMm !== null ? fmt.m(summary.remainingMm) : '—', meta: summary.remainingMm !== null ? 'fisik saat ini' : '', iconName: 'box', compact: true })}
-              ${statCard({ label: 'Faktur', value: summary.invoice ? `<a href="#/penjualan/${summary.invoice.id}">${esc(summary.invoice.id)}</a>` : '—', meta: summary.invoice ? fmt.money(summary.total) : '', iconName: 'receipt', compact: true })}
+              ${statCard({ label: 'Faktur', value: summary.invoice?.id ?? '—', valueHtml: summary.invoice ? `<a href="#/penjualan/${encodeURIComponent(summary.invoice.id)}">${esc(summary.invoice.id)}</a>` : '', meta: summary.invoice ? fmt.money(summary.total) : '', iconName: 'receipt', compact: true })}
             </div>
             ${summary.step >= 3 ? `<div class="notice notice-teal" style="margin-top:14px">${icon('check')}<div><strong>Siklus selesai.</strong> 60 m diterima, 10 m terjual, sisa 50 m, pembayaran ${fmt.money(summary.paymentAmount)} tercatat. Ulangi untuk menguji beberapa siklus.</div></div>` : ''}
             <hr class="divider" />

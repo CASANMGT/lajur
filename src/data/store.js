@@ -57,15 +57,22 @@ const state = {
 };
 
 function persist(dataset = state.dataset) {
-  if (!storage.available) return;
+  if (!storage.available) return false;
+  let ok = true;
   try {
     localStorage.setItem(keys[dataset], JSON.stringify(state.db));
+    if (dataset === state.dataset) storage.lastError = null;
   } catch (err) {
     storage.lastError = err;
+    ok = false;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('lajur:storage-error', { detail: { dataset, error: err } }));
+    }
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('lajur:persist', { detail: { dataset } }));
+    window.dispatchEvent(new CustomEvent('lajur:persist', { detail: { dataset, ok } }));
   }
+  return ok;
 }
 
 /** Forward-compatible migration for datasets created before v2.1. */

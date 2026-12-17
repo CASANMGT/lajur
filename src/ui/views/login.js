@@ -20,9 +20,9 @@ const ROLE_NOTE = {
 
 const initials = (name) => name.split(' ').filter(Boolean).slice(0, 2).map((n) => n[0]).join('').toUpperCase();
 
-export function render({ users = [] } = {}) {
+export function render({ users = [], serverMode = false } = {}) {
   const active = users.filter((u) => u.active !== false);
-  const demo = demoCredentials(active);
+  const demo = serverMode ? [] : demoCredentials(active);
 
   return `
     <div class="auth-screen">
@@ -42,7 +42,7 @@ export function render({ users = [] } = {}) {
           </ul>
         </div>
         <div class="auth-brand-foot">
-          <span>v${esc(APP_VERSION)}</span><span>Demo lokal · data per perangkat</span>
+          <span>v${esc(APP_VERSION)}</span><span>${serverMode ? 'Login server · cookie HttpOnly' : 'Demo lokal · data per perangkat'}</span>
         </div>
       </section>
 
@@ -82,13 +82,13 @@ export function render({ users = [] } = {}) {
             <ul>${demo.map((u) => `<li><span>${esc(u.name)}</span><code>${esc(u.pin)}</code></li>`).join('')}</ul>
           </details>` : ''}
 
-          <p class="auth-legal">Login ini berjalan di browser dan bukan batas keamanan produksi. Data tersimpan lokal pada perangkat ini.</p>
+          <p class="auth-legal">${serverMode ? 'Login diverifikasi di server. Sesi disimpan dalam cookie HttpOnly; data operasional disinkronkan setelah login.' : 'Mode lokal demo: login berjalan di browser dan data tersimpan pada perangkat ini.'}</p>
         </div>
       </main>
     </div>`;
 }
 
-export function mount({ users = [], onAuthenticated }) {
+export function mount({ users = [], serverMode = false, onAuthenticated }) {
   const form = document.querySelector('.auth-form');
   const error = document.getElementById('login-error');
   const input = document.getElementById('login-pin');
@@ -134,7 +134,7 @@ export function mount({ users = [], onAuthenticated }) {
       input.focus();
       return;
     }
-    const lock = pendingLock(selected);
+    const lock = serverMode ? 0 : pendingLock(selected);
     if (lock) {
       error.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(lock / 1000)} detik.`;
       error.hidden = false;

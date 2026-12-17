@@ -5,6 +5,19 @@
 
 export const CHANGELOG = [
   {
+    version: '2.70.0',
+    date: '2026-12-17',
+    name: 'P0: Auth Server, Sync Aman & Hardening',
+    items: [
+      'Login dan sesi diverifikasi server (cookie HttpOnly); PIN disimpan sebagai hash di database, bukan di browser. Mode lokal tetap tersedia bila server auth tidak ada.',
+      'Kunci sinkronisasi tidak lagi ditanam di halaman/browser; sinkron cloud hanya aktif setelah login dan memakai sesi server.',
+      'Konflik sinkron tidak pernah menimpa otomatis: pengguna memilih tarik data cloud atau timpa dengan data lokal. Perubahan saat upload berjalan diantrikan.',
+      'Riwayat 50 snapshot revisi tersimpan di server; manajer dapat memulihkan revisi lama dari Pengaturan → Data.',
+      'Penyimpanan lokal penuh memunculkan peringatan langsung dan banner; pengingat backup mingguan untuk manajer.',
+      'Hardening API, validasi dataset, escaping, CSP/header keamanan, self-host font & pustaka Excel/PDF, serta netralisasi formula CSV.',
+    ],
+  },
+  {
     version: '2.69.1',
     date: '2026-12-17',
     name: 'Perbaikan Metrik Inline & Audit Council',

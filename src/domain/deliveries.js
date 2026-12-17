@@ -103,7 +103,13 @@ export function normalizeTrackingUrl(value) {
 /** Tracking link: pasted app share link wins, else the courier's public page. */
 export function deliveryTrackingUrl(delivery) {
   const custom = String(delivery?.trackingUrl ?? '').trim();
-  if (custom) return custom;
+  if (custom) {
+    try {
+      return normalizeTrackingUrl(custom);
+    } catch {
+      return '';
+    }
+  }
   return TRACKING_PAGES[delivery?.courier]?.url ?? '';
 }
 

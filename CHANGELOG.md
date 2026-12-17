@@ -2,6 +2,34 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.70.0] – 2026-12-17
+
+**Release name: P0: Auth Server, Sync Aman & Hardening.** Implements the approved P0-1..P0-4 security and data-safety proposals.
+
+### Security & auth (P0-1, P0-3)
+
+- **Server authentication**: new `/api/auth/session`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/change-pin`, `/api/auth/admin`; PBKDF2-SHA256 PIN hashes and opaque sessions stored in Postgres (`lajur_users`, `lajur_sessions`), delivered as HttpOnly/Secure/SameSite=Lax cookie. Login lockout is server-side (5 attempts → 5 minutes). Default PINs seeded for the 4 existing accounts; weak PINs rejected on create/reset/change.
+- **No more browser sync key**: `tools/build.mjs` no longer injects `LAJUR_SYNC_KEY` into `public/index.html`; client cloud client uses same-origin cookie credentials only; `/api/cloud` no longer accepts `x-lajur-key`. Old exposed key is invalid for API. Cloud sync starts only **after login** (no pre-login dataset auto-pull).
+- **Role/company authorization on push**: server derives actor from session; rejects changes to protected collections (`users`, `settings`, master data, etc.) by non-managers; manager required for initial dataset/restore.
+- **Auth UI integration**: local-only fallback remains when `/api/auth/*` is unavailable (offline/demo). Server mode hides demo PINs and syncs user metadata/PIN management with server tables. Settings shows server sync status, conflict actions, revision history with restore (manager only).
+- **API hardening**: authenticate before reading/decompressing body; compressed limit 12 MB, decompressed limit 20 MB with `gunzipSync(maxOutputLength)`; sanitized errors; rate limiting; strict dataset guard (`src/domain/dataset-guard.js` — shapes, required collections, safe IDs, URL schemes, image data URLs, size); TLS verification enabled for Neon.
+- **XSS/CSV/third-party**: `statCard` escapes text by default; router error panel escapes and hides stack in details; tracking URLs revalidated at render; CSV export neutralizes formula cells; Google Fonts, SheetJS 0.20.3, html2canvas 1.4.1 and jsPDF 2.5.2 self-hosted (no runtime CDN); print popup uses local `/src/print-doc.js`; CSP (self only), frame-ancestors/X-Frame-Options, HSTS, Permissions-Policy added in `vercel.json`; `npm audit fix` resolves critical `cross-spawn` advisory.
+
+### Sync safety & backups (P0-2, P0-4)
+
+- **Conflict-safe sync**: only real 409 enters `conflict` (never auto-overwrite); conflict banner/modal and Settings require explicit **Tarik data cloud** or **Timpa dengan data lokal** (with confirmation). Stale dirty device and local-only unlinked device also enter conflict instead of overwriting cloud.
+- **No lost edits during push**: mutation generation counter + pending-push queue; dirty only cleared when the acknowledged snapshot contains the latest edit; simulation dataset blocked from sync.
+- **Server revision history**: every push stores an immutable snapshot (`lajur_cloud_revisions`, last 50 kept); `GET /api/cloud?action=history|revision=N`, `POST /api/cloud?action=restore` (manager only) creates a new revision from old snapshot.
+- **Storage quota guard**: failed localStorage writes fire `lajur:storage-error`, show an immediate persistent banner + toast, and never silently pass; no more boot-only warning.
+- **Backup reminder**: manager sees a weekly reminder toast; Settings Data records “Backup terakhir” timestamp when JSON backup is downloaded.
+
+### Verification
+
+- `node --test`: **132 passed** (cloud/auth/role/restore tests rewritten); module check 70/70; render check passes; `npm audit --omit=dev` → 0 vulnerabilities.
+- Live checks: auth endpoints + server session flow, cloud sync conflict/restore, security headers/CSP.
+
+---
+
 ## [2.69.1] – 2026-12-17
 
 **Release name: Perbaikan Metrik Inline & Audit Council.** Patch after the five-council audit.

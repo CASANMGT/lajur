@@ -8,14 +8,13 @@ function loadXlsx() {
   if (!xlsxPromise) {
     xlsxPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      script.src = '/src/vendor/xlsx.full.min.js';
       script.async = true;
-      script.crossOrigin = 'anonymous';
       script.onload = () => {
         if (!window.XLSX) reject(new Error('Pembaca Excel tidak tersedia.'));
         else resolve(window.XLSX);
       };
-      script.onerror = () => reject(new Error('Pembaca Excel tidak dapat dimuat. Periksa koneksi internet.'));
+      script.onerror = () => reject(new Error('Pembaca Excel lokal tidak dapat dimuat. Muat ulang halaman.'));
       document.head.appendChild(script);
     }).catch((err) => {
       xlsxPromise = null;

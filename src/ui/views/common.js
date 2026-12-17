@@ -45,14 +45,16 @@ function metricIcon(label, tone) {
   return 'chart';
 }
 
-export function statCard({ label, value, meta = '', tone = '', iconName = '', compact = false }) {
+export function statCard({ label, value, valueHtml = '', meta = '', metaHtml = '', tone = '', iconName = '', compact = false }) {
   const ico = iconName || metricIcon(label, tone);
+  const valueOut = valueHtml || esc(String(value ?? ''));
+  const metaOut = metaHtml || (meta ? esc(String(meta)) : '');
   return `<div class="stat ${tone}${compact ? ' stat-compact' : ''}">
     <span class="stat-icon" aria-hidden="true">${icon(ico)}</span>
     <div class="stat-body">
       <div class="label">${esc(label)}</div>
-      <div class="value">${value}</div>
-      ${meta ? `<div class="meta">${meta}</div>` : ''}
+      <div class="value">${valueOut}</div>
+      ${metaOut ? `<div class="meta">${metaOut}</div>` : ''}
     </div>
   </div>`;
 }

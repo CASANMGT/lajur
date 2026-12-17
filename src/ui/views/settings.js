@@ -6,9 +6,13 @@ import {
 import { byId, uid, todayJakarta } from '../../domain/core.js';
 import { auditTrail, saveUser } from '../../domain/master.js';
 import { saveSettings, settingsOf } from '../../domain/settings.js';
-import { adminSetPin, changePin, createAccount, pinStatus } from '../../data/auth.js';
-import { clearCloudConfig, readCloudConfig, saveCloudConfig } from '../../data/cloud.js';
-import { cloudStatus, pullNow, startCloudSync, syncNow } from '../../data/cloud-sync.js';
+import { adminSetPin, changePin, createAccount, isServerAuth, pinStatus, syncAccountUser } from '../../data/auth.js';
+import {
+  clearCloudConfig, cloudHistory, cloudPull, cloudRestoreRevision, enableCloudSync, readCloudConfig,
+} from '../../data/cloud.js';
+import {
+  cloudStatus, pullNow, resolveConflictLocal, resolveConflictRemote, startCloudSync, syncNow,
+} from '../../data/cloud-sync.js';
 import { pageHead } from './common.js';
 import { openChangelog } from '../changelog.js';
 import { renderOperational, mountOperational } from './master.js';
@@ -158,10 +162,11 @@ function renderAudit(ctx) {
 
 function renderData(ctx) {
   const { db } = ctx;
-  const config = readCloudConfig() ?? { url: '', key: '', workspace: 'lavishome', auto: true };
+  const config = readCloudConfig();
   const status = cloudStatus();
-  const tone = status.state === 'ok' ? 'ok' : status.state === 'error' ? 'danger' : status.state === 'syncing' ? 'info' : 'muted';
-  const toneLabel = { ok: 'Tersinkron', error: 'Gagal', syncing: 'Menyinkronkan', off: 'Nonaktif', muted: 'Nonaktif' }[status.state] ?? 'Nonaktif';
+  const serverAuth = isServerAuth();
+  const tone = status.state === 'ok' ? 'ok' : status.state === 'error' ? 'danger' : status.state === 'conflict' ? 'warn' : status.state === 'syncing' ? 'info' : 'muted';
+  const toneLabel = { ok: 'Tersinkron', error: 'Gagal', conflict: 'Konflik', syncing: 'Menyinkronkan', off: 'Nonaktif', muted: 'Nonaktif' }[status.state] ?? 'Nonaktif';
   const companyName = (id) => (db.companies ?? []).find((c) => c.id === id)?.name ?? id ?? '—';
   const internalPOs = db.internalPOs ?? [];
   const internalInvoices = (db.invoices ?? []).filter((inv) => inv.internalCompanyId);
@@ -176,7 +181,8 @@ function renderData(ctx) {
         <label class="btn" style="cursor:pointer">${icon('upload')} Unggah database<input type="file" accept="application/json,.json" data-import hidden /></label>
         <button class="btn" type="button" data-act="open-changelog">${icon('listCheck')} Riwayat versi</button>
       </div>
-      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>File JSON memuat data operasional dan pengaturan, tetapi <strong>tidak</strong> memuat hash PIN.</div></div>
+      <p class="small muted" style="margin-top:10px" data-last-backup>Backup terakhir: ${lastBackupLabel()}</p>
+      <div class="notice notice-info" style="margin-top:12px">${icon('alert')}<div>File JSON memuat data operasional dan pengaturan, tetapi <strong>tidak</strong> memuat hash PIN. Unduh backup rutin (minimal mingguan) dan sebelum perubahan besar.</div></div>
     </section>
     <section class="card card-pad">
       <h2>Reset dataset</h2>
@@ -260,28 +266,26 @@ function renderData(ctx) {
       </div>
       <div class="notice notice-info" style="margin-top:12px">${icon('database')}<div>Arsip ini hanya-baca. Dokumen internal/impor tetap ikut diekspor, dibackup, dan disinkronkan.</div></div>
     </section>
-    <section class="card card-pad" style="grid-column:1/-1">
-      <div class="row-between" style="align-items:flex-start">
+    <section class="card card-pad" style="grid-column:1/-1" data-cloud-panel>
+      <div class="row-between" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div>
           <h2>Sinkronisasi cloud (Neon)</h2>
-          <p class="small muted" style="margin-top:6px">Satu dataset bersama untuk semua perangkat. API <span class="mono">/api/cloud</span> berjalan di region <strong>Singapura (sin1)</strong> dan menyimpan dokumen JSONB di Neon. Buat project Neon di <strong>AWS ap-southeast-1 (Singapore)</strong>, jalankan <span class="mono">db/neon.sql</span>, lalu set <span class="mono">DATABASE_URL</span> dan <span class="mono">LAJUR_SYNC_KEY</span> di Vercel.</p>
+          <p class="small muted" style="margin-top:6px">Akses cloud memakai sesi login server (cookie HttpOnly). Tidak ada kunci sinkronisasi di browser. Setiap push menyimpan snapshot revisi untuk restore.</p>
         </div>
         ${badge(`${toneLabel}${status.revision ? ` · rev ${status.revision}` : ''}`, tone)}
       </div>
-      <div class="form-grid" style="margin-top:12px">
-        ${field('URL API (opsional)', `<input class="input" name="cloudUrl" value="${esc(config.url)}" placeholder="Kosongkan untuk /api/cloud di domain ini" autocomplete="off" />`, { hint: 'Isi hanya jika API berada di domain lain, misalnya https://api.contoh.com.' })}
-        ${field('Workspace', `<input class="input" name="cloudWorkspace" value="${esc(config.workspace || 'lavishome')}" placeholder="lavishome" />`, { hint: 'Nama ruang data, misalnya lavishome.' })}
-        ${field('Kunci sinkronisasi', `<input class="input" type="password" name="cloudKey" value="${esc(config.key)}" placeholder="Sama dengan LAJUR_SYNC_KEY" autocomplete="new-password" />`, { hint: 'Minimal 12 karakter. Simpan di password manager; jangan dibagikan.' })}
-        <label class="checkline" style="grid-column:1/-1"><input type="checkbox" name="cloudAuto" ${config.auto !== false ? 'checked' : ''} /> Sinkron otomatis setelah setiap perubahan</label>
-      </div>
+      ${!serverAuth ? `<div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div><strong>Mode lokal.</strong> Server autentikasi tidak terdeteksi. Data hanya tersimpan di perangkat ini.</div></div>` : `
       <div class="row" style="margin-top:12px;flex-wrap:wrap">
-        <button class="btn btn-primary" type="button" data-act="cloud-save">${icon('check')} Simpan & uji</button>
-        <button class="btn" type="button" data-act="cloud-pull">${icon('download')} Tarik dari cloud</button>
-        <button class="btn" type="button" data-act="cloud-push">${icon('upload')} Dorong ke cloud</button>
-        <button class="btn btn-danger" type="button" data-act="cloud-off">Matikan</button>
+        <button class="btn btn-primary" type="button" data-act="cloud-sync-now">${icon('refresh')} Sinkron sekarang</button>
+        <button class="btn" type="button" data-act="cloud-pull">${icon('download')} Tarik data cloud</button>
+        ${status.state === 'conflict' ? `<button class="btn btn-primary" type="button" data-act="cloud-conflict-remote">${icon('download')} Tarik data cloud (konflik)</button><button class="btn btn-danger" type="button" data-act="cloud-conflict-local">${icon('upload')} Timpa dengan data lokal</button>` : ''}
+        ${config ? `<button class="btn btn-danger" type="button" data-act="cloud-off">Matikan di perangkat ini</button>` : `<button class="btn" type="button" data-act="cloud-on">Aktifkan sinkron di perangkat ini</button>`}
       </div>
       <p class="small" data-cloud-status style="margin-top:10px">${esc(status.message)}${status.at ? ` · ${esc(new Date(status.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }))}` : ''}</p>
-      <div class="notice notice-warn" style="margin-top:10px">${icon('alert')}<div><strong>Baca sebelum produksi.</strong> Sinkronisasi ini mengganti seluruh dokumen dataset (last-write-wins). Untuk operasi multi-pengguna serentak, pecah domain menjadi row-level tables dan transaksi per aksi. <span class="mono">DATABASE_URL</span> tidak pernah dikirim ke browser; hanya kunci sinkronisasi.</div></div>
+      <div class="notice notice-info" style="margin-top:10px">${icon('alert')}<div><strong>Konflik tidak ditimpa otomatis.</strong> Jika cloud berubah dari perangkat lain, pilih tarik data cloud atau timpa dengan data lokal. Server menyimpan 50 snapshot revisi terakhir; restore hanya untuk manajer.</div></div>
+      <div class="section-title" style="margin:16px 0 6px"><h2>Riwayat revisi</h2><span class="xs muted">50 snapshot terakhir</span></div>
+      <div data-cloud-history><p class="small muted">Memuat riwayat revisi…</p></div>
+      `}
     </section>
   </div>`;
 }
@@ -312,6 +316,7 @@ function openUser(ctx, existing = null) {
       const jobTitle = String(form.jobTitle?.value ?? '').trim();
       if (editing) {
         ctx.store.update((db) => saveUser(db, { id: existing.id, name, role, active, companyId, jobTitle, user: ctx.user }));
+        await syncAccountUser({ id: existing.id, name, role, active, companyId, jobTitle });
         close();
         toast('Pengguna diperbarui.', { tone: 'success' });
         return;
@@ -320,6 +325,7 @@ function openUser(ctx, existing = null) {
       if (!/^\d{4,6}$/.test(pin)) throw new Error('PIN awal harus 4-6 angka.');
       const id = uid('u');
       await createAccount(id, pin, { defaultPin: false });
+      await syncAccountUser({ id, name, role, active: true, companyId, jobTitle });
       ctx.store.update((db) => saveUser(db, { id, name, role, active: true, companyId, jobTitle, user: ctx.user }));
       close();
       toast('Pengguna dibuat. Sampaikan PIN awal secara langsung.', { tone: 'success' });
@@ -402,8 +408,7 @@ export function mount(ctx) {
   });
 
   document.querySelector('[data-act="export-json"]')?.addEventListener('click', () => {
-    const backup = ctx.store.exportCurrent();
-    downloadFile(`lavishome-backup-${backup.dataset}-${todayJakarta()}.json`, JSON.stringify(backup, null, 2));
+    exportBackupJson(ctx);
   });
   document.querySelector('[data-import]')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
@@ -431,27 +436,15 @@ export function mount(ctx) {
 
   document.querySelector('[data-act="open-changelog"]')?.addEventListener('click', () => openChangelog());
 
-  const cloudField = (name) => document.querySelector(`[name="${name}"]`);
-  document.querySelector('[data-act="cloud-save"]')?.addEventListener('click', async () => {
-    const url = cloudField('cloudUrl')?.value.trim().replace(/\/+$/, '') ?? '';
-    const workspace = cloudField('cloudWorkspace')?.value.trim() || 'lavishome';
-    const key = cloudField('cloudKey')?.value.trim() ?? '';
-    const auto = Boolean(cloudField('cloudAuto')?.checked);
-    if (url && !/^https?:\/\//.test(url)) {
-      toast('URL API harus diawali https://, atau kosongkan.', { tone: 'error' });
-      return;
-    }
-    if (key.length < 12) {
-      toast('Kunci sinkronisasi minimal 12 karakter (sama dengan LAJUR_SYNC_KEY).', { tone: 'error' });
-      return;
-    }
-    saveCloudConfig({ url, workspace, key, auto });
-    await startCloudSync();
+  const refreshSettings = () => ctx.store.emit();
+  document.querySelector('[data-act="cloud-sync-now"]')?.addEventListener('click', async () => {
+    await syncNow();
     const status = cloudStatus();
-    toast(status.message, { tone: status.state === 'ok' ? 'success' : 'error' });
-    ctx.store.emit();
+    toast(status.state === 'ok' ? `Tersinkron · revisi ${status.revision}` : status.message, {
+      tone: status.state === 'ok' ? 'success' : status.state === 'conflict' ? 'info' : 'error',
+    });
+    refreshSettings();
   });
-
   document.querySelector('[data-act="cloud-pull"]')?.addEventListener('click', async () => {
     const ok = await confirmAction({
       title: 'Tarik data dari cloud?',
@@ -461,29 +454,117 @@ export function mount(ctx) {
     if (!ok) return;
     const remote = await pullNow({ preferRemote: true });
     const status = cloudStatus();
-    toast(remote ? `Data cloud ditarik · revisi ${remote.revision}.` : status.message, {
-      tone: remote ? 'success' : 'error',
+    toast(remote ? `Data cloud ditarik · revisi ${remote.revision}.` : status.message, { tone: remote ? 'success' : 'error' });
+    refreshSettings();
+  });
+  document.querySelector('[data-act="cloud-conflict-remote"]')?.addEventListener('click', async () => {
+    const ok = await confirmAction({
+      title: 'Tarik data cloud?',
+      message: 'Perubahan lokal yang belum terkirim akan diganti oleh data cloud terbaru.',
+      confirmLabel: 'Tarik data cloud',
     });
-    ctx.store.emit();
+    if (!ok) return;
+    const remote = await resolveConflictRemote();
+    toast(remote ? `Data cloud ditarik · revisi ${remote.revision}.` : cloudStatus().message, { tone: remote ? 'success' : 'error' });
+    refreshSettings();
   });
-
-  document.querySelector('[data-act="cloud-push"]')?.addEventListener('click', async () => {
-    await syncNow();
+  document.querySelector('[data-act="cloud-conflict-local"]')?.addEventListener('click', async () => {
+    const ok = await confirmAction({
+      title: 'Timpa cloud dengan data lokal?',
+      message: 'Perubahan dari perangkat lain pada revisi cloud terbaru akan digantikan data perangkat ini. Revisi lama tetap ada di riwayat.',
+      confirmLabel: 'Timpa cloud',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    const status = await resolveConflictLocal();
+    toast(status?.state === 'ok' ? `Data lokal dikirim · revisi ${status.revision}` : status?.message || 'Gagal mengirim data lokal', {
+      tone: status?.state === 'ok' ? 'success' : 'error',
+    });
+    refreshSettings();
+  });
+  document.querySelector('[data-act="cloud-on"]')?.addEventListener('click', async () => {
+    enableCloudSync();
+    await startCloudSync();
     const status = cloudStatus();
-    toast(status.message, { tone: status.state === 'ok' ? 'success' : 'error' });
-    ctx.store.emit();
+    toast(status.state === 'ok' ? `Sinkron cloud aktif · revisi ${status.revision}` : status.message, {
+      tone: status.state === 'ok' ? 'success' : status.state === 'conflict' ? 'info' : 'error',
+    });
+    refreshSettings();
   });
-
   document.querySelector('[data-act="cloud-off"]')?.addEventListener('click', async () => {
     const ok = await confirmAction({
-      title: 'Matikan sinkronisasi cloud?',
-      message: 'Data lokal tetap ada; kunci sinkronisasi cloud di perangkat ini dihapus.',
+      title: 'Matikan sinkronisasi cloud di perangkat ini?',
+      message: 'Data lokal tetap ada. Perangkat ini berhenti mengirim/menarik data sampai diaktifkan kembali.',
       confirmLabel: 'Matikan',
       tone: 'danger',
     });
     if (!ok) return;
     clearCloudConfig();
     toast('Sinkronisasi cloud dimatikan di perangkat ini.', { tone: 'success' });
-    ctx.store.emit();
+    refreshSettings();
   });
+  mountCloudHistory(ctx);
+}
+
+function exportBackupJson(ctx) {
+  const backup = ctx.store.exportCurrent();
+  downloadFile(`lavishome-backup-${backup.dataset}-${todayJakarta()}.json`, JSON.stringify(backup, null, 2));
+  try {
+    localStorage.setItem('lajur.v2.backup.lastAt', String(Date.now()));
+    document.querySelectorAll('[data-last-backup]').forEach((el) => {
+      el.textContent = `Backup terakhir: ${lastBackupLabel()}`;
+    });
+  } catch { /* ignore */ }
+}
+
+function lastBackupLabel() {
+  try {
+    const last = Number(localStorage.getItem('lajur.v2.backup.lastAt') || 0);
+    if (!last) return 'belum pernah';
+    return new Date(last).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' });
+  } catch {
+    return 'belum pernah';
+  }
+}
+
+async function mountCloudHistory(ctx) {
+  const host = document.querySelector('[data-cloud-history]');
+  if (!host || !isServerAuth()) return;
+  try {
+    const rows = await cloudHistory();
+    if (!rows.length) {
+      host.innerHTML = '<p class="small muted">Belum ada snapshot revisi.</p>';
+      return;
+    }
+    host.innerHTML = `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Revisi</th><th>Waktu</th><th>Diubah oleh</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <tbody>${rows.map((row) => `<tr>
+        <td class="mono small">rev ${esc(row.revision)}</td>
+        <td class="small">${esc(row.updatedAt ? new Date(row.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—')}</td>
+        <td class="small">${esc(row.updatedBy || '—')}</td>
+        <td class="right"><button class="btn btn-sm" type="button" data-restore-rev="${esc(row.revision)}">Pulihkan</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+    host.querySelectorAll('[data-restore-rev]').forEach((btn) => btn.addEventListener('click', async () => {
+      const rev = Number(btn.dataset.restoreRev);
+      const ok = await confirmAction({
+        title: `Pulihkan revisi ${rev}?`,
+        message: 'Data saat ini akan diganti dengan snapshot revisi tersebut. Revisi sekarang tetap tersimpan di riwayat sehingga masih bisa dipulihkan kembali.',
+        confirmLabel: `Pulihkan rev ${rev}`,
+        tone: 'danger',
+      });
+      if (!ok) return;
+      try {
+        const current = await cloudPull();
+        await cloudRestoreRevision(rev, { baseRevision: current.revision });
+        const restored = await pullNow({ preferRemote: true });
+        toast(restored ? `Revisi ${rev} dipulihkan ke revisi baru ${restored.revision}.` : 'Revisi dipulihkan; tarik data cloud untuk memuat.', { tone: 'success' });
+        ctx.store.emit();
+      } catch (err) {
+        toast(err.message || 'Gagal memulihkan revisi.', { tone: 'error' });
+      }
+    }));
+  } catch (err) {
+    host.innerHTML = `<p class="small muted">Riwayat revisi tidak dapat dimuat: ${esc(err.message || 'gangguan server')}</p>`;
+  }
 }

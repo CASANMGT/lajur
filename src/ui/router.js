@@ -1,13 +1,14 @@
 /** Hash router + error boundary. */
 
 import store, { storage } from '../data/store.js';
-import { ROLE_HOME, ensureAccounts, sessionUser } from '../data/auth.js';
+import { ROLE_HOME, detectServerAuth, ensureAccounts, isServerAuth, sessionUser } from '../data/auth.js';
+import { setCloudServerMode } from '../data/cloud.js';
 import { startCloudSync } from '../data/cloud-sync.js';
 import { dashboardMetrics } from '../domain/reports.js';
 import { invoiceOutstanding } from '../domain/sales.js';
 import { renderShell, mountShell, ROUTE_META, canAccess } from './shell.js';
 import { ADVANCED_VIEWS, isAdvancedMode } from '../domain/features.js';
-import { icon, toast, closeModal, openImagePreview } from './dom.js';
+import { icon, toast, closeModal, openImagePreview, esc } from './dom.js';
 import { applyLanguage, observeLanguage, setLanguage, translateText } from './i18n.js';
 import * as login from './views/login.js';
 import * as dashboard from './views/dashboard.js';
@@ -98,10 +99,26 @@ function errorPanel(err) {
   return `
     <div class="error-box" role="alert">
       <h3>Layar gagal dirender</h3>
-      <p class="small">${err?.message ?? 'Kesalahan tidak dikenal.'}</p>
-      <pre>${String(err?.stack ?? '').slice(0, 600)}</pre>
+      <p class="small">${esc(err?.message ?? 'Kesalahan tidak dikenal.')}</p>
+      <details class="small" style="margin-top:8px"><summary>Detail teknis</summary><pre>${esc(String(err?.stack ?? '').slice(0, 600))}</pre></details>
       <button class="btn btn-sm" type="button" data-action="reload-app" style="margin-top:12px">Muat ulang aplikasi</button>
     </div>`;
+}
+
+function maybeRemindBackup(user) {
+  if (!isServerAuth() || !user || user.role !== 'manager') return;
+  try {
+    const last = Number(localStorage.getItem('lajur.v2.backup.lastAt') || 0);
+    const week = 7 * 24 * 3600_000;
+    if (last && Date.now() - last < week) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (sessionStorage.getItem('lajur.v2.backup.reminded') === today) return;
+    sessionStorage.setItem('lajur.v2.backup.reminded', today);
+    toast('Unduh backup JSON dari Pengaturan → Data untuk menyimpan salinan lokal data operasional.', {
+      title: 'Pengingat backup',
+      tone: 'info',
+    });
+  } catch { /* storage optional */ }
 }
 
 export function renderApp() {
@@ -120,13 +137,18 @@ export function renderApp() {
   if (!user) {
     closeModal();
     try {
-      app.innerHTML = login.render({ users });
+      app.innerHTML = login.render({ users, serverMode: isServerAuth() });
       applyLanguage(document.body);
       login.mount({
         users: store.db.users,
+        serverMode: isServerAuth(),
         onAuthenticated: (u) => {
           const companyWarehouse = store.db.warehouses.find((w) => w.companyId === (u.companyId ?? 'co-jkt') && w.active !== false);
           store.setUi({ role: u.role, warehouseId: companyWarehouse?.id ?? store.ui.warehouseId }, { rerender: false });
+          if (isServerAuth()) {
+            startCloudSync();
+            maybeRemindBackup(u);
+          }
           const home = ROLE_HOME[u.role] ?? '#/ringkasan';
           // Keep a scanned roll deep-link (QR) or other intended page.
           const current = window.location.hash;
@@ -249,21 +271,38 @@ export function go(hash) {
 export async function start() {
   store.init();
   observeLanguage(() => store.ui?.lang ?? 'id');
-  await ensureAccounts(store.db.users);
-  // Pull the shared dataset in the background when cloud sync is configured.
-  // A successful pull emits and re-renders through the normal store path.
-  startCloudSync();
+  // Server auth is detected once; if the API is absent this stays a local-only
+  // device (offline/demo fallback). Cloud sync is never started before login.
+  await detectServerAuth();
+  setCloudServerMode(isServerAuth());
+  if (!isServerAuth()) await ensureAccounts(store.db.users);
   if (!window.location.hash) window.location.hash = '#/ringkasan';
   const user = sessionUser(store.db.users);
   if (user) {
     const companyWarehouse = store.db.warehouses.find((w) => w.companyId === (user.companyId ?? 'co-jkt') && w.active !== false);
     store.setUi({ role: user.role, warehouseId: companyWarehouse?.id ?? store.ui.warehouseId }, { rerender: false });
+    if (isServerAuth()) {
+      startCloudSync();
+      maybeRemindBackup(user);
+    }
   }
   store.subscribe(() => renderApp());
   window.addEventListener('hashchange', () => {
     renderApp();
     document.getElementById('main')?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'auto' });
+  });
+  window.addEventListener('lajur:storage-error', () => {
+    toast('Penyimpanan lokal penuh atau diblokir. Perubahan terakhir belum tersimpan di perangkat — segera ekspor backup JSON dan hapus foto/lampiran lama.', {
+      title: 'Penyimpanan lokal gagal',
+      tone: 'error',
+    });
+  });
+  document.querySelector('.skip-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const main = document.getElementById('main');
+    main?.focus({ preventScroll: false });
+    main?.scrollIntoView({ block: 'start' });
   });
   document.addEventListener('click', (e) => {
     const zoom = e.target.closest?.('[data-zoom]');

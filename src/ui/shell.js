@@ -1,18 +1,21 @@
 /** Application shell: sidebar, topbar, simulation banner, mobile drawer. */
 
-import { esc, icon, toast, openModal, field, closeModal, fmt } from './dom.js';
+import { esc, icon, toast, openModal, field, closeModal, fmt, confirmAction } from './dom.js';
 import { activeSessions, saveCounts } from '../domain/opname.js';
 import { lateTransfers, pendingApprovals } from '../domain/transfers.js';
 import { byId, parseM } from '../domain/core.js';
 import { activeWarehouses } from '../domain/master.js';
-import { changePin, logout, sessionRemainingMs } from '../data/auth.js';
+import { changePin, isServerAuth, logout, sessionRemainingMs } from '../data/auth.js';
+import { storage } from '../data/store.js';
 import { APP_VERSION } from '../version.js';
 import { saveSettings, settingsOf } from '../domain/settings.js';
 import { ADVANCED_VIEWS, isAdvancedMode, modeLabel } from '../domain/features.js';
 import { openChangelog } from './changelog.js';
 import { openQrScanner } from './qr-scanner.js';
 import { cloudConfigured, readCloudConfig } from '../data/cloud.js';
-import { cloudStatus, subscribeCloud, syncNow } from '../data/cloud-sync.js';
+import {
+  cloudStatus, resolveConflictLocal, resolveConflictRemote, subscribeCloud, syncNow,
+} from '../data/cloud-sync.js';
 import { buildPaymentReminderMessage, paymentReminders, whatsappReminderUrl } from '../domain/notifications.js';
 
 export const NAV = [
@@ -157,8 +160,16 @@ export function renderShell(ctx, contentHtml) {
   const reminders = role === 'manager' || role === 'sales' ? paymentReminders(db).filter((r) => r.due) : [];
   const cloudOn = dataset !== 'sim' && cloudConfigured(readCloudConfig());
   const cloud = cloudStatus();
-  const cloudLabel = cloud.state === 'ok' ? `Cloud rev ${cloud.revision || 0}` : cloud.state === 'syncing' ? 'Sync…' : cloud.state === 'error' ? 'Sync gagal' : 'Cloud siap';
-  const cloudDot = cloud.state === 'ok' ? 'ok' : cloud.state === 'syncing' ? 'syncing' : cloud.state === 'error' ? 'error' : '';
+  const cloudLabelOf = (s) => {
+    if (s.state === 'ok') return `Cloud rev ${s.revision || 0}`;
+    if (s.state === 'syncing') return 'Sync…';
+    if (s.state === 'conflict') return 'Konflik sync';
+    if (s.state === 'error') return 'Sync gagal';
+    return 'Cloud siap';
+  };
+  const cloudDotOf = (s) => (s.state === 'ok' ? 'ok' : s.state === 'syncing' ? 'syncing' : s.state === 'error' || s.state === 'conflict' ? 'error' : '');
+  const cloudLabel = cloudLabelOf(cloud);
+  const cloudDot = cloudDotOf(cloud);
   const canSee = (item) => canAccess(role, item.id)
     && (!ADVANCED_VIEWS.has(item.id) || advanced)
     && (item.id !== 'pesanan' || prefs.salesOrderEnabled)
@@ -209,6 +220,14 @@ export function renderShell(ctx, contentHtml) {
         ${advanced ? `<a class="btn btn-sm" href="#/simulasi">Panel simulasi</a>` : ''}
         <button class="btn btn-sm" type="button" data-action="exit-sim">Kembali ke data utama</button>
       </div>
+    </div>` : '';
+  const storageBanner = storage.lastError ? `
+    <div class="notice notice-danger" role="alert" style="margin:0 0 12px">
+      ${icon('alert')}<div><strong>Penyimpanan lokal gagal.</strong> Perubahan terakhir belum tersimpan di perangkat ini. Segera ekspor backup JSON dari Pengaturan → Data dan hapus foto/lampiran lama, lalu muat ulang.</div>
+    </div>` : '';
+  const conflictBanner = cloud.state === 'conflict' ? `
+    <div class="notice notice-warn" role="alert" style="margin:0 0 12px">
+      ${icon('alert')}<div><strong>Konflik sinkron cloud.</strong> ${esc(cloud.message)} <button class="btn btn-sm" type="button" data-action="resolve-conflict">Pilih tindakan</button></div>
     </div>` : '';
 
   return `
@@ -268,6 +287,8 @@ export function renderShell(ctx, contentHtml) {
           </div>
         </header>
         ${banner}
+        ${conflictBanner}
+        ${storageBanner}
         <main id="main" class="content" tabindex="-1">
           ${contentHtml}
         </main>
@@ -329,7 +350,7 @@ function openAccount(ctx) {
   const mins = Math.max(0, Math.round(sessionRemainingMs() / 60000));
   openModal({
     title: 'Akun & keamanan',
-    description: 'PIN membatasi peran di demo ini. Otorisasi produksi tetap harus di server.',
+    description: isServerAuth() ? 'PIN dan sesi diverifikasi di server.' : 'Mode lokal demo: PIN tersimpan di browser ini.',
     submitLabel: 'Simpan PIN baru',
     body: `
       <div class="account-meta">
@@ -337,6 +358,7 @@ function openAccount(ctx) {
         <div class="row-between"><span>Peran</span><strong>${esc(user.jobTitle || ROLE_LABEL[user.role])}</strong></div>
         <div class="row-between"><span>PT</span><strong>${esc((ctx.db.companies ?? []).find((c) => c.id === user.companyId)?.name ?? '—')}</strong></div>
         <div class="row-between"><span>Sesi berakhir</span><span>${mins} menit lagi</span></div>
+        <div class="row-between"><span>Autentikasi</span><span>${isServerAuth() ? 'Server (cookie HttpOnly)' : 'Lokal demo'}</span></div>
       </div>
       <hr class="divider" />
       <h3>Ganti PIN</h3>
@@ -471,12 +493,50 @@ function openRollLookup(ctx, roll) {
 
 let cloudUiSubscribed = false;
 
+
+function openCloudConflict() {
+  const current = cloudStatus();
+  if (current.state !== 'conflict') return;
+  const info = current.conflict ?? {};
+  openModal({
+    title: 'Konflik sinkron cloud',
+    description: 'Data cloud berubah sejak perangkat ini terakhir sinkron. Pilih salah satu — tidak ada yang ditimpa otomatis.',
+    submitLabel: 'Tarik data cloud',
+    cancelLabel: 'Batal',
+    wide: true,
+    extraFooter: `<button class="btn btn-danger" type="button" data-conflict-local>Timpa dengan data lokal</button>`,
+    body: `<div class="notice notice-warn">${icon('alert')}<div><strong>Revisi cloud ${esc(info.revision || current.revision || '—')}</strong>${info.updatedBy ? ` · diubah oleh ${esc(info.updatedBy)}` : ''}${info.updatedAt ? ` · ${esc(new Date(info.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}` : ''}.</div></div>
+      <p class="small" style="margin-top:10px">Pilih <strong>Tarik data cloud</strong> untuk memakai versi server dan membuang perubahan lokal yang belum terkirim. Pilih <strong>Timpa dengan data lokal</strong> hanya jika Anda yakin data perangkat ini yang benar.</p>`,
+    onMount(form, close) {
+      form.querySelector('[data-conflict-local]')?.addEventListener('click', async () => {
+        const ok = await confirmAction({
+          title: 'Timpa cloud dengan data lokal?',
+          message: 'Perubahan dari perangkat lain pada revisi cloud terbaru akan digantikan oleh data perangkat ini. Revisi lama tetap tersimpan di riwayat.',
+          confirmLabel: 'Timpa cloud',
+          tone: 'danger',
+        });
+        if (!ok) return;
+        close();
+        const result = await resolveConflictLocal();
+        if (result?.state === 'ok') toast(`Data lokal dikirim ke cloud · revisi ${result.revision}`, { tone: 'success' });
+        else toast(result?.message || 'Gagal mengirim data lokal', { tone: 'error' });
+      });
+    },
+    async onSubmit(form, close) {
+      close();
+      const remote = await resolveConflictRemote();
+      if (remote) toast(`Data cloud ditarik · revisi ${remote.revision}`, { tone: 'success' });
+      else toast(cloudStatus().message || 'Gagal menarik data cloud', { tone: 'error' });
+    },
+  });
+}
+
 export function mountShell(ctx) {
   if (!cloudUiSubscribed) {
     cloudUiSubscribed = true;
     subscribeCloud((status) => {
-      const label = status.state === 'ok' ? `Cloud rev ${status.revision || 0}` : status.state === 'syncing' ? 'Sync…' : status.state === 'error' ? 'Sync gagal' : 'Cloud siap';
-      const dot = status.state === 'ok' ? 'ok' : status.state === 'syncing' ? 'syncing' : status.state === 'error' ? 'error' : '';
+      const label = status.state === 'ok' ? `Cloud rev ${status.revision || 0}` : status.state === 'syncing' ? 'Sync…' : status.state === 'conflict' ? 'Konflik sync' : status.state === 'error' ? 'Sync gagal' : 'Cloud siap';
+      const dot = status.state === 'ok' ? 'ok' : status.state === 'syncing' ? 'syncing' : status.state === 'error' || status.state === 'conflict' ? 'error' : '';
       document.querySelectorAll('[data-cloud-label]').forEach((el) => { el.textContent = label; });
       document.querySelectorAll('[data-cloud-dot]').forEach((el) => { el.className = `cloud-dot ${dot}`; });
     });
@@ -530,16 +590,15 @@ export function mountShell(ctx) {
     ctx.store.setUi({ lang: next });
   }));
   document.querySelectorAll('[data-action="cloud-sync"]').forEach((btn) => btn.addEventListener('click', async () => {
-    const labelOf = (s) => s.state === 'ok' ? `Cloud rev ${s.revision || 0}` : s.state === 'syncing' ? 'Sync…' : s.state === 'error' ? 'Sync gagal' : 'Cloud siap';
-    const dotOf = (s) => s.state === 'ok' ? 'ok' : s.state === 'syncing' ? 'syncing' : s.state === 'error' ? 'error' : '';
-    toast('Menyinkronkan semua data ke cloud…', { tone: 'info' });
+    if (cloudStatus().state === 'conflict') { openCloudConflict(); return; }
+    toast('Menyinkronkan data ke cloud…', { tone: 'info' });
     await syncNow();
     const after = cloudStatus();
-    document.querySelectorAll('[data-cloud-label]').forEach((el) => { el.textContent = labelOf(after); });
-    document.querySelectorAll('[data-cloud-dot]').forEach((el) => { el.className = `cloud-dot ${dotOf(after)}`; });
     if (after.state === 'ok') toast(`Tersinkron ke cloud · revisi ${after.revision}`, { tone: 'success' });
+    else if (after.state === 'conflict') openCloudConflict();
     else if (after.state === 'error') toast(after.message || 'Gagal sinkron ke cloud', { tone: 'error' });
   }));
+  document.querySelectorAll('[data-action="resolve-conflict"]').forEach((btn) => btn.addEventListener('click', () => openCloudConflict()));
   document.querySelectorAll('[data-action="notifications"]').forEach((btn) => btn.addEventListener('click', () => openNotificationCenter(ctx)));
   document.querySelectorAll('[data-action="account"]').forEach((btn) => btn.addEventListener('click', () => openAccount(ctx)));
   document.querySelectorAll('[data-action="mobile-qr"]').forEach((btn) => btn.addEventListener('click', () => openMobileQr(ctx)));

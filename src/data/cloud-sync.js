@@ -1,21 +1,30 @@
 /**
- * Cloud sync orchestration: pull on start, debounced push after local writes.
+ * Cloud sync orchestration: pull after login, debounced push after local writes.
  * Only the `main` dataset is synced; the simulation dataset stays local.
+ *
+ * Conflict safety: a 409 response NEVER triggers an automatic overwrite.
+ * The app enters a `conflict` state and waits for an explicit owner choice
+ * (pull remote or overwrite with local). Edits arriving while a push is in
+ * flight are queued with a mutation generation counter and pushed afterwards.
  */
 
 import { store } from './store.js';
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup.js';
 import {
-  cloudConfigured, cloudPull, cloudPush, getLocalCloudRevision, isCloudDirty, isDefaultCloudConfig, markCloudBootstrapped,
+  cloudConfigured, cloudPull, cloudPush, getLocalCloudRevision, isCloudDirty,
   readCloudConfig, setCloudDirty, setLocalCloudRevision,
 } from './cloud.js';
 
 const listeners = new Set();
-const status = { state: 'off', message: 'Cloud sync belum aktif', revision: 0, at: null };
+const status = {
+  state: 'off', message: 'Cloud sync belum aktif', revision: 0, at: null, conflict: null,
+};
 let started = false;
 let applyingRemote = false;
 let pushTimer = 0;
 let pushing = false;
+let pendingPush = false;
+let mutationGen = 0;
 
 function publish(patch) {
   Object.assign(status, patch, { at: new Date().toISOString() });
@@ -23,12 +32,16 @@ function publish(patch) {
 }
 
 export function cloudStatus() {
-  return { ...status };
+  return { ...status, conflict: status.conflict ? { ...status.conflict } : null };
 }
 
 export function subscribeCloud(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+function canSync() {
+  return store.dataset === 'main' && cloudConfigured(readCloudConfig());
 }
 
 function applyRemote(data) {
@@ -40,46 +53,87 @@ function applyRemote(data) {
   }
 }
 
-function schedulePush() {
-  const config = readCloudConfig();
-  if (!cloudConfigured(config) || !config.auto || applyingRemote || store.dataset !== 'main') return;
+function setConflict(remote, reason = 'berubah') {
+  const revision = Number(remote?.revision) || 0;
+  const detail = {
+    revision,
+    updatedAt: remote?.updatedAt ?? null,
+    updatedBy: remote?.updatedBy ?? null,
+  };
   setCloudDirty(true);
+  publish({
+    state: 'conflict',
+    revision,
+    conflict: detail,
+    message: `Data cloud ${reason}${revision ? ` (revisi ${revision}${detail.updatedBy ? ` oleh ${detail.updatedBy}` : ''})` : ''}. Pilih tarik data cloud atau timpa dengan data lokal.`,
+  });
+}
+
+function schedulePush(event) {
+  if (event?.detail?.dataset && event.detail.dataset !== 'main') return;
+  if (!canSync() || applyingRemote) return;
+  setCloudDirty(true);
+  mutationGen += 1;
+  if (status.state === 'conflict') return;
   window.clearTimeout(pushTimer);
   pushTimer = window.setTimeout(() => { pushNow(); }, 1200);
 }
 
-async function pushNow({ force = false } = {}) {
-  const config = readCloudConfig();
-  if (!cloudConfigured(config) || (!config.auto && !force)) return;
-  if (pushing) return;
+async function pushNow({ force = false, baseRevisionOverride = null } = {}) {
+  if (!canSync()) return;
+  if (pushing) {
+    pendingPush = true;
+    return;
+  }
+  if (!force && baseRevisionOverride === null && status.state === 'conflict') return;
   pushing = true;
+  const gen = mutationGen;
+  const snapshot = store.db;
+  const config = readCloudConfig();
   publish({ state: 'syncing', message: 'Mengirim ke cloud…' });
   try {
-    const base = getLocalCloudRevision();
-    let revision;
-    try {
-      revision = await cloudPush(store.db, { baseRevision: base, actor: store.ui?.role ?? '', config });
-    } catch (err) {
-      // Revision conflict: pull the latest revision, then apply local as the
-      // newest write. The whole document is intentionally last-write-wins.
-      const remote = await cloudPull(config);
-      if (!remote.data) throw err;
-      revision = await cloudPush(store.db, { baseRevision: remote.revision, actor: store.ui?.role ?? '', config });
-    }
+    const base = baseRevisionOverride === null ? getLocalCloudRevision() : Number(baseRevisionOverride) || 0;
+    const revision = await cloudPush(snapshot, { baseRevision: base, config });
     setLocalCloudRevision(revision);
-    setCloudDirty(false);
-    publish({ state: 'ok', message: `Tersimpan ke cloud · revisi ${revision}`, revision });
+    if (mutationGen === gen) {
+      setCloudDirty(false);
+    } else {
+      setCloudDirty(true);
+      pendingPush = true;
+    }
+    publish({
+      state: 'ok',
+      message: `Tersimpan ke cloud · revisi ${revision}`,
+      revision,
+      conflict: null,
+    });
   } catch (err) {
-    publish({ state: 'error', message: err.message || 'Gagal mengirim ke cloud' });
+    if (err?.status === 409) {
+      let remote = null;
+      try { remote = await cloudPull(config); } catch { /* keep revision from conflict */ }
+      const conflictRevision = Number(remote?.revision ?? err?.body?.revision) || status.revision || 0;
+      setConflict(remote ?? { revision: conflictRevision }, 'berubah');
+    } else if (err?.status === 401 || err?.code === 'UNAUTHORIZED') {
+      publish({ state: 'error', message: 'Sesi berakhir. Login kembali untuk sinkron cloud.', conflict: null });
+    } else if (err?.status === 403) {
+      publish({ state: 'error', message: err.message || 'Peran Anda tidak diizinkan mengubah data ini.', conflict: null });
+    } else {
+      publish({ state: 'error', message: err.message || 'Gagal mengirim ke cloud', conflict: null });
+    }
   } finally {
     pushing = false;
+    if (pendingPush && canSync() && status.state !== 'conflict') {
+      pendingPush = false;
+      window.clearTimeout(pushTimer);
+      pushTimer = window.setTimeout(() => { pushNow(); }, 250);
+    }
   }
 }
 
 export async function pullNow({ silent = false, preferRemote = false } = {}) {
   const config = readCloudConfig();
-  if (!cloudConfigured(config)) {
-    publish({ state: 'off', message: 'Isi kunci sinkronisasi cloud terlebih dahulu.' });
+  if (!canSync()) {
+    publish({ state: 'off', message: 'Sinkron cloud memerlukan login server.', conflict: null });
     return null;
   }
   publish({ state: 'syncing', message: silent ? 'Memeriksa cloud…' : 'Menarik data dari cloud…' });
@@ -87,24 +141,104 @@ export async function pullNow({ silent = false, preferRemote = false } = {}) {
     const remote = await cloudPull(config);
     const localRevision = getLocalCloudRevision();
     if (!remote.data || remote.revision === 0) {
-      await pushNow({ force: true });
+      setLocalCloudRevision(0);
+      await pushNow({ force: true, baseRevisionOverride: 0 });
       return remote;
     }
-    // Offline edits win over an equal or older cloud copy. If the cloud has a
-    // newer revision, the pending local write is still pushed: this is the
-    // documented last-write-wins behaviour, never a silent local overwrite.
-    if (!preferRemote && (isCloudDirty() || remote.revision < localRevision)) {
-      await pushNow({ force: true });
-    } else if (preferRemote || remote.revision >= localRevision) {
+
+    // Fresh device / explicit pull: cloud is authoritative.
+    if (preferRemote || (localRevision === 0 && store.loadedFromSeed && !isCloudDirty())) {
       applyRemote(remote.data);
       setLocalCloudRevision(remote.revision);
       setCloudDirty(false);
-      publish({ state: 'ok', message: `Ditarik dari cloud · revisi ${remote.revision}`, revision: remote.revision });
+      pendingPush = false;
+      publish({ state: 'ok', message: `Ditarik dari cloud · revisi ${remote.revision}`, revision: remote.revision, conflict: null });
+      return remote;
     }
+
+    // Local-only data on an unlinked device must not silently overwrite cloud.
+    if (localRevision === 0) {
+      setConflict(remote, 'sudah memiliki data');
+      return remote;
+    }
+
+    if (remote.revision === localRevision) {
+      if (isCloudDirty() && !preferRemote) {
+        await pushNow({ force: true, baseRevisionOverride: localRevision });
+      } else {
+        publish({ state: 'ok', message: `Sudah sinkron · revisi ${remote.revision}`, revision: remote.revision, conflict: null });
+      }
+      return remote;
+    }
+
+    if (remote.revision > localRevision) {
+      if (isCloudDirty()) {
+        // Stale dirty device: require explicit choice, never auto-overwrite.
+        setConflict(remote, 'lebih baru dari data lokal');
+        return remote;
+      }
+      applyRemote(remote.data);
+      setLocalCloudRevision(remote.revision);
+      setCloudDirty(false);
+      pendingPush = false;
+      publish({ state: 'ok', message: `Ditarik dari cloud · revisi ${remote.revision}`, revision: remote.revision, conflict: null });
+      return remote;
+    }
+
+    // Cloud revision is behind this device's last known revision.
+    setConflict(remote, 'berada di belakang data lokal');
     return remote;
   } catch (err) {
-    publish({ state: 'error', message: err.message || 'Gagal menarik data cloud' });
+    if (err?.status === 401 || err?.code === 'UNAUTHORIZED') {
+      publish({ state: 'error', message: 'Sesi berakhir. Login kembali untuk sinkron cloud.', conflict: null });
+    } else {
+      publish({ state: 'error', message: err.message || 'Gagal menarik data cloud', conflict: null });
+    }
     return null;
+  }
+}
+
+/** Explicit resolution: adopt the cloud copy (discard local unsynced edits). */
+export async function resolveConflictRemote() {
+  const config = readCloudConfig();
+  if (!canSync()) return null;
+  publish({ state: 'syncing', message: 'Menarik data cloud…' });
+  try {
+    const remote = await cloudPull(config);
+    if (!remote.data) {
+      publish({ state: 'error', message: 'Cloud belum memiliki data.', conflict: status.conflict });
+      return null;
+    }
+    applyRemote(remote.data);
+    setLocalCloudRevision(remote.revision);
+    setCloudDirty(false);
+    pendingPush = false;
+    publish({ state: 'ok', message: `Data cloud ditarik · revisi ${remote.revision}`, revision: remote.revision, conflict: null });
+    return remote;
+  } catch (err) {
+    publish({ state: 'error', message: err.message || 'Gagal menarik data cloud', conflict: status.conflict });
+    return null;
+  }
+}
+
+/** Explicit resolution: overwrite cloud with this device's snapshot. */
+export async function resolveConflictLocal() {
+  const config = readCloudConfig();
+  if (!canSync()) return null;
+  publish({ state: 'syncing', message: 'Mengunggah data lokal…' });
+  try {
+    const remote = await cloudPull(config);
+    if (remote.data && remote.revision > 0) {
+      setCloudDirty(true);
+      mutationGen += 1;
+      await pushNow({ force: true, baseRevisionOverride: remote.revision });
+    } else {
+      await pushNow({ force: true, baseRevisionOverride: 0 });
+    }
+    return cloudStatus();
+  } catch (err) {
+    publish({ state: 'error', message: err.message || 'Gagal mengunggah data lokal', conflict: status.conflict });
+    return cloudStatus();
   }
 }
 
@@ -116,18 +250,16 @@ export function startCloudSync() {
   }
   const config = readCloudConfig();
   if (!cloudConfigured(config)) {
-    publish({ state: 'off', message: 'Cloud sync belum dikonfigurasi' });
+    publish({ state: 'off', message: 'Cloud sync memerlukan login server.', conflict: null });
     return Promise.resolve(null);
   }
-  // First run with a build-time default config: cloud is authoritative and
-  // pulls the latest shared dataset once; later loads use normal last-write-wins.
-  if (isDefaultCloudConfig()) {
-    markCloudBootstrapped();
-    return pullNow({ silent: true, preferRemote: true });
-  }
-  return pullNow({ silent: true });
+  const localRevision = getLocalCloudRevision();
+  return pullNow({ silent: true, preferRemote: localRevision === 0 && store.loadedFromSeed && !isCloudDirty() });
 }
 
 export function syncNow() {
-  return pushNow({ force: true });
+  if (!canSync()) return Promise.resolve(null);
+  if (status.state === 'conflict') return Promise.resolve(null);
+  if (isCloudDirty()) return pushNow({ force: false });
+  return pullNow({ silent: false });
 }

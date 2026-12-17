@@ -7,6 +7,7 @@
  */
 
 import { clone } from '../domain/core.js';
+import { validateDataset } from '../domain/dataset-guard.js';
 import { SCHEMA_VERSION } from '../version.js';
 
 export const BACKUP_FORMAT = 'lajur.backup';
@@ -38,6 +39,12 @@ export function validateBackup(payload) {
   if (payload.data?.meta?.version > SCHEMA_VERSION) errors.push(`Skema data ${payload.data.meta.version} lebih baru dari aplikasi (${SCHEMA_VERSION}).`);
   const db = payload.data;
   if (!db) return { valid: false, errors };
+
+  const guard = validateDataset(db, { maxBytes: 25 * 1024 * 1024 });
+  if (!guard.valid) {
+    for (const issue of guard.errors) if (!errors.includes(issue)) errors.push(issue);
+    if (errors.length >= 20) return { valid: false, errors: errors.slice(0, 20) };
+  }
 
   for (const key of COLLECTIONS) {
     if (!Array.isArray(db[key]) && key !== 'sequences') {

@@ -34,6 +34,118 @@ export const ROLE_HOME = {
 };
 
 let cached = null;
+let serverMode = false;
+let serverUser = null;
+const serverMeta = new Map();
+
+export function isServerAuth() {
+  return serverMode;
+}
+
+async function authApi(path, { method = 'GET', body = null } = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        accept: 'application/json',
+        ...(body ? { 'content-type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    const err = new Error('Tidak dapat terhubung ke server autentikasi.');
+    err.code = 'NETWORK';
+    throw err;
+  }
+  const text = await response.text();
+  let result = {};
+  try { result = text ? JSON.parse(text) : {}; } catch { result = {}; }
+  if (!response.ok) {
+    const err = new Error(result.error || `Permintaan gagal (HTTP ${response.status}).`);
+    err.code = result.code;
+    err.status = response.status;
+    throw err;
+  }
+  return result;
+}
+
+function rememberServerUser(user) {
+  serverUser = user ? { ...user } : null;
+  if (user?.id) {
+    serverMeta.set(user.id, {
+      exists: true,
+      defaultPin: Boolean(user.defaultPin),
+      updatedAt: user.pinChangedAt ?? null,
+      server: true,
+    });
+  }
+}
+
+/**
+ * Ask the same-origin server whether server authentication is available.
+ * A 404 or 5xx means this deployment is local-only (offline/demo fallback).
+ */
+export async function detectServerAuth() {
+  let response;
+  try {
+    response = await fetch('/api/auth/session', {
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+      cache: 'no-store',
+    });
+  } catch {
+    serverMode = false;
+    serverUser = null;
+    return null;
+  }
+  if (response.status === 404 || response.status >= 500) {
+    serverMode = false;
+    serverUser = null;
+    return null;
+  }
+  serverMode = true;
+  if (!response.ok) {
+    serverUser = null;
+    return null;
+  }
+  const result = await response.json().catch(() => ({}));
+  const user = result.user ?? null;
+  rememberServerUser(user);
+  if (user?.role === 'manager') {
+    try {
+      const usersResult = await authApi('/api/auth/admin');
+      for (const row of usersResult.users ?? []) {
+        serverMeta.set(row.id, {
+          exists: true,
+          defaultPin: Boolean(row.defaultPin),
+          updatedAt: row.pinChangedAt ?? null,
+          server: true,
+        });
+      }
+    } catch { /* status list is optional */ }
+  }
+  return serverUser;
+}
+
+export async function syncAccountUser(user) {
+  if (!serverMode) return null;
+  return authApi('/api/auth/admin', {
+    method: 'POST',
+    body: {
+      action: 'upsert',
+      user: {
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        companyId: user.companyId ?? 'co-jkt',
+        jobTitle: user.jobTitle ?? '',
+        active: user.active !== false,
+      },
+    },
+  });
+}
 
 function readJson(key) {
   try {
@@ -96,6 +208,7 @@ export function weakPin(pin) {
 }
 
 export async function ensureAccounts(users = Object.values(USERS)) {
+  if (serverMode) return null;
   const data = readJson(AUTH_KEY) ?? { version: 1, users: {} };
   if (!data.users) data.users = {};
   let changed = false;
@@ -164,6 +277,20 @@ export async function login(userId, pin, users = ACCOUNTS) {
     err.code = 'USER_INACTIVE';
     throw err;
   }
+  if (serverMode) {
+    if (!validPinFormat(pin)) {
+      const err = new Error('PIN harus 4-6 angka.');
+      err.code = 'PIN_FORMAT';
+      throw err;
+    }
+    const result = await authApi('/api/auth/login', {
+      method: 'POST',
+      body: { userId, pin },
+    });
+    rememberServerUser(result.user);
+    const expiresAt = result.user?.expiresAt ? Date.parse(result.user.expiresAt) : Date.now() + 8 * 3600_000;
+    return { ...(result.user ?? user), expiresAt };
+  }
   const locked = pendingLock(userId);
   if (locked) {
     const err = new Error(`Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(locked / 1000)} detik.`);
@@ -209,6 +336,24 @@ export async function login(userId, pin, users = ACCOUNTS) {
 }
 
 export function sessionUser(users = ACCOUNTS) {
+  if (serverMode) {
+    if (!serverUser) return null;
+    const expiresAt = typeof serverUser.expiresAt === 'string'
+      ? Date.parse(serverUser.expiresAt)
+      : Number(serverUser.expiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) {
+      serverUser = null;
+      return null;
+    }
+    const local = users.find((u) => u.id === serverUser.id);
+    if (local?.active === false) return null;
+    // Server-side role/company claims are authoritative when available.
+    return {
+      ...(local ?? {}),
+      ...serverUser,
+      expiresAt,
+    };
+  }
   const session = readSession();
   if (!session?.userId) return null;
   if (!session.expiresAt || session.expiresAt < Date.now()) {
@@ -224,15 +369,38 @@ export function sessionUser(users = ACCOUNTS) {
 }
 
 export function sessionRemainingMs() {
+  if (serverMode) {
+    if (!serverUser) return 0;
+    const expiresAt = typeof serverUser.expiresAt === 'string'
+      ? Date.parse(serverUser.expiresAt)
+      : Number(serverUser.expiresAt);
+    return Number.isFinite(expiresAt) ? Math.max(0, expiresAt - Date.now()) : 0;
+  }
   const session = readSession();
   return session?.expiresAt ? Math.max(0, session.expiresAt - Date.now()) : 0;
 }
 
 export function logout() {
   writeSession(null);
+  if (serverMode) {
+    serverUser = null;
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+  }
 }
 
 export async function changePin(userId, currentPin, nextPin) {
+  if (serverMode) {
+    await authApi('/api/auth/change-pin', {
+      method: 'POST',
+      body: { currentPin, nextPin },
+    });
+    if (serverUser?.id === userId) {
+      serverUser = { ...serverUser, defaultPin: false };
+      const meta = serverMeta.get(userId) ?? { exists: true, server: true };
+      serverMeta.set(userId, { ...meta, defaultPin: false });
+    }
+    return true;
+  }
   const locked = pendingLock(userId);
   if (locked) throw new Error(`Akun dikunci. Coba lagi dalam ${Math.ceil(locked / 1000)} detik.`);
   const account = accountOf(userId);
@@ -286,6 +454,19 @@ export async function createAccount(userId, pin, { defaultPin = false } = {}) {
     err.code = 'PIN_FORMAT';
     throw err;
   }
+  if (weakPin(pin)) {
+    const err = new Error('PIN terlalu mudah ditebak. Hindari 1234, 0000, atau angka berulang.');
+    err.code = 'PIN_WEAK';
+    throw err;
+  }
+  if (serverMode) {
+    await authApi('/api/auth/admin', {
+      method: 'POST',
+      body: { action: 'create', userId, pin },
+    });
+    serverMeta.set(userId, { exists: true, defaultPin: false, server: true, updatedAt: new Date().toISOString() });
+    return;
+  }
   await setAccountPin(userId, pin, defaultPin);
 }
 
@@ -296,6 +477,19 @@ export async function adminSetPin(userId, pin) {
     err.code = 'PIN_FORMAT';
     throw err;
   }
+  if (weakPin(pin)) {
+    const err = new Error('PIN terlalu mudah ditebak. Hindari 1234, 0000, atau angka berulang.');
+    err.code = 'PIN_WEAK';
+    throw err;
+  }
+  if (serverMode) {
+    await authApi('/api/auth/admin', {
+      method: 'POST',
+      body: { action: 'reset', userId, pin },
+    });
+    serverMeta.set(userId, { exists: true, defaultPin: false, server: true, updatedAt: new Date().toISOString() });
+    return true;
+  }
   await setAccountPin(userId, pin, false);
   const attempts = readAttempts();
   delete attempts[userId];
@@ -304,6 +498,11 @@ export async function adminSetPin(userId, pin) {
 }
 
 export function pinStatus(userId) {
+  if (serverMode) {
+    const meta = serverMeta.get(userId);
+    if (meta) return { exists: true, defaultPin: Boolean(meta.defaultPin), updatedAt: meta.updatedAt ?? null, server: true };
+    return { exists: true, defaultPin: false, updatedAt: null, server: true };
+  }
   const account = accountOf(userId);
   if (!account) return { exists: false, defaultPin: false, updatedAt: null };
   return { exists: true, defaultPin: Boolean(account.defaultPin), updatedAt: account.updatedAt ?? null };
@@ -311,6 +510,7 @@ export function pinStatus(userId) {
 
 /** Demo credentials are shown only while a user still has the default PIN. */
 export function demoCredentials(users = ACCOUNTS) {
+  if (serverMode) return [];
   const data = cached ?? readJson(AUTH_KEY);
   return users
     .filter((u) => data?.users?.[u.id]?.defaultPin !== false)

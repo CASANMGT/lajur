@@ -10,43 +10,28 @@ const out = path.join(root, 'public');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
-const copy = (name) => {
+const copy = (name, { required = true } = {}) => {
   const from = path.join(root, name);
   const to = path.join(out, name);
-  if (!fs.existsSync(from)) return;
+  if (!fs.existsSync(from)) {
+    if (required) throw new Error(`Build input tidak ditemukan: ${name}`);
+    return;
+  }
   fs.cpSync(from, to, { recursive: true });
 };
-
-function readEnvFile(file) {
-  if (!fs.existsSync(file)) return {};
-  const result = {};
-  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (!match) continue;
-    let value = match[2].trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-    result[match[1]] = value;
-  }
-  return result;
-}
 
 copy('index.html');
 copy('assets');
 copy('src');
+// Vendor files used by imports/printing (if present) stay local to avoid runtime CDN dependency.
+copy('public-vendor', { required: false });
 
-// Embed the shared cloud workspace config at build time so browsers do not need
-// manual localStorage setup. The key is already browser-side per the API design.
-const localEnv = readEnvFile(path.join(root, '.env.local'));
-const syncKey = process.env.LAJUR_SYNC_KEY || localEnv.LAJUR_SYNC_KEY || '';
-const workspace = process.env.LAJUR_CLOUD_WORKSPACE || 'lavishome';
-if (syncKey && workspace) {
-  const indexPath = path.join(out, 'index.html');
-  let html = fs.readFileSync(indexPath, 'utf8');
-  const config = JSON.stringify({ url: '', workspace, key: syncKey, auto: true }).replace(/</g, '\\u003c');
-  html = html.replace('<script type="module"', `<script>window.__LAJUR_CLOUD_DEFAULT__=${config};</script>\n  <script type="module"`);
-  fs.writeFileSync(indexPath, html);
+// Security: never embed secrets or shared sync keys into client files.
+// Cloud authentication uses the server-issued HttpOnly session cookie only.
+const indexPath = path.join(out, 'index.html');
+const html = fs.readFileSync(indexPath, 'utf8');
+if (/__LAJUR_CLOUD_DEFAULT__|x-lajur-key/i.test(html)) {
+  throw new Error('Client build must not contain embedded cloud sync keys.');
 }
 
 const files = fs.readdirSync(out, { recursive: true }).length;
