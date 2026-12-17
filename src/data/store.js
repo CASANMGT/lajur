@@ -295,6 +295,80 @@ export function migrate(db) {
     if (!sku.motive) sku.motive = collection?.motive ?? '';
     if (!sku.sellPriceUpdatedAt) sku.sellPriceUpdatedAt = '2026-06-01';
   }
+
+  // Parent products: one Produk Induk per collection that has fabric SKUs.
+  // Existing SKUs become variants under that parent; SKU IDs/codes stay intact.
+  db.products = db.products ?? [];
+  const productCodeBase = (name) => {
+    const base = String(name ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    return base.length >= 2 ? base : 'PRODUK';
+  };
+  const productCodeFor = (name, excludeId = null) => {
+    const used = new Set(db.products.filter((p) => p.id !== excludeId).map((p) => String(p.code ?? '').toUpperCase()));
+    const base = productCodeBase(name);
+    let candidate = base;
+    let counter = 2;
+    while (used.has(candidate)) {
+      candidate = `${base.slice(0, 8)}${counter}`;
+      counter += 1;
+    }
+    return candidate;
+  };
+  const maxProductNumber = () => db.products.reduce((max, p) => {
+    const match = /^PRD-(\d+)$/.exec(String(p.id ?? ''));
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  for (const product of db.products) {
+    const collection = (db.collections ?? []).find((c) => c.id === product.collectionId);
+    if (!product.code) product.code = productCodeFor(product.name ?? collection?.name ?? 'Produk', product.id);
+    if (!product.name) product.name = collection?.name ?? 'Produk';
+    if (product.brand === undefined) product.brand = '';
+    if (!product.collectionId && collection) product.collectionId = collection.id;
+    if (!product.clothType) product.clothType = collection?.clothType ?? '';
+    if (product.categoryId === undefined) product.categoryId = collection?.categoryId ?? null;
+    if (!product.unit) product.unit = 'm';
+    if (product.active === undefined) product.active = true;
+    if (product.notes === undefined) product.notes = '';
+    if (!product.createdAt) product.createdAt = new Date().toISOString();
+    if (!product.updatedAt) product.updatedAt = product.createdAt;
+    if (!product.createdByName) product.createdByName = 'Sistem';
+    if (!product.updatedByName) product.updatedByName = product.createdByName;
+  }
+  for (const collection of db.collections ?? []) {
+    const collectionSkus = (db.skus ?? []).filter((s) => s.collectionId === collection.id);
+    if (!collectionSkus.length) continue;
+    let product = db.products.find((p) => p.collectionId === collection.id);
+    if (!product) {
+      const nextNumber = Math.max(maxProductNumber(), db.products.length) + 1;
+      product = {
+        id: `PRD-${String(nextNumber).padStart(3, '0')}`,
+        code: productCodeFor(collection.name),
+        name: collection.name,
+        brand: '',
+        collectionId: collection.id,
+        clothType: collection.clothType ?? '',
+        categoryId: collection.categoryId ?? null,
+        unit: 'm',
+        active: true,
+        notes: collection.description ?? '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        createdByName: 'Sistem',
+        updatedByName: 'Sistem',
+      };
+      db.products.push(product);
+    }
+    for (const sku of collectionSkus) {
+      if (!sku.productId) sku.productId = product.id;
+    }
+  }
+  for (const sku of db.skus ?? []) {
+    if (!sku.productId) {
+      const product = db.products.find((p) => p.collectionId === sku.collectionId);
+      if (product) sku.productId = product.id;
+    }
+  }
+  db.sequences.product = Math.max(Number(db.sequences.product) || 0, db.products.length);
   for (const part of db.parts ?? []) {
     if (!part.sellPriceUpdatedAt) part.sellPriceUpdatedAt = '2026-06-01';
   }

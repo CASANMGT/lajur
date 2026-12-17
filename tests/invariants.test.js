@@ -9,7 +9,9 @@ import {
   availableMm, createRoll, deliveryEstimate, lineEstimatedKg, partQty, quarantineRoll, receiveAdhocStock,
   reserveRoll, stockSummary,
 } from '../src/domain/inventory.js';
-import { saveDriver, saveFleetAsset, saveWarehouse, renameCollection } from '../src/domain/master.js';
+import {
+  createCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse,
+} from '../src/domain/master.js';
 import { createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, updatePayment } from '../src/domain/sales.js';
 import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } from '../src/domain/internal-po.js';
 import { createDelivery } from '../src/domain/deliveries.js';
@@ -20,6 +22,9 @@ import {
 } from '../src/domain/purchasing.js';
 import { buildSupplierPlanFromRows, importSupplierPlan } from '../src/domain/supplier-plan.js';
 import * as suppliersView from '../src/ui/views/suppliers.js';
+import * as masterView from '../src/ui/views/master.js';
+import * as inventoryView from '../src/ui/views/inventory.js';
+import * as settingsView from '../src/ui/views/settings.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
 import {
@@ -626,7 +631,7 @@ test('legacy datasets migrate forward without losing warehouses', () => {
     audit: [],
   };
   const migrated = migrate(legacy);
-  assert.equal(migrated.meta.version, 23);
+  assert.equal(migrated.meta.version, 24);
   assert.equal(migrated.warehouses[0].active, true);
   assert.deepEqual(migrated.goodsReceipts, []);
   assert.deepEqual(migrated.fleetAssets, []);
@@ -638,7 +643,7 @@ test('v2.11 datasets gain the demo fleet and J&T/JNE during migration', () => {
   db.fleetAssets = [];
   db.transportCompanies = db.transportCompanies.filter((t) => !['jnt', 'jne'].includes(t.code));
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 23);
+  assert.equal(migrated.meta.version, 24);
   assert.equal(migrated.transportCompanies.length, 6);
   assert.equal(migrated.fleetAssets.length, 3);
   assert.equal(migrated.sequences.fleetAsset, 3);
@@ -654,7 +659,7 @@ test('v2.13 deliveries gain a transport snapshot during migration', () => {
   delete delivery.transportId;
   delete delivery.transportName;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 23);
+  assert.equal(migrated.meta.version, 24);
   assert.equal(migrated.deliveries[0].transportId, 'TRP-006');
   assert.equal(migrated.deliveries[0].transportName, 'JNE Express');
 });
@@ -1194,7 +1199,7 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
 
   const masterData = NAV[1].items[0];
   assert.equal(masterData.label, 'Master Data');
-  assert.deepEqual(masterData.children.slice(0, 3).map((c) => c.label), ['Customer', 'Supplier', 'Produk & Barang']);
+  assert.deepEqual(masterData.children.map((c) => c.label), ['Customer', 'Supplier', 'Produk & Barang']);
   assert.equal(masterData.children[0].id, 'pelanggan');
   assert.equal(masterData.children[1].id, 'pemasok');
   assert.equal(masterData.children[1].href, undefined);
@@ -1218,7 +1223,7 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   });
   NAV.forEach((g) => walk(g.items));
   for (const legacy of ['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname',
-    'penjualan', 'pembayaran', 'pengiriman', 'pesanan', 'proyek', 'pelanggan', 'pemasok', 'sampel', 'katalog',
+    'penjualan', 'pembayaran', 'pengiriman', 'pesanan', 'proyek', 'pelanggan', 'pemasok', 'sampel',
     'laporan', 'master', 'pengaturan', 'panduan', 'simulasi']) {
     assert.ok(managerIds.has(legacy), `route ${legacy} missing from menu`);
   }
@@ -1557,4 +1562,109 @@ test('supplier list renders KPIs, status, performance, activity and pagination',
   const paged = suppliersView.render(ctx);
   assert.match(paged, /data-sup-page="2"/);
   assert.match(paged, /dari 15 data/);
+});
+
+test('legacy SKUs migrate into one parent product per collection with old variant codes', () => {
+  const db = buildSeed({ dataset: 'main' });
+  delete db.products;
+  for (const sku of db.skus) delete sku.productId;
+  db.meta.version = 22;
+  const migrated = migrate(db);
+  assert.equal(migrated.meta.version, 24);
+  assert.equal(migrated.products.length, 3);
+  assert.deepEqual(migrated.products.map((p) => p.collectionId).sort(), ['col-aria', 'col-luna', 'col-nova']);
+  assert.ok(migrated.products.every((p) => /^PRD-\d{3}$/.test(p.id) && p.code && p.name));
+  const luna = migrated.products.find((p) => p.collectionId === 'col-luna');
+  const lunaSkus = migrated.skus.filter((s) => s.collectionId === 'col-luna');
+  assert.ok(lunaSkus.every((s) => s.productId === luna.id));
+  assert.deepEqual(lunaSkus.map((s) => s.code).sort(), ['Luna-01', 'Luna-02']);
+  assert.equal(migrated.skus.every((s) => Boolean(s.productId)), true);
+  const json = JSON.parse(JSON.stringify(migrated));
+  const backup = exportBackup(json);
+  assert.equal(validateBackup(backup).valid, true, validateBackup(backup).errors.join(' '));
+});
+
+test('parent product stays one per collection and syncs variants on collection edit', () => {
+  const db = buildSeed({ dataset: 'main' });
+  expectError(() => saveProduct(db, {
+    collectionId: 'col-luna', name: 'Luna Lain', code: 'LUNA-X', brand: 'Lavishome', user: MGR,
+  }), 'DUPLICATE_COLLECTION');
+  const collection = createCollection(db, {
+    name: 'Cielo', categoryId: 'cat-sheer', clothType: 'Sheer', motive: 'Cielo Motif', user: MGR,
+  });
+  const product = db.products.find((p) => p.collectionId === collection.id);
+  assert.ok(product);
+  assert.equal(product.code, 'CIELO');
+  const variant = saveSku(db, {
+    productId: product.id, collectionId: collection.id, code: 'Cielo-01', colourCode: '01',
+    colourName: 'Pearl', widthCm: 300, buyPrice: 50000, sellPrice: 99000, user: MGR,
+  });
+  assert.equal(variant.productId, product.id);
+  assert.equal(variant.code, 'Cielo-01');
+  renameCollection(db, { id: collection.id, name: 'Cielo', clothType: 'Dimout', user: MGR });
+  assert.equal(db.products.find((p) => p.id === product.id).clothType, 'Dimout');
+  assert.equal(db.skus.find((s) => s.id === variant.id).clothType, 'Dimout');
+});
+
+test('Produk & Barang renders minimal tabs, parent/variant lists and embedded catalog', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const base = { db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' }, dataset: 'main' };
+  const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
+  assert.match(produk, /<h1>Produk &amp; Barang<\/h1>|Produk & Barang/);
+  assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'varian', 'part', 'sampel', 'katalog']);
+  assert.match(produk, /Daftar Produk/);
+  assert.match(produk, /Kode Produk Induk/);
+  assert.match(produk, /Jumlah Varian/);
+  assert.match(produk, /PRD-001/);
+  assert.match(produk, /Kelola Koleksi (?:&amp;|&) Tipe/);
+  assert.doesNotMatch(produk, /Roll ID|Sisa Meter/);
+  const varian = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'varian' } } });
+  assert.match(varian, /Daftar Varian/);
+  assert.match(varian, /Aria-01/);
+  assert.match(varian, /ARIA/);
+  const part = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'part' } } });
+  assert.match(part, /Spare Part/);
+  assert.match(part, /Detail gudang/);
+  assert.match(part, /JKT:/);
+  assert.match(part, /↳ Red|Remote motor/);
+  const sampel = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'sampel' } } });
+  assert.match(sampel, /Stok Sample \(Buku Sample\)/);
+  assert.match(sampel, /Luna/);
+  const katalog = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'katalog' } } });
+  assert.match(katalog, /data-act="print-catalog"/);
+  assert.match(katalog, /Katalog/);
+
+  const settings = settingsView.render({ ...base, route: { name: 'pengaturan', id: null, query: { tab: 'operasional' } } });
+  assert.match(settings, /Driver &amp; armada|Driver & armada/);
+  assert.match(settings, /Gudang Pusat Jakarta/);
+  assert.match(settings, /data-tab="operasional"/);
+});
+
+test('Stok & Roll rekap sorts collection, type, variant by physical stock and one row per roll', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'stok', id: null, query: {} },
+  };
+  const html = inventoryView.render(ctx);
+  assert.match(html, /Stok Barang \(Rekap\)/);
+  assert.match(html, /Stok Sample \(Buku Sample\)/);
+  assert.match(html, /ID Roll/);
+  assert.match(html, /Jumlah Roll/);
+  assert.match(html, /Total Meter/);
+  assert.match(html, /<td>1 Roll<\/td>/);
+  const iAria = html.indexOf('>ARIA<');
+  const iLuna = html.indexOf('>LUNA<');
+  const iNova = html.indexOf('>NOVA<');
+  assert.ok(iAria > 0 && iLuna > iAria && iNova > iLuna, 'koleksi harus urut A–Z: ARIA, LUNA, NOVA');
+  const iAria02 = html.indexOf('>Aria-02<');
+  const iAria01 = html.indexOf('>Aria-01<');
+  assert.ok(iAria02 > 0 && iAria01 > iAria02, 'varian harus urut stok fisik terbesar lebih dulu');
+  assert.match(html, /Sheer/);
+  assert.match(html, /RL-0013/);
+
+  const sampleHtml = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'sample' } } });
+  assert.match(sampleHtml, /Stok Sample \(Buku Sample\)/);
+  assert.match(sampleHtml, /Showroom Bali/);
+  assert.match(sampleHtml, /Luna/);
 });

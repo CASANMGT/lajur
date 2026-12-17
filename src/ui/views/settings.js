@@ -11,7 +11,12 @@ import { clearCloudConfig, readCloudConfig, saveCloudConfig } from '../../data/c
 import { cloudStatus, pullNow, startCloudSync, syncNow } from '../../data/cloud-sync.js';
 import { pageHead } from './common.js';
 import { openChangelog } from '../changelog.js';
+import { renderOperational, mountOperational } from './master.js';
 
+const SETTINGS_TABS = [
+  ['akun', 'Akun saya'], ['pengguna', 'Pengguna & peran'], ['operasional', 'Operasional'],
+  ['preferensi', 'Preferensi'], ['audit', 'Audit'], ['data', 'Data'],
+];
 let tab = 'akun';
 
 const ROLE_LABEL = { manager: 'Manajer / Owner', operator: 'Operation', sales: 'Sales / Owner' };
@@ -19,6 +24,9 @@ const ROLE_TONE = { manager: 'navy', operator: 'teal', sales: 'copper', driver: 
 
 export function render(ctx) {
   const { db, user, role } = ctx;
+  const requested = ctx.route?.query?.tab;
+  if (requested && SETTINGS_TABS.some(([k]) => k === requested)) tab = requested;
+  if (!SETTINGS_TABS.some(([k]) => k === tab)) tab = 'akun';
   if (role !== 'manager') {
     return `${pageHead({ title: 'Pengaturan' })}<div class="notice notice-danger">${icon('alert')}<div>Hanya manajer yang dapat membuka pengaturan akun dan sistem.</div></div>`;
   }
@@ -27,13 +35,13 @@ export function render(ctx) {
     ${pageHead({
       eyebrow: 'Sistem',
       title: 'Pengaturan',
-      sub: 'Akun, PIN, pengguna dan peran, preferensi operasional, audit, serta cadangan data.',
+      sub: 'Akun, PIN, pengguna dan peran, master operasional, preferensi, audit, serta cadangan data.',
       actions: `<a class="btn" href="#/master">${icon('settings')} Master data</a>`,
     })}
     <div class="tabs" role="tablist">
-      ${[['akun', 'Akun saya'], ['pengguna', 'Pengguna & peran'], ['preferensi', 'Preferensi'], ['audit', 'Audit'], ['data', 'Data']].map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
+      ${SETTINGS_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
-    ${tab === 'akun' ? renderAccount(ctx) : tab === 'pengguna' ? renderUsers(ctx) : tab === 'preferensi' ? renderPreferences(ctx) : tab === 'audit' ? renderAudit(ctx) : renderData(ctx)}`;
+    ${tab === 'akun' ? renderAccount(ctx) : tab === 'pengguna' ? renderUsers(ctx) : tab === 'operasional' ? renderOperational(ctx) : tab === 'preferensi' ? renderPreferences(ctx) : tab === 'audit' ? renderAudit(ctx) : renderData(ctx)}`;
 }
 
 function renderAccount(ctx) {
@@ -267,8 +275,10 @@ function openResetPin(ctx, user) {
 export function mount(ctx) {
   document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
     tab = btn.dataset.tab;
+    history.replaceState(null, '', `#/pengaturan?tab=${encodeURIComponent(tab)}`);
     ctx.store.emit();
   }));
+  if (tab === 'operasional') mountOperational(ctx);
 
   const pinForm = document.querySelector('[data-pin-form]');
   pinForm?.addEventListener('submit', async (e) => {

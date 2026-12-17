@@ -8,7 +8,7 @@
 
 Lavishome (formerly Lajur) is an Indonesian-language ERP demo for a curtain company with **one company and two warehouses: Jakarta and Bali**. It treats every fabric length as a distinct physical roll, keeps reservations and transit separate from stock on hand, and connects inventory to sales, projects, samples, deposits, purchasing and stock opname.
 
-![No build step](https://img.shields.io/badge/build-none-brightgreen) ![Tests](https://img.shields.io/badge/tests-114%2F114-brightgreen) ![Version](https://img.shields.io/badge/version-2.46.0-blue) ![A11y](https://img.shields.io/badge/lighthouse%20a11y-100-brightgreen) ![License](https://img.shields.io/badge/demo-only-orange)
+![No build step](https://img.shields.io/badge/build-none-brightgreen) ![Tests](https://img.shields.io/badge/tests-118%2F118-brightgreen) ![Version](https://img.shields.io/badge/version-2.47.0-blue) ![A11y](https://img.shields.io/badge/lighthouse%20a11y-100-brightgreen) ![License](https://img.shields.io/badge/demo-only-orange)
 
 ---
 
@@ -60,7 +60,7 @@ Change the PIN from the avatar menu (top right) → **Ganti PIN**. The demo PIN 
 ### Versioning
 
 - Semver in `package.json` and `src/version.js` (`APP_VERSION`), schema in `SCHEMA_VERSION`.
-- Git tags: `v2.0.0`, `v2.1.0`, `v2.2.0`, `v2.3.0`, `v2.4.0`, `v2.5.0`, `v2.6.0`, `v2.7.0`, `v2.8.0`, `v2.8.1`, `v2.9.0`, `v2.10.0`, `v2.11.0`, `v2.12.0`, `v2.13.0`, `v2.14.0`, `v2.15.0`, `v2.16.0`, `v2.16.1`, `v2.17.0`, `v2.17.1`, `v2.18.0`, `v2.19.0`, `v2.20.0`, `v2.21.0`, `v2.22.0`, `v2.22.1`, `v2.22.2`, `v2.23.0`, `v2.24.0`, `v2.25.0`, `v2.26.0`, `v2.27.0`, `v2.28.0`, `v2.28.1`, `v2.29.0`, `v2.29.1`, `v2.30.0`, `v2.30.1`, `v2.31.0`, `v2.32.0`, `v2.32.1`, `v2.33.0`, `v2.34.0`, `v2.35.0`, `v2.36.0`, `v2.37.0`, `v2.38.0`, `v2.39.0`, `v2.39.1`, `v2.40.0`, `v2.41.0`, `v2.42.0`, `v2.43.0`, `v2.43.1`, `v2.44.0`, `v2.44.1`, `v2.45.0`, `v2.46.0`.
+- Git tags: `v2.0.0`, `v2.1.0`, `v2.2.0`, `v2.3.0`, `v2.4.0`, `v2.5.0`, `v2.6.0`, `v2.7.0`, `v2.8.0`, `v2.8.1`, `v2.9.0`, `v2.10.0`, `v2.11.0`, `v2.12.0`, `v2.13.0`, `v2.14.0`, `v2.15.0`, `v2.16.0`, `v2.16.1`, `v2.17.0`, `v2.17.1`, `v2.18.0`, `v2.19.0`, `v2.20.0`, `v2.21.0`, `v2.22.0`, `v2.22.1`, `v2.22.2`, `v2.23.0`, `v2.24.0`, `v2.25.0`, `v2.26.0`, `v2.27.0`, `v2.28.0`, `v2.28.1`, `v2.29.0`, `v2.29.1`, `v2.30.0`, `v2.30.1`, `v2.31.0`, `v2.32.0`, `v2.32.1`, `v2.33.0`, `v2.34.0`, `v2.35.0`, `v2.36.0`, `v2.37.0`, `v2.38.0`, `v2.39.0`, `v2.39.1`, `v2.40.0`, `v2.41.0`, `v2.42.0`, `v2.43.0`, `v2.43.1`, `v2.44.0`, `v2.44.1`, `v2.45.0`, `v2.46.0`, `v2.47.0`.
 - `CHANGELOG.md` records every release and review fix.
 - `.github/workflows/ci.yml` runs the 109 tests, module check and render check on every push/PR.
 - Backups carry a format version; datasets are migrated forward on load (`store.migrate`).
@@ -405,6 +405,8 @@ node tools/render-check.mjs
 - **Reference shared backend:** scrypt login, HttpOnly session, RBAC per action, revisioned shared state; optional PostgreSQL JSONB store with ACID transactions, revision guard, audit and idempotency tables (not wired to static UI).
 - **Product & part master:** create/edit SKU with brand, optional image, notes and active flag; audit history per record.
 - **Supplier master:** dedicated **Master Data → Supplier** page (`#/pemasok`, manager only) shared by both PTs, matching Master Customer with KPI cards, search, Status/Asal/Kategori filters, performance score, activity, pagination, detail page and right-side drawer. Stores NPWP/NIB/PKP, buyer PIC, city/province/postal code, supplier type, category, multiple contacts and multiple bank accounts. Supports Excel/CSV import (preview, duplicate skip, template) and CSV export. **Nonaktif** suppliers keep history but are blocked from new POs and excluded from supplier pickers.
+- **Produk & Barang (v2.47.0):** minimal tabs **Daftar Produk** (one parent product per collection), **Daftar Varian** (old SKU codes preserved), **Spare Part** (parent-child, total pcs + per-warehouse stock), **Stok Sample** (buku sample per collection), and **Katalog** (merged from Katalog menu; print/PDF). Koleksi & Tipe managed via **Kelola Koleksi & Tipe**; Master never stores roll IDs or metres.
+- **Stok & Roll (v2.47.0):** tabs **Stok Barang (Rekap)** and **Stok Sample (Buku Sample)**. Rekap hierarchy Koleksi → Tipe Kain → Varian → Roll ID, one row per physical roll, sorted Koleksi A–Z → Tipe Kain A–Z → Varian by total fisik incl. reserved (largest first) → Roll ID A–Z. Driver & armada and Gudang live under **Pengaturan → Operasional**.
 - Editable warehouses (create, rename, recoordinate, deactivate with usage guard) and editable collections.
 - Direct stock intake without PO (opening balance/correction) with unique document, lot, per-roll lengths, cost, reason and audit.
 - **Driver role & portal:** Asep/Rudi/Slamet have user accounts (PIN 1212/2323/3434), see only their deliveries/tasks, and can Kirim/Tiba; receiver confirmation stays with sales/manager.

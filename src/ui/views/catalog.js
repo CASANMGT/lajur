@@ -1,7 +1,6 @@
 /** Katalog produk: daftar warna, lebar, harga jual, dan ketersediaan. */
 
 import { esc, icon, fmt, badge, toast, printDocument, swatch } from '../dom.js';
-import { byId } from '../../domain/core.js';
 import { availableMm } from '../../domain/inventory.js';
 import { pageHead, statCard } from './common.js';
 import { printCatalogHtml } from './print.js';
@@ -14,22 +13,27 @@ function availableFor(db, skuId, warehouseId) {
     .reduce((acc, r) => acc + availableMm(r), 0);
 }
 
-export function render(ctx) {
-  const { db, ui } = ctx;
-  const collections = db.collections.filter((c) => db.skus.some((s) => s.collectionId === c.id));
-  const skus = db.skus
+function catalogSkus(db) {
+  return db.skus
     .filter((s) => s.active !== false && !s.dormant)
     .filter((s) => !collection || s.collectionId === collection)
-    .sort((a, b) => String(a.collectionName).localeCompare(String(b.collectionName)) || String(a.code).localeCompare(String(b.code)));
+    .sort((a, b) => String(a.collectionName).localeCompare(String(b.collectionName), 'id')
+      || String(a.clothType ?? '').localeCompare(String(b.clothType ?? ''), 'id')
+      || String(a.code).localeCompare(String(b.code), 'id'));
+}
+
+/** Catalog tab embedded inside Master Data → Produk & Barang. */
+export function renderTab(ctx) {
+  const { db, ui } = ctx;
+  const collections = db.collections.filter((c) => db.skus.some((s) => s.collectionId === c.id));
+  const skus = catalogSkus(db);
   const totalAvailable = skus.reduce((acc, s) => acc + availableFor(db, s.id, ui.warehouseId), 0);
 
   return `
-    ${pageHead({
-      eyebrow: 'Komersial',
-      title: 'Katalog koleksi',
-      sub: 'Daftar warna, lebar, harga jual per meter, dan ketersediaan. Cetak atau unduh PDF untuk pelanggan.',
-      actions: `<button class="btn btn-primary" type="button" data-act="print-catalog">${icon('printer')} Cetak / PDF</button>`,
-    })}
+    <div class="row-between" style="margin-bottom:12px">
+      <div><h2>Katalog</h2><p class="xs muted">Daftar warna, lebar, harga jual per meter, dan ketersediaan dari Stok & Roll. Cetak atau unduh PDF untuk pelanggan.</p></div>
+      <button class="btn btn-primary" type="button" data-act="print-catalog">${icon('printer')} Cetak / PDF</button>
+    </div>
     <div class="kpi-strip" style="margin-bottom:16px">
       ${statCard({ label: 'SKU aktif', value: String(skus.length), meta: `${collections.length} koleksi`, tone: 'accent', iconName: 'layers' })}
       ${statCard({ label: 'Tersedia', value: fmt.m(totalAvailable), meta: 'Di gudang terpilih' })}
@@ -65,16 +69,28 @@ export function render(ctx) {
     </div>`;
 }
 
-export function mount(ctx) {
+export function mountTab(ctx) {
   document.getElementById('catalog-collection')?.addEventListener('change', (e) => {
     collection = e.target.value;
     ctx.store.emit();
   });
   document.querySelector('[data-act="print-catalog"]')?.addEventListener('click', () => {
-    const skus = ctx.db.skus
-      .filter((s) => s.active !== false && !s.dormant)
-      .filter((s) => !collection || s.collectionId === collection);
-    printDocument('Katalog Lavishome', printCatalogHtml(ctx.db, skus));
+    printDocument('Katalog Lavishome', printCatalogHtml(ctx.db, catalogSkus(ctx.db)));
     toast('Katalog dibuka: Cetak atau Unduh PDF.', { tone: 'success' });
   });
+}
+
+/** Standalone legacy route (sales read-only). Managers are redirected to the tab. */
+export function render(ctx) {
+  return `
+    ${pageHead({
+      eyebrow: 'Komersial',
+      title: 'Katalog koleksi',
+      sub: 'Daftar warna, lebar, harga jual per meter, dan ketersediaan. Cetak atau unduh PDF untuk pelanggan.',
+    })}
+    ${renderTab(ctx)}`;
+}
+
+export function mount(ctx) {
+  mountTab(ctx);
 }

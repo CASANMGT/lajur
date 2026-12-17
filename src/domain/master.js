@@ -141,11 +141,19 @@ export function renameCollection(db, {
     sampleDeposit: sampleDeposit ?? collection.sampleDeposit,
     sampleMin: sampleMin ?? collection.sampleMin,
   });
+  const oldName = collection.name;
   collection.name = clean;
   collection.categoryId = categoryId ?? collection.categoryId;
   collection.description = description;
   Object.assign(collection, defaults);
-  // Keep the denormalised label on SKUs in sync; IDs and history remain stable.
+  // Keep the denormalised labels on parent products and SKUs in sync.
+  for (const product of db.products ?? []) {
+    if (product.collectionId !== id) continue;
+    product.clothType = defaults.clothType;
+    product.categoryId = collection.categoryId;
+    if (!product.name || product.name === oldName) product.name = clean;
+    product.updatedAt = isoNow();
+  }
   db.skus.filter((s) => s.collectionId === id).forEach((s) => {
     s.collectionName = clean;
     s.clothType = defaults.clothType;
@@ -181,8 +189,133 @@ export function createCollection(db, {
     ...defaults,
   };
   db.collections.push(collection);
+  // Every fabric collection gets one parent product; variants are added under it.
+  ensureProductForCollection(db, collection.id, { user });
   audit(db, user, 'buat_koleksi', 'collection', collection.id, `${clean} · ${defaults.clothType}`);
   return collection;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Parent products (Produk Induk)                                             */
+/* -------------------------------------------------------------------------- */
+
+const productCodeBase = (name) => {
+  const base = String(name ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 10);
+  return base.length >= 2 ? base : 'PRODUK';
+};
+
+export function nextProductId(db) {
+  let max = 0;
+  for (const product of db.products ?? []) {
+    const match = /^PRD-(\d+)$/.exec(String(product.id ?? ''));
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  return `PRD-${String(Math.max(max + 1, (db.products?.length ?? 0) + 1)).padStart(3, '0')}`;
+}
+
+function uniqueProductCode(db, base, excludeId = null) {
+  const used = new Set((db.products ?? [])
+    .filter((p) => p.id !== excludeId)
+    .map((p) => String(p.code ?? '').toUpperCase()));
+  let candidate = base;
+  let counter = 2;
+  while (used.has(candidate)) {
+    candidate = `${base.slice(0, 8)}${counter}`;
+    counter += 1;
+  }
+  return candidate;
+}
+
+export function ensureProductForCollection(db, collectionId, { user } = {}) {
+  const collection = byId(db.collections, collectionId);
+  assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
+  db.products = db.products ?? [];
+  const existing = db.products.find((p) => p.collectionId === collectionId);
+  if (existing) return existing;
+  const product = {
+    id: nextProductId(db),
+    code: uniqueProductCode(db, productCodeBase(collection.name)),
+    name: collection.name,
+    brand: '',
+    collectionId,
+    clothType: collection.clothType ?? '',
+    categoryId: collection.categoryId ?? null,
+    unit: 'm',
+    active: true,
+    notes: collection.description ?? '',
+    createdAt: isoNow(),
+    updatedAt: isoNow(),
+    createdByName: user?.name ?? 'Sistem',
+    updatedByName: user?.name ?? 'Sistem',
+  };
+  db.products.push(product);
+  return product;
+}
+
+export function saveProduct(db, {
+  id = null, code = '', name, brand = '', collectionId, clothType = null, categoryId = null,
+  unit = 'm', active = true, notes = '', user,
+}) {
+  const collection = byId(db.collections, collectionId);
+  assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
+  assert(
+    !(db.products ?? []).some((p) => p.id !== id && p.collectionId === collectionId),
+    'DUPLICATE_COLLECTION',
+    'Koleksi ini sudah memiliki produk induk. Edit produk induk yang ada atau buat koleksi baru.',
+  );
+  const cleanName = String(name ?? '').trim();
+  assert(cleanName.length >= 2, 'INVALID_NAME', 'Nama produk minimal 2 karakter.');
+  const cleanType = String(clothType ?? collection.clothType ?? '').trim();
+  assert(cleanType.length >= 2, 'INVALID_CLOTH_TYPE', 'Tipe kain minimal 2 karakter.');
+  const cleanCategory = categoryId ?? collection.categoryId ?? null;
+  if (cleanCategory) assert(byId(db.categories, cleanCategory), 'CATEGORY_NOT_FOUND', 'Kategori tidak ditemukan.');
+  db.products = db.products ?? [];
+  const base = productCodeBase(cleanName || collection.name);
+  let cleanCode = String(code ?? '').trim().toUpperCase();
+  if (!cleanCode) cleanCode = uniqueProductCode(db, base, id);
+  assert(cleanCode.length >= 2, 'INVALID_CODE', 'Kode produk minimal 2 karakter.');
+  assert(!db.products.some((p) => p.id !== id && String(p.code ?? '').toUpperCase() === cleanCode), 'DUPLICATE_CODE', `Kode ${cleanCode} sudah dipakai.`);
+  const patch = {
+    code: cleanCode,
+    name: cleanName,
+    brand: String(brand ?? '').trim(),
+    collectionId,
+    clothType: cleanType,
+    categoryId: cleanCategory,
+    unit: String(unit ?? 'm').trim() || 'm',
+    active,
+    notes: String(notes ?? '').trim(),
+    updatedAt: isoNow(),
+    updatedByName: user?.name ?? 'Sistem',
+  };
+  if (id) {
+    const product = byId(db.products, id);
+    assert(product, 'PRODUCT_NOT_FOUND', 'Produk induk tidak ditemukan.');
+    Object.assign(product, patch);
+    // Variants follow the parent product's collection/type identity.
+    for (const sku of db.skus ?? []) {
+      if (sku.productId !== id) continue;
+      sku.collectionId = collectionId;
+      sku.collectionName = collection.name;
+      sku.clothType = cleanType;
+      sku.motive = collection.motive ?? '';
+      sku.updatedAt = isoNow();
+    }
+    audit(db, user, 'ubah_produk_induk', 'product', id, `${cleanCode} · ${cleanName}`);
+    return product;
+  }
+  const product = {
+    id: nextProductId(db),
+    ...patch,
+    createdAt: isoNow(),
+    createdByName: user?.name ?? 'Sistem',
+  };
+  db.products.push(product);
+  audit(db, user, 'buat_produk_induk', 'product', product.id, `${cleanCode} · ${cleanName}`);
+  return product;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -236,11 +369,18 @@ export function auditTrail(db, entity, entityId, limit = 12) {
 /* -------------------------------------------------------------------------- */
 
 export function saveSku(db, {
-  id = null, collectionId, code, colourCode, colourName = '', swatch = null,
+  id = null, productId = null, collectionId = null, code, colourCode, colourName = '', swatch = null,
   widthCm = 280, buyPrice = 0, sellPrice = 0, active = true, image = '', notes = '', user,
 }) {
-  const collection = byId(db.collections, collectionId);
+  let product = productId ? byId(db.products ?? [], productId) : null;
+  if (productId) assert(product, 'PRODUCT_NOT_FOUND', 'Produk induk tidak ditemukan.');
+  if (!product && collectionId) {
+    product = (db.products ?? []).find((p) => p.collectionId === collectionId) ?? null;
+  }
+  const effectiveCollectionId = product?.collectionId ?? collectionId;
+  const collection = byId(db.collections, effectiveCollectionId);
   assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
+  if (!product) product = ensureProductForCollection(db, effectiveCollectionId, { user });
   const cleanCode = String(code ?? '').trim();
   const cleanColour = String(colourCode ?? '').trim();
   assert(cleanCode.length >= 2, 'INVALID_CODE', 'Kode produk minimal 2 karakter.');
@@ -248,7 +388,8 @@ export function saveSku(db, {
   assert(!db.skus.some((s) => s.id !== id && s.code.toLowerCase() === cleanCode.toLowerCase()), 'DUPLICATE_CODE', `Kode ${cleanCode} sudah dipakai.`);
 
   const patch = {
-    collectionId,
+    productId: product.id,
+    collectionId: collection.id,
     collectionName: collection.name,
     clothType: collection.clothType ?? '',
     motive: collection.motive ?? '',

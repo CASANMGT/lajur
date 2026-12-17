@@ -23,7 +23,7 @@ export function exportBackup(db) {
 }
 
 const COLLECTIONS = [
-  'users', 'warehouses', 'categories', 'collections', 'skus', 'parts', 'partStock', 'rolls',
+  'users', 'warehouses', 'categories', 'collections', 'products', 'skus', 'parts', 'partStock', 'rolls',
   'movements', 'customers', 'suppliers', 'supplierPrices', 'drivers', 'transportCompanies', 'fleetAssets', 'projects', 'invoices', 'payments',
   'samples', 'sampleStocks', 'sampleBooks', 'sellPriceHistory', 'deposits', 'transfers', 'purchaseOrders', 'goodsReceipts', 'supplierInvoices',
   'shipments', 'tasks', 'orders', 'deliveries', 'productionOrders', 'productionPieces', 'payrollEntries', 'workCenters', 'returns', 'opnameSessions', 'audit', 'sequences', 'fxRates',
@@ -42,7 +42,7 @@ export function validateBackup(payload) {
   for (const key of COLLECTIONS) {
     if (!Array.isArray(db[key]) && key !== 'sequences') {
       if (key === 'tasks' || key === 'shipments' || key === 'orders') continue;
-      if (['productionOrders', 'productionPieces', 'payrollEntries', 'workCenters', 'fxRates', 'deliveries', 'drivers', 'transportCompanies', 'fleetAssets', 'sampleStocks', 'sampleBooks', 'sellPriceHistory'].includes(key)) continue;
+      if (['productionOrders', 'productionPieces', 'payrollEntries', 'workCenters', 'fxRates', 'deliveries', 'drivers', 'transportCompanies', 'fleetAssets', 'products', 'sampleStocks', 'sampleBooks', 'sellPriceHistory'].includes(key)) continue;
       errors.push(`Koleksi ${key} hilang atau bukan array.`);
     }
   }
@@ -51,6 +51,7 @@ export function validateBackup(payload) {
   const ids = (list, idKey = 'id') => new Set(list.map((x) => x[idKey]));
   const warehouses = ids(db.warehouses);
   const collections = ids(db.collections);
+  const productIds = ids(db.products ?? []);
   const skus = ids(db.skus);
   const parts = ids(db.parts);
   const customers = ids(db.customers);
@@ -78,6 +79,9 @@ export function validateBackup(payload) {
     if (r.parentRollId && !rollIds.has(r.parentRollId)) errors.push(`Roll ${r.id}: induk ${r.parentRollId} hilang.`);
     if (!Number.isFinite(r.currentMm) || r.currentMm < 0) errors.push(`Roll ${r.id}: panjang tidak valid.`);
     if ((r.reservedMm || 0) > r.currentMm) errors.push(`Roll ${r.id}: reservasi melebihi panjang.`);
+  }
+  for (const sku of db.skus) {
+    if (sku.productId) need(productIds, sku.productId, 'Produk induk', `Varian ${sku.id}`);
   }
   for (const p of db.partStock) {
     need(parts, p.partId, 'Spare part', 'Stok part');

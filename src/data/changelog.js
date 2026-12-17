@@ -5,6 +5,21 @@
 
 export const CHANGELOG = [
   {
+    version: '2.47.0',
+    date: '2026-12-17',
+    name: 'Produk Induk, Varian & Rekap Stok per Roll',
+    items: [
+      'Produk & Barang kini mengelola identitas produk induk (satu per koleksi) dan varian/warna; SKU lama dimigrasikan menjadi varian dengan kode lama tetap.',
+      'Tab Produk & Barang dirapikan: Daftar Produk, Daftar Varian, Spare Part, Stok Sample (buku sample per koleksi), dan Katalog. Koleksi & Tipe dikelola lewat tombol Kelola Koleksi & Tipe.',
+      'Katalog digabung sebagai tab di Produk & Barang; menu Katalog di sidebar dihapus dan tautan lama dialihkan. Sales tetap dapat membuka katalog read-only lewat tautan lama.',
+      'Spare Part menampilkan parent-child, stok pcs total, tersedia, dan rincian per gudang di Master; detail lengkap tetap di Stok & Roll.',
+      'Stok & Roll memiliki tab Stok Barang (Rekap) dan Stok Sample (Buku Sample). Rekap menampilkan hierarki Koleksi → Tipe Kain → Varian → Roll ID; satu baris roll = satu roll fisik.',
+      'Urutan default Rekap: Koleksi A–Z → Tipe Kain A–Z → Varian berdasarkan total fisik termasuk terpesan (terbesar ke terkecil) → Roll ID A–Z. Ada filter Tipe Kain.',
+      'Driver & armada serta Gudang dipindah dari Produk & Barang ke Pengaturan → tab Operasional.',
+      'Migrasi data lama/cloud membuat produk induk per koleksi dan menautkan varian; skema naik ke 24.',
+    ],
+  },
+  {
     version: '2.46.0',
     date: '2026-12-17',
     name: 'Master Supplier & Performa Pemasok',

@@ -70,13 +70,18 @@ export const MASTER = {
     { id: 'col-rel', name: 'Rel & Track', categoryId: 'cat-part', clothType: 'Aksesori', motive: 'Rel', motivePrice: 0, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 0, sampleDeposit: 0, sampleMin: 0, description: 'Rel aluminium dan aksesori.' },
     { id: 'col-motor', name: 'Motor & Otomasi', categoryId: 'cat-motor', clothType: 'Otomasi', motive: 'Motor', motivePrice: 0, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 0, sampleDeposit: 0, sampleMin: 0, description: 'Motor, remote, dan kontrol.' },
   ],
+  products: [
+    { id: 'PRD-001', code: 'LUNA', name: 'Luna', brand: 'Lavishome', collectionId: 'col-luna', clothType: 'Blackout', categoryId: 'cat-blackout', unit: 'm', active: true, notes: 'Koleksi blackout utama.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00', updatedByName: 'Henry Martin' },
+    { id: 'PRD-002', code: 'ARIA', name: 'Aria', brand: 'Lavishome', collectionId: 'col-aria', clothType: 'Sheer', categoryId: 'cat-sheer', unit: 'm', active: true, notes: 'Koleksi sheer ringan.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00', updatedByName: 'Henry Martin' },
+    { id: 'PRD-003', code: 'NOVA', name: 'Nova', brand: 'Lavishome', collectionId: 'col-nova', clothType: 'Dimout', categoryId: 'cat-dimout', unit: 'm', active: true, notes: 'Koleksi dimout ekonomis.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00', updatedByName: 'Henry Martin' },
+  ],
   skus: [
-    { id: 'sku-luna-01', collectionId: 'col-luna', collectionName: 'Luna', clothType: 'Blackout', motive: 'Luna Plain', code: 'Luna-01', colourCode: '01', colourName: null, swatch: null, unit: 'm', widthCm: 280, sellPrice: 125000, buyPrice: 69500, sellPriceUpdatedAt: '2026-06-01', active: true, dormant: false },
-    { id: 'sku-luna-02', collectionId: 'col-luna', collectionName: 'Luna', clothType: 'Blackout', motive: 'Luna Plain', code: 'Luna-02', colourCode: '02', colourName: 'Sand', swatch: '#C9B79C', unit: 'm', widthCm: 280, sellPrice: 125000, buyPrice: 70000, sellPriceUpdatedAt: '2026-10-01', active: true, dormant: false },
-    { id: 'sku-aria-01', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', motive: 'Aria Sheer', code: 'Aria-01', colourCode: '01', colourName: 'Putih', swatch: '#F1EEE4', unit: 'm', widthCm: 300, sellPrice: 99000, buyPrice: 55000, sellPriceUpdatedAt: '2026-05-15', active: true, dormant: false },
-    { id: 'sku-aria-02', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', motive: 'Aria Sheer', code: 'Aria-02', colourCode: '02', colourName: 'Greige', swatch: '#C9C2B4', unit: 'm', widthCm: 300, sellPrice: 99000, buyPrice: 55000, sellPriceUpdatedAt: '2026-09-20', active: true, dormant: false },
-    { id: 'sku-nova-01', collectionId: 'col-nova', collectionName: 'Nova', clothType: 'Dimout', motive: 'Nova Dimout', code: 'Nova-01', colourCode: '01', colourName: 'Charcoal', swatch: '#3D444B', unit: 'm', widthCm: 280, sellPrice: 149000, buyPrice: 82000, sellPriceUpdatedAt: '2026-07-01', active: true, dormant: false },
-    { id: 'sku-nova-02', collectionId: 'col-nova', collectionName: 'Nova', clothType: 'Dimout', motive: 'Nova Dimout', code: 'Nova-02', colourCode: '02', colourName: 'Terracotta', swatch: '#A85F45', unit: 'm', widthCm: 280, sellPrice: 149000, buyPrice: 82000, sellPriceUpdatedAt: '2026-07-01', active: false, dormant: true, dormantSince: '2026-01-15' },
+    { id: 'sku-luna-01', productId: 'PRD-001', collectionId: 'col-luna', collectionName: 'Luna', clothType: 'Blackout', motive: 'Luna Plain', code: 'Luna-01', colourCode: '01', colourName: null, swatch: null, unit: 'm', widthCm: 280, sellPrice: 125000, buyPrice: 69500, sellPriceUpdatedAt: '2026-06-01', active: true, dormant: false },
+    { id: 'sku-luna-02', productId: 'PRD-001', collectionId: 'col-luna', collectionName: 'Luna', clothType: 'Blackout', motive: 'Luna Plain', code: 'Luna-02', colourCode: '02', colourName: 'Sand', swatch: '#C9B79C', unit: 'm', widthCm: 280, sellPrice: 125000, buyPrice: 70000, sellPriceUpdatedAt: '2026-10-01', active: true, dormant: false },
+    { id: 'sku-aria-01', productId: 'PRD-002', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', motive: 'Aria Sheer', code: 'Aria-01', colourCode: '01', colourName: 'Putih', swatch: '#F1EEE4', unit: 'm', widthCm: 300, sellPrice: 99000, buyPrice: 55000, sellPriceUpdatedAt: '2026-05-15', active: true, dormant: false },
+    { id: 'sku-aria-02', productId: 'PRD-002', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', motive: 'Aria Sheer', code: 'Aria-02', colourCode: '02', colourName: 'Greige', swatch: '#C9C2B4', unit: 'm', widthCm: 300, sellPrice: 99000, buyPrice: 55000, sellPriceUpdatedAt: '2026-09-20', active: true, dormant: false },
+    { id: 'sku-nova-01', productId: 'PRD-003', collectionId: 'col-nova', collectionName: 'Nova', clothType: 'Dimout', motive: 'Nova Dimout', code: 'Nova-01', colourCode: '01', colourName: 'Charcoal', swatch: '#3D444B', unit: 'm', widthCm: 280, sellPrice: 149000, buyPrice: 82000, sellPriceUpdatedAt: '2026-07-01', active: true, dormant: false },
+    { id: 'sku-nova-02', productId: 'PRD-003', collectionId: 'col-nova', collectionName: 'Nova', clothType: 'Dimout', motive: 'Nova Dimout', code: 'Nova-02', colourCode: '02', colourName: 'Terracotta', swatch: '#A85F45', unit: 'm', widthCm: 280, sellPrice: 149000, buyPrice: 82000, sellPriceUpdatedAt: '2026-07-01', active: false, dormant: true, dormantSince: '2026-01-15' },
   ],
   parts: [
     { id: 'part-rel-3', sku: 'REL-300', name: 'Rel gorden 3 m', categoryId: 'cat-part', brand: 'Alumindo', unit: 'pcs', sellPrice: 85000, buyPrice: 52000, image: '/assets/parts/rail.svg', active: true },
@@ -108,6 +113,7 @@ function skeleton(dataset) {
     warehouses: MASTER.warehouses.map((w) => ({ ...w })),
     categories: MASTER.categories.map((c) => ({ ...c })),
     collections: MASTER.collections.map((c) => ({ ...c })),
+    products: MASTER.products.map((p) => ({ ...p })),
     skus: MASTER.skus.map((s) => ({ ...s })),
     parts: MASTER.parts.map((p) => ({ ...p })),
     partStock: [],
@@ -374,6 +380,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
   db.sequences.driver = db.drivers.length;
   db.sequences.transport = db.transportCompanies.length;
   db.sequences.fleetAsset = db.fleetAssets.length;
+  db.sequences.product = db.products.length;
   db.sequences.internalPO = 0;
 
   const sampleSeeds = [

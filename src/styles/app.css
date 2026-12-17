@@ -2523,3 +2523,66 @@ table.cust-table .badge { white-space: nowrap; }
   .supp-perf-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .repeat-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* --------------------------------------------------------------------------
+   Stok & Roll — Rekap hierarki Koleksi → Tipe Kain → Varian → Roll
+   -------------------------------------------------------------------------- */
+
+.stock-hier { gap: 10px; }
+.stock-hier-collection { overflow: hidden; }
+.stock-hier summary { list-style: none; cursor: pointer; }
+.stock-hier summary::-webkit-details-marker { display: none; }
+.stock-hier-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+.stock-hier-summary::before {
+  content: '▸';
+  color: var(--muted);
+  font-size: 12px;
+  width: 12px;
+  flex: none;
+  transition: transform 120ms ease;
+}
+details[open] > .stock-hier-summary::before { content: '▾'; }
+.stock-hier-summary:hover { background: var(--ivory-50); }
+.stock-hier-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stock-hier-name { font-size: 13px; }
+.level-1 .stock-hier-name { font-weight: 700; color: var(--navy-800); }
+.stock-hier-count { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stock-hier-meters { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stock-hier-status { flex: none; }
+.stock-hier-body { padding: 0 12px 12px 24px; display: flex; flex-direction: column; gap: 8px; }
+.stock-hier-type, .stock-hier-variant {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--paper);
+}
+.level-2 { background: var(--ivory-50); padding: 9px 12px; }
+.level-3 { background: var(--ivory-50); padding: 8px 12px; }
+.stock-hier-rolls { padding: 0 10px 10px 18px; }
+table.stock-roll-table { font-size: 12px; }
+table.stock-roll-table thead th { padding: 7px 9px; font-size: 10px; }
+table.stock-roll-table tbody td { padding: 7px 9px; vertical-align: middle; }
+table.stock-roll-table tbody tr { cursor: pointer; }
+table.stock-roll-table .badge { white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .stock-hier-summary { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
+  .stock-hier-main { flex-basis: calc(100% - 24px); }
+  .stock-hier-meters { margin-left: 22px; }
+  .stock-hier-body { padding: 0 8px 8px 12px; }
+  .stock-hier-rolls { padding: 0 4px 8px; }
+}

@@ -143,12 +143,28 @@ export function renderApp() {
   }
 
   const route = parseHash();
-  // Legacy Supplier tab link → dedicated Master Supplier page.
+  // Legacy route redirects.
+  if (window.location.hash.startsWith('#/katalog') && canAccess(user.role, 'master')) {
+    window.location.hash = '#/master?tab=katalog';
+    return;
+  }
   if (route.name === 'pembelian' && route.query?.tab === 'pemasok') {
     if (window.location.hash !== '#/pemasok') {
       window.location.hash = '#/pemasok';
       return;
     }
+  }
+  if (route.name === 'master' && ['driver', 'gudang'].includes(route.query?.tab)) {
+    window.location.hash = '#/pengaturan?tab=operasional';
+    return;
+  }
+  if (route.name === 'master' && route.query?.tab === 'data') {
+    window.location.hash = '#/pengaturan?tab=data';
+    return;
+  }
+  if (route.name === 'master' && route.query?.tab === 'kategori') {
+    window.location.hash = '#/master?tab=produk';
+    return;
   }
   if (!canAccess(user.role, route.name)) {
     const home = ROLE_HOME[user.role] ?? '#/ringkasan';

@@ -2,6 +2,29 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.47.0] – 2026-12-17
+
+**Release name: Produk Induk, Varian & Rekap Stok per Roll.** Splits product identity from physical stock: Produk & Barang manages parent products, variants, spare parts, sample stock per collection and the merged catalog; Stok & Roll is the single place for real roll stock.
+
+### Added
+
+- **Parent products (Produk Induk)** with migration: one parent per collection, existing SKUs become variants under it with **old variant codes preserved**. New collection auto-creates its parent product.
+- **Produk & Barang** minimal tabs: **Daftar Produk**, **Daftar Varian**, **Spare Part**, **Stok Sample**, **Katalog**; Koleksi & Tipe managed via **Kelola Koleksi & Tipe** modal. No roll/meter counts in Master.
+- **Spare Part master** shows parent → child rows, total stock pcs, available pcs and **per-warehouse breakdown**, with link to Stok & Roll detail.
+- **Stok Sample master tab** manages sample books per collection (qty, price, deposit, minimum, warehouse).
+- **Katalog merged** into Produk & Barang as a tab; sidebar Katalog menu removed and `#/katalog` redirects to `#/master?tab=katalog` for managers (sales keeps read-only legacy access).
+- **Stok & Roll** now has tabs **Stok Barang (Rekap)** and **Stok Sample (Buku Sample)**.
+- **Rekap Stok hierarchy**: Koleksi → Tipe Kain → Varian → Roll ID. Each collection/type/variant header shows roll count, **total fisik termasuk terpesan**, and Tersedia/Tidak tersedia badge; roll table shows one row per physical roll (`Jumlah Roll = 1`) with ID Roll, total meter, lot, lokasi, terpesan, tersedia, status.
+- **Default sort**: Koleksi A–Z → Tipe Kain A–Z → Varian by total fisik (incl. reserved) largest → smallest → Roll ID A–Z; added **Tipe Kain** filter.
+- **Driver & armada** and **Gudang** moved from Produk & Barang to **Pengaturan → Operasional**; legacy `#/master?tab=driver|gudang` redirects there, `#/master?tab=data` redirects to Pengaturan Data, `#/master?tab=kategori` redirects to Daftar Produk.
+- `products` collection, `sku.productId`, `saveProduct`, `ensureProductForCollection`; backup validation covers product→variant links. Schema bumped to **24**.
+
+### Verification
+
+- `node --test`: **118 passed**; module check **66/66**; render check covers all Produk & Barang tabs, Stok Sample tab and Pengaturan Operasional.
+
+---
+
 ## [2.46.0] – 2026-12-17
 
 **Release name: Master Supplier & Performa Pemasok.** Redesigns Supplier into a dedicated master page shared by both PTs and adds contacts, bank accounts, status, import/export and supplier performance.
