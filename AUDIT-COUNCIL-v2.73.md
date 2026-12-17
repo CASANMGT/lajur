@@ -89,4 +89,13 @@
 
 ---
 
-*Prepared by the five-council review panel against v2.73.0 working tree, 2026-12-17.*
+## 5. Follow-up Delivered in v2.74.0 (P1 Sprint)
+
+- IDB save debounced 250 ms + flush on `pagehide`/hidden; search Sales/Purchasing debounced 180 ms.
+- Default PIN banner with quick change action; old `LAJUR_SYNC_KEY` removed from Vercel production and `.env.local`.
+- Internal PO ship/receive/cancel require manager role + regression test.
+- `pay-switch` tabpanel, table captions/`scope`, icon-button labels, lang-switch accessible name; axe **critical + serious** passes on Dashboard & Produk.
+- `statementFrame` extracted to `src/ui/views/payment-statement.js` (alongside `src/data/migrate.js` split).
+- Still recommended: larger view decomposition, full EN dictionary coverage + duplicate-key cleanup, server-mode E2E/Neon branch, IDB blob encryption/retention, gzip budget + lint, CSP inline-style removal, raw enum labels cleanup.
+
+*Prepared by the five-council review panel against v2.73.0 working tree, 2026-12-17; updated follow-up v2.74.0.*

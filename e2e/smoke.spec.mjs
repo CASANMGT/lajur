@@ -46,7 +46,7 @@ test.describe('Lavishome smoke + accessibility', () => {
     await loginManager(page);
     await page.locator('[data-action="toggle-mode"]').click();
     await expect(page.locator('.version-link')).toContainText('Mode Lanjutan');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(700);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.locator('h1')).toBeVisible();
@@ -72,8 +72,8 @@ test.describe('Lavishome smoke + accessibility', () => {
       await page.goto(`/${hash}`);
       await expect(page.locator('h1')).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();
-      const critical = results.violations.filter((v) => v.impact === 'critical');
-      expect(critical, `critical axe violations on ${hash}: ${critical.map((v) => v.id).join(', ')}`).toEqual([]);
+      const severe = results.violations.filter((v) => ['critical', 'serious'].includes(v.impact));
+      expect(severe, `serious/critical axe violations on ${hash}: ${severe.map((v) => v.id).join(', ')}`).toEqual([]);
     }
   });
 });

@@ -5,7 +5,7 @@ import { activeSessions, saveCounts } from '../domain/opname.js';
 import { lateTransfers, pendingApprovals } from '../domain/transfers.js';
 import { byId, parseM } from '../domain/core.js';
 import { activeWarehouses } from '../domain/master.js';
-import { changePin, isServerAuth, logout, sessionRemainingMs } from '../data/auth.js';
+import { changePin, isServerAuth, logout, pinStatus, sessionRemainingMs } from '../data/auth.js';
 import { storage } from '../data/store.js';
 import { APP_VERSION } from '../version.js';
 import { saveSettings, settingsOf } from '../domain/settings.js';
@@ -229,6 +229,11 @@ export function renderShell(ctx, contentHtml) {
     <div class="notice notice-warn" role="alert" style="margin:0 0 12px">
       ${icon('alert')}<div><strong>Konflik sinkron cloud.</strong> ${esc(cloud.message)} <button class="btn btn-sm" type="button" data-action="resolve-conflict">Pilih tindakan</button></div>
     </div>` : '';
+  const defaultPin = user ? (isServerAuth() ? Boolean(user.defaultPin) : Boolean(pinStatus(user.id)?.defaultPin)) : false;
+  const pinBanner = defaultPin ? `
+    <div class="notice notice-warn" role="status" data-default-pin-banner style="margin:0 0 12px">
+      ${icon('alert')}<div><strong>PIN default masih aktif.</strong> Wajib ganti PIN melalui menu Akun sebelum perangkat dipakai bersama. <button class="btn btn-sm" type="button" data-action="account">Ganti PIN sekarang</button></div>
+    </div>` : '';
 
   return `
     <div class="layout">
@@ -273,8 +278,8 @@ export function renderShell(ctx, contentHtml) {
             ${cloudOn ? `<button class="btn btn-sm btn-ghost cloud-chip hide-sm" type="button" data-action="cloud-sync" title="${esc(cloud.message || 'Sinkronkan semua data ke cloud')} · klik untuk sinkron sekarang">
               <span class="cloud-dot ${cloudDot}" data-cloud-dot></span>${icon('refresh')} <span data-cloud-label>${esc(cloudLabel)}</span>
             </button>` : ''}
-            <button class="lang-switch" type="button" data-action="toggle-lang" title="Ganti bahasa" aria-label="Ganti bahasa" aria-pressed="${lang === 'en'}">
-              <span class="${lang === 'id' ? 'active' : ''}">ID</span><span class="${lang === 'en' ? 'active' : ''}">EN</span>
+            <button class="lang-switch" type="button" data-action="toggle-lang" title="Ganti bahasa" aria-label="Ganti bahasa: ID / EN" aria-pressed="${lang === 'en'}">
+              <span class="${lang === 'id' ? 'active' : ''}">ID</span> / <span class="${lang === 'en' ? 'active' : ''}">EN</span>
             </button>
             ${role === 'manager' || role === 'sales' ? `<button class="account-btn" type="button" data-action="notifications" title="Pusat notifikasi" aria-label="Pusat notifikasi">
               <span class="avatar">${icon('bell')}</span>
@@ -288,6 +293,7 @@ export function renderShell(ctx, contentHtml) {
           </div>
         </header>
         ${banner}
+        ${pinBanner}
         ${conflictBanner}
         ${storageBanner}
         <main id="main" class="content" tabindex="-1">

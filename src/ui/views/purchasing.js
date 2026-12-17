@@ -26,6 +26,7 @@ import { printPoHtml } from './print.js';
 
 let tab = 'daftar';
 let poSearch = '';
+let poSearchTimer = 0;
 const TAB_ALIASES = { po: 'daftar', buat: 'daftar', internal: 'daftar', pengiriman: 'daftar', tagihan: 'daftar' };
 
 export function render(ctx) {
@@ -1066,7 +1067,8 @@ export function mount(ctx) {
   document.querySelector('[data-act="new-po"]')?.addEventListener('click', () => openCreatePo(ctx));
   document.querySelector('[data-po-search]')?.addEventListener('input', (e) => {
     poSearch = e.target.value;
-    ctx.store.emit();
+    window.clearTimeout(poSearchTimer);
+    poSearchTimer = window.setTimeout(() => ctx.store.emit(), 180);
   });
   document.querySelector('[data-act="new-supplier-return"]')?.addEventListener('click', () => openSupplierReturn(ctx));
   document.querySelectorAll('[data-receive-po]').forEach((btn) => btn.addEventListener('click', () => {

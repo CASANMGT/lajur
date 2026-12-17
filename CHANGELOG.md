@@ -2,6 +2,30 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.74.0] – 2026-12-17
+
+**Release name: P1 Sprint: Debounce, PIN Banner, A11y & Shared Helpers.** Menjalankan backlog P1 council.
+
+### P1
+- **Debounce IndexedDB + search**:
+  - `store.persist()` menjadwalkan simpan IndexedDB 250 ms (coalesced per dataset), flush saat `pagehide` dan `visibilitychange=hidden`.
+  - Pencarian Penjualan & Pembelian memakai debounce 180 ms + fokus input dipertahankan.
+- **Default PIN policy**: banner status di semua halaman untuk akun dengan PIN default (server/local) + tombol “Ganti PIN sekarang” ke modal akun. Env `LAJUR_SYNC_KEY` lama dihapus dari Vercel production dan `.env.local`.
+- **H1 internal PO**: `shipInternalPO`, `receiveInternalPO`, `cancelInternalPO` now require `role === 'manager'` + test regression non-manajer (`FORBIDDEN`).
+- **A11y sisa**:
+  - `pay-switch` (Pembayaran Masuk/Keluar) mendapat `role="tabpanel"` sendiri via `#pay-tabpanel`, `aria-labelledby`/`aria-controls`.
+  - Semua `table` diberi `<caption class="sr-only">` + `scope="col"` pada header.
+  - Icon-only button (`data-prod-more`, `data-pay-more`, `stock-more`) diberi `aria-label`.
+  - `.lang-switch` nama aksesibel memuat teks terlihat (`Ganti bahasa: ID / EN`); label mismatch axe diperbaiki.
+  - E2E axe dinaikkan ke **critical + serious**; 5/5 lolos.
+- **View helpers**: `statementFrame` dipindah ke `src/ui/views/payment-statement.js`; `migrate.js` sudah terpisah dari `store.js`.
+
+### Verification
+- Unit 134 pass, 72 module check, render check, bundle budget: entry 76 KB, CSS 65 KB, initial 141 KB, 53 chunks, max 98 KB.
+- E2E 5/5 lolos (termsuk axe serious/critical = 0 di Dashboard & Produk).
+
+---
+
 ## [2.73.0] – 2026-12-17
 
 **Release name: P2 Backlog, Schema 26 & Council Re-Audit.** Menyelesaikan sisa backlog P2 utama dan menaikkan schema agar migrasi sample stock per-PT benar-benar berjalan pada dataset v25 yang sudah ada.

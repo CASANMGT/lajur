@@ -31,6 +31,7 @@ import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './sa
 
 let statusFilter = 'all';
 let salesSearch = '';
+let salesSearchTimer = 0;
 let salesTab = 'daftar';
 let pickFilter = 'all';
 
@@ -1672,7 +1673,8 @@ export function mount(ctx) {
   }));
   document.querySelector('[data-sales-search]')?.addEventListener('input', (e) => {
     salesSearch = e.target.value;
-    ctx.store.emit();
+    window.clearTimeout(salesSearchTimer);
+    salesSearchTimer = window.setTimeout(() => ctx.store.emit(), 180);
   });
   if (ctx.route.query?.new || ctx.route.query?.tab === 'buat') {
     const roll = ctx.route.query.roll ?? null;

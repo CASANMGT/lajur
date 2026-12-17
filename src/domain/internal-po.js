@@ -141,6 +141,7 @@ export function createInternalPO(db, {
 export function shipInternalPO(db, { id, user, trackingRef = '', note = '' }) {
   const po = requireInternalPO(db, id);
   assert(po.status === 'requested', 'INVALID_STATUS', 'PO ini sudah diproses.');
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer PT penjual yang dapat menyetujui PO internal.');
   assert(!user?.companyId || user.companyId === po.sellerCompanyId, 'INTERNAL_SELLER_ONLY',
     'Hanya PT penjual yang dapat menyetujui PO internal.');
   const invoice = createInternalPurchase(db, {
@@ -172,6 +173,7 @@ export function shipInternalPO(db, { id, user, trackingRef = '', note = '' }) {
 export function receiveInternalPO(db, { id, user, note = '' }) {
   const po = requireInternalPO(db, id);
   assert(po.status === 'shipped', 'INVALID_STATUS', 'PO belum dikirim.');
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer PT pembeli yang dapat mengonfirmasi penerimaan PO internal.');
   assert(!user?.companyId || user.companyId === po.buyerCompanyId, 'INTERNAL_BUYER_ONLY',
     'Hanya PT pembeli yang dapat mengonfirmasi penerimaan.');
   po.status = 'received';
@@ -184,6 +186,7 @@ export function receiveInternalPO(db, { id, user, note = '' }) {
 export function cancelInternalPO(db, { id, user, note = '' }) {
   const po = requireInternalPO(db, id);
   assert(po.status === 'requested', 'INVALID_STATUS', 'PO yang sudah dikirim tidak dapat dibatalkan.');
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer PT pembeli atau penjual yang dapat membatalkan PO internal.');
   assert(!user?.companyId || [po.buyerCompanyId, po.sellerCompanyId].includes(user.companyId), 'WRONG_COMPANY',
     'Hanya PT pembeli atau penjual yang dapat membatalkan PO internal.');
   po.status = 'cancelled';

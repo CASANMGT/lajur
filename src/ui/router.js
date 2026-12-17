@@ -151,6 +151,57 @@ function enhanceRenderedDom(route) {
     }
   });
 
+  // Non-top-level switcher: Pembayaran Masuk/Keluar gets its own tabpanel.
+  const payList = main?.querySelector('.pay-switch');
+  if (payList && !document.getElementById('pay-tabpanel')) {
+    const tabs = [...payList.querySelectorAll('[role="tab"]')];
+    tabs.forEach((tab, index) => {
+      if (!tab.id) tab.id = `pay-tab-${tab.dataset.payTab || index}`;
+      tab.setAttribute('aria-controls', 'pay-tabpanel');
+      tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+    });
+    const active = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') ?? tabs[0];
+    let anchor = payList;
+    while (anchor && anchor.parentElement !== main) anchor = anchor.parentElement;
+    if (anchor && anchor.parentElement === main) {
+      const panel = document.createElement('div');
+      panel.id = 'pay-tabpanel';
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('tabindex', '0');
+      panel.setAttribute('aria-labelledby', active?.id || '');
+      let next = anchor.nextSibling;
+      main.insertBefore(panel, next);
+      while (next) {
+        const following = next.nextSibling;
+        panel.appendChild(next);
+        next = following;
+      }
+    }
+  }
+
+  // Table semantics: accessible caption + column scopes.
+  document.querySelectorAll('table').forEach((table, index) => {
+    if (table.querySelector('caption')) return;
+    table.querySelectorAll('thead th').forEach((th) => {
+      if (!th.hasAttribute('scope')) th.setAttribute('scope', 'col');
+    });
+    const caption = document.createElement('caption');
+    caption.className = 'sr-only';
+    caption.textContent = table.getAttribute('aria-label') || `Tabel data ${index + 1}`;
+    table.insertBefore(caption, table.firstChild);
+  });
+
+  // Icon-only action buttons get explicit accessible names.
+  document.querySelectorAll('button[data-prod-more]').forEach((btn) => {
+    if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', 'Aksi produk atau varian');
+  });
+  document.querySelectorAll('button[data-pay-more]').forEach((btn) => {
+    if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', 'Aksi pembayaran lainnya');
+  });
+  document.querySelectorAll('button[data-act="stock-more"]').forEach((btn) => {
+    if (!btn.hasAttribute('aria-label')) btn.setAttribute('aria-label', 'Aksi stok lainnya');
+  });
+
   // Menu semantics + trigger/panel linkage.
   let menuSeq = 0;
   document.querySelectorAll('.menu-panel, [data-master-kelola-menu], [data-prod-menu], [data-pay-menu], [data-stock-more]').forEach((panel) => {

@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.74.0',
+    date: '2026-12-17',
+    name: 'P1 Sprint: Debounce, PIN Banner, A11y & Shared Helpers',
+    items: [
+      'Simpan IndexedDB di-debounce 250 ms dan flush saat pagehide; pencarian Penjualan/Pembelian di-debounce 180 ms.',
+      'Banner PIN default + tombol ganti PIN; env LAJUR_SYNC_KEY lama sudah dihapus dari Vercel production.',
+      'PO internal ship/receive/cancel wajib manajer PT yang berwenang + test regresi.',
+      'pay-switch punya tabpanel aria, tabel punya caption/scope, tombol ikon berlabel, axe critical+serious lolos.',
+      'statementFrame dipindah ke modul bersama payment-statement.js.',
+    ],
+  },
+  {
     version: '2.73.0',
     date: '2026-12-17',
     name: 'P2 Backlog, Schema 26 & Council Re-Audit',

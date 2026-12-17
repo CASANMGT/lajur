@@ -134,20 +134,20 @@ function renderProducts(ctx) {
             <span class="prod-hier-title"><strong>${esc(product.name)}</strong><span class="xs muted">${esc(product.brand || 'Tanpa brand')} · ${esc(product.clothType || collection?.clothType || '—')}, ${variants.length} varian${collection?.archived ? ' · Arsip' : ''}</span></span>
           </span>
           ${product.active === false ? badge('Nonaktif', 'danger', { dot: false }) : badge('Aktif', 'ok', { dot: false })}
-          <span class="prod-summary-actions">
-            ${role === 'manager' ? `<button class="btn btn-sm" type="button" data-add-variant="${esc(product.id)}">${icon('plus')} Tambah varian</button>` : ''}
-            <div class="menu-wrap">
-              <button class="btn btn-sm btn-ghost prod-more-btn" type="button" data-prod-more aria-haspopup="true" aria-expanded="false" title="Aksi produk">${icon('more')}</button>
-              <div class="menu-panel" data-prod-menu hidden>
-                ${role === 'manager' ? `
-                  <button class="menu-item" type="button" data-edit-product="${esc(product.id)}">${icon('pencil')} Edit produk</button>
-                  <button class="menu-item" type="button" data-edit-collection-card="${esc(product.collectionId)}">${icon('layers')} Edit koleksi</button>
-                  <button class="menu-item" type="button" data-duplicate-product="${esc(product.id)}">${icon('copy')} Duplikat produk</button>
-                  <button class="menu-item" type="button" data-toggle-product="${esc(product.id)}" style="color:var(--danger)">${icon(product.active === false ? 'play' : 'pause')} ${product.active === false ? 'Aktifkan produk' : 'Nonaktifkan produk'}</button>` : ''}
-              </div>
-            </div>
-          </span>
         </summary>
+        <div class="prod-summary-actions">
+          ${role === 'manager' ? `<button class="btn btn-sm" type="button" data-add-variant="${esc(product.id)}">${icon('plus')} Tambah varian</button>` : ''}
+          <div class="menu-wrap">
+            <button class="btn btn-sm btn-ghost prod-more-btn" type="button" data-prod-more aria-haspopup="true" aria-expanded="false" title="Aksi produk">${icon('more')}</button>
+            <div class="menu-panel" data-prod-menu hidden>
+              ${role === 'manager' ? `
+                <button class="menu-item" type="button" data-edit-product="${esc(product.id)}">${icon('pencil')} Edit produk</button>
+                <button class="menu-item" type="button" data-edit-collection-card="${esc(product.collectionId)}">${icon('layers')} Edit koleksi</button>
+                <button class="menu-item" type="button" data-duplicate-product="${esc(product.id)}">${icon('copy')} Duplikat produk</button>
+                <button class="menu-item" type="button" data-toggle-product="${esc(product.id)}" style="color:var(--danger)">${icon(product.active === false ? 'play' : 'pause')} ${product.active === false ? 'Aktifkan produk' : 'Nonaktifkan produk'}</button>` : ''}
+            </div>
+          </div>
+        </div>
         <div class="prod-hier-body">
           <div class="prod-hier-toolbar">
             <span class="xs muted">Motif ${esc(collection?.motive || '—')} · Satuan ${esc(unitLabel(product.unit || 'm'))}</span>

@@ -8,7 +8,7 @@
 
 Lavishome (formerly Lajur) is an Indonesian-language ERP demo for a curtain company with **one company and two warehouses: Jakarta and Bali**. It treats every fabric length as a distinct physical roll, keeps reservations and transit separate from stock on hand, and connects inventory to sales, projects, samples, deposits, purchasing and stock opname.
 
-![No build step](https://img.shields.io/badge/build-none-brightgreen) ![Tests](https://img.shields.io/badge/tests-129%2F129-brightgreen) ![Version](https://img.shields.io/badge/version-2.73.0-blue) ![A11y](https://img.shields.io/badge/lighthouse%20a11y-100-brightgreen) ![License](https://img.shields.io/badge/demo-only-orange)
+![No build step](https://img.shields.io/badge/build-none-brightgreen) ![Tests](https://img.shields.io/badge/tests-129%2F129-brightgreen) ![Version](https://img.shields.io/badge/version-2.74.0-blue) ![A11y](https://img.shields.io/badge/lighthouse%20a11y-100-brightgreen) ![License](https://img.shields.io/badge/demo-only-orange)
 
 ---
 
@@ -60,7 +60,7 @@ Change the PIN from the avatar menu (top right) → **Ganti PIN**. The demo PIN 
 ### Versioning
 
 - Semver in `package.json` and `src/version.js` (`APP_VERSION`), schema in `SCHEMA_VERSION`.
-- Git tags: `v2.0.0`, `v2.1.0`, `v2.2.0`, `v2.3.0`, `v2.4.0`, `v2.5.0`, `v2.6.0`, `v2.7.0`, `v2.8.0`, `v2.8.1`, `v2.9.0`, `v2.10.0`, `v2.11.0`, `v2.12.0`, `v2.13.0`, `v2.14.0`, `v2.15.0`, `v2.16.0`, `v2.16.1`, `v2.17.0`, `v2.17.1`, `v2.18.0`, `v2.19.0`, `v2.20.0`, `v2.21.0`, `v2.22.0`, `v2.22.1`, `v2.22.2`, `v2.23.0`, `v2.24.0`, `v2.25.0`, `v2.26.0`, `v2.27.0`, `v2.28.0`, `v2.28.1`, `v2.29.0`, `v2.29.1`, `v2.30.0`, `v2.30.1`, `v2.31.0`, `v2.32.0`, `v2.32.1`, `v2.33.0`, `v2.34.0`, `v2.35.0`, `v2.36.0`, `v2.37.0`, `v2.38.0`, `v2.39.0`, `v2.39.1`, `v2.40.0`, `v2.41.0`, `v2.42.0`, `v2.43.0`, `v2.43.1`, `v2.44.0`, `v2.44.1`, `v2.45.0`, `v2.46.0`, `v2.47.0`, `v2.48.0`, `v2.49.0`, `v2.50.0`, `v2.51.0`, `v2.52.0`, `v2.53.0`, `v2.54.0`, `v2.55.0`, `v2.56.0`, `v2.57.0`, `v2.58.0`, `v2.59.0`, `v2.60.0`, `v2.61.0`, `v2.62.0`, `v2.63.0`, `v2.64.0`, `v2.65.0`, `v2.66.0`, `v2.67.0`, `v2.68.0`, `v2.69.0`, `v2.69.1`, `v2.70.0`, `v2.71.0`, `v2.72.0`, `v2.73.0`.
+- Git tags: `v2.0.0`, `v2.1.0`, `v2.2.0`, `v2.3.0`, `v2.4.0`, `v2.5.0`, `v2.6.0`, `v2.7.0`, `v2.8.0`, `v2.8.1`, `v2.9.0`, `v2.10.0`, `v2.11.0`, `v2.12.0`, `v2.13.0`, `v2.14.0`, `v2.15.0`, `v2.16.0`, `v2.16.1`, `v2.17.0`, `v2.17.1`, `v2.18.0`, `v2.19.0`, `v2.20.0`, `v2.21.0`, `v2.22.0`, `v2.22.1`, `v2.22.2`, `v2.23.0`, `v2.24.0`, `v2.25.0`, `v2.26.0`, `v2.27.0`, `v2.28.0`, `v2.28.1`, `v2.29.0`, `v2.29.1`, `v2.30.0`, `v2.30.1`, `v2.31.0`, `v2.32.0`, `v2.32.1`, `v2.33.0`, `v2.34.0`, `v2.35.0`, `v2.36.0`, `v2.37.0`, `v2.38.0`, `v2.39.0`, `v2.39.1`, `v2.40.0`, `v2.41.0`, `v2.42.0`, `v2.43.0`, `v2.43.1`, `v2.44.0`, `v2.44.1`, `v2.45.0`, `v2.46.0`, `v2.47.0`, `v2.48.0`, `v2.49.0`, `v2.50.0`, `v2.51.0`, `v2.52.0`, `v2.53.0`, `v2.54.0`, `v2.55.0`, `v2.56.0`, `v2.57.0`, `v2.58.0`, `v2.59.0`, `v2.60.0`, `v2.61.0`, `v2.62.0`, `v2.63.0`, `v2.64.0`, `v2.65.0`, `v2.66.0`, `v2.67.0`, `v2.68.0`, `v2.69.0`, `v2.69.1`, `v2.70.0`, `v2.71.0`, `v2.72.0`, `v2.73.0`, `v2.74.0`.
 - `CHANGELOG.md` records every release and review fix.
 - `.github/workflows/ci.yml` runs the 109 tests, module check and render check on every push/PR.
 - Backups carry a format version; datasets are migrated forward on load (`store.migrate`).

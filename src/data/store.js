@@ -61,9 +61,38 @@ const state = {
 };
 
 const savedAtKey = (dataset) => `${keys[dataset]}.savedAt`;
+const pendingIdb = new Map();
+let idbTimer = 0;
 
 function markLocalSaved(dataset) {
   try { localStorage.setItem(savedAtKey(dataset), String(Date.now())); } catch { /* ignore */ }
+}
+
+function flushIdb() {
+  if (idbTimer) {
+    clearTimeout(idbTimer);
+    idbTimer = 0;
+  }
+  for (const [dataset, snapshot] of pendingIdb) {
+    idbPutDataset(dataset, snapshot).catch(() => {});
+  }
+  pendingIdb.clear();
+}
+
+function scheduleIdbSave(dataset, snapshot) {
+  pendingIdb.set(dataset, snapshot);
+  if (typeof window === 'undefined') {
+    flushIdb();
+    return;
+  }
+  if (!idbTimer) idbTimer = window.setTimeout(flushIdb, 250);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushIdb);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushIdb();
+  });
 }
 
 function persist(dataset = state.dataset) {
@@ -83,8 +112,8 @@ function persist(dataset = state.dataset) {
       }
     }
   }
-  // Durable local copy in IndexedDB (with image attachments split into blobs).
-  idbPutDataset(dataset, snapshot).catch(() => {});
+  // Durable local copy in IndexedDB (coalesced/debounced, flushed on pagehide).
+  scheduleIdbSave(dataset, snapshot);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('lajur:persist', { detail: { dataset, ok } }));
   }

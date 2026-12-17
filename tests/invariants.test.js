@@ -2258,8 +2258,17 @@ test('P1 data-integrity: project part reservations, sample stock per PT, interna
     const db = buildSeed({ dataset: 'main' });
     const ipo = db.internalPOs.find((p) => p.status === 'requested');
     assert.ok(ipo);
+    assert.throws(() => shipInternalPO(db, {
+      id: ipo.id, user: { id: 'u-sales', name: 'Henny', role: 'sales', companyId: 'co-jkt' },
+    }), (err) => err.code === 'FORBIDDEN');
     startOpname(db, { warehouseId: 'wh-bali', user: BALI });
     assert.throws(() => shipInternalPO(db, { id: ipo.id, user: MGR }), (err) => err.code === 'WAREHOUSE_FROZEN');
+    const clean = buildSeed({ dataset: 'main' });
+    const cleanIpo = clean.internalPOs.find((p) => p.status === 'requested');
+    shipInternalPO(clean, { id: cleanIpo.id, user: MGR });
+    assert.throws(() => receiveInternalPO(clean, {
+      id: cleanIpo.id, user: { id: 'u-op', name: 'Fauzi', role: 'operator', companyId: 'co-bali' },
+    }), (err) => err.code === 'FORBIDDEN');
   }
 
   // H6: supplier return part not in receipt is rejected.
