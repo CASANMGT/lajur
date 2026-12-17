@@ -12,6 +12,7 @@ import { ADVANCED_VIEWS, isAdvancedMode, modeLabel } from '../domain/features.js
 import { openChangelog } from './changelog.js';
 import { openQrScanner } from './qr-scanner.js';
 import { cloudConfigured, readCloudConfig } from '../data/cloud.js';
+import { cloudStatus, subscribeCloud, syncNow } from '../data/cloud-sync.js';
 import { buildPaymentReminderMessage, paymentReminders, whatsappReminderUrl } from '../domain/notifications.js';
 
 export const NAV = [
@@ -154,6 +155,10 @@ export function renderShell(ctx, contentHtml) {
   const activeWh = ui.warehouseId === 'all' ? null : byId(db.warehouses, ui.warehouseId);
   const lang = ui.lang === 'en' ? 'en' : 'id';
   const reminders = role === 'manager' || role === 'sales' ? paymentReminders(db).filter((r) => r.due) : [];
+  const cloudOn = dataset !== 'sim' && cloudConfigured(readCloudConfig());
+  const cloud = cloudStatus();
+  const cloudLabel = cloud.state === 'ok' ? `Cloud rev ${cloud.revision || 0}` : cloud.state === 'syncing' ? 'Sync…' : cloud.state === 'error' ? 'Sync gagal' : 'Cloud siap';
+  const cloudDot = cloud.state === 'ok' ? 'ok' : cloud.state === 'syncing' ? 'syncing' : cloud.state === 'error' ? 'error' : '';
   const canSee = (item) => canAccess(role, item.id)
     && (!ADVANCED_VIEWS.has(item.id) || advanced)
     && (item.id !== 'pesanan' || prefs.salesOrderEnabled)
@@ -244,6 +249,9 @@ export function renderShell(ctx, contentHtml) {
             ${role === 'manager' ? `<button class="btn ${advanced ? 'btn-copper' : 'btn-ghost'} btn-sm hide-sm" type="button" data-action="toggle-mode" title="Ganti mode operasi">${icon('layers')} Mode ${esc(modeLabel(db))}</button>` : ''}
             ${advanced ? `<button class="btn ${dataset === 'sim' ? 'btn-copper' : 'btn-navy'} btn-sm hide-sm" type="button" data-action="open-sim">
               ${icon('flask')} ${dataset === 'sim' ? 'Simulasi aktif' : 'Simulasi Data'}
+            </button>` : ''}
+            ${cloudOn ? `<button class="btn btn-sm btn-ghost cloud-chip hide-sm" type="button" data-action="cloud-sync" title="${esc(cloud.message || 'Sinkronkan semua data ke cloud')} · klik untuk sinkron sekarang">
+              <span class="cloud-dot ${cloudDot}" data-cloud-dot></span>${icon('refresh')} <span data-cloud-label>${esc(cloudLabel)}</span>
             </button>` : ''}
             <button class="lang-switch" type="button" data-action="toggle-lang" title="Ganti bahasa" aria-label="Ganti bahasa" aria-pressed="${lang === 'en'}">
               <span class="${lang === 'id' ? 'active' : ''}">ID</span><span class="${lang === 'en' ? 'active' : ''}">EN</span>
@@ -461,7 +469,18 @@ function openRollLookup(ctx, roll) {
   });
 }
 
+let cloudUiSubscribed = false;
+
 export function mountShell(ctx) {
+  if (!cloudUiSubscribed) {
+    cloudUiSubscribed = true;
+    subscribeCloud((status) => {
+      const label = status.state === 'ok' ? `Cloud rev ${status.revision || 0}` : status.state === 'syncing' ? 'Sync…' : status.state === 'error' ? 'Sync gagal' : 'Cloud siap';
+      const dot = status.state === 'ok' ? 'ok' : status.state === 'syncing' ? 'syncing' : status.state === 'error' ? 'error' : '';
+      document.querySelectorAll('[data-cloud-label]').forEach((el) => { el.textContent = label; });
+      document.querySelectorAll('[data-cloud-dot]').forEach((el) => { el.className = `cloud-dot ${dot}`; });
+    });
+  }
   const sidebar = document.getElementById('sidebar');
   const scrim = document.getElementById('nav-scrim');
   const toggle = document.querySelector('[data-action="toggle-nav"]');
@@ -509,6 +528,17 @@ export function mountShell(ctx) {
   document.querySelectorAll('[data-action="toggle-lang"]').forEach((btn) => btn.addEventListener('click', () => {
     const next = (ctx.ui.lang === 'en') ? 'id' : 'en';
     ctx.store.setUi({ lang: next });
+  }));
+  document.querySelectorAll('[data-action="cloud-sync"]').forEach((btn) => btn.addEventListener('click', async () => {
+    const labelOf = (s) => s.state === 'ok' ? `Cloud rev ${s.revision || 0}` : s.state === 'syncing' ? 'Sync…' : s.state === 'error' ? 'Sync gagal' : 'Cloud siap';
+    const dotOf = (s) => s.state === 'ok' ? 'ok' : s.state === 'syncing' ? 'syncing' : s.state === 'error' ? 'error' : '';
+    toast('Menyinkronkan semua data ke cloud…', { tone: 'info' });
+    await syncNow();
+    const after = cloudStatus();
+    document.querySelectorAll('[data-cloud-label]').forEach((el) => { el.textContent = labelOf(after); });
+    document.querySelectorAll('[data-cloud-dot]').forEach((el) => { el.className = `cloud-dot ${dotOf(after)}`; });
+    if (after.state === 'ok') toast(`Tersinkron ke cloud · revisi ${after.revision}`, { tone: 'success' });
+    else if (after.state === 'error') toast(after.message || 'Gagal sinkron ke cloud', { tone: 'error' });
   }));
   document.querySelectorAll('[data-action="notifications"]').forEach((btn) => btn.addEventListener('click', () => openNotificationCenter(ctx)));
   document.querySelectorAll('[data-action="account"]').forEach((btn) => btn.addEventListener('click', () => openAccount(ctx)));

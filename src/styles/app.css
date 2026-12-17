@@ -1436,8 +1436,14 @@ table.data .cell-main span { display: block; font-size: 11px; color: var(--muted
   border: 1px solid var(--line);
   background: var(--ivory-200);
 }
-.thumb-empty { display: grid; place-items: center; color: var(--muted); }
-.thumb-empty .swatch { width: 22px; height: 22px; }
+.thumb-empty { display: grid; place-items: center; color: var(--muted); overflow: hidden; }
+.thumb-empty .swatch { width: 100%; height: 100%; border-radius: 0; border: 0; }
+.cloud-chip { display: inline-flex; align-items: center; gap: 6px; }
+.cloud-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.cloud-dot.ok { background: var(--teal-700, #2f6f6a); }
+.cloud-dot.syncing { background: var(--copper, #b7794b); animation: cloudPulse 1s ease-in-out infinite; }
+.cloud-dot.error { background: var(--danger, #b23a3a); }
+@keyframes cloudPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .thumb-lg {
   width: 54px;
   height: 54px;

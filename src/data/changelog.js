@@ -5,6 +5,16 @@
 
 export const CHANGELOG = [
   {
+    version: '2.63.0',
+    date: '2026-12-17',
+    name: 'Swatch Varian Seragam & Indikator Sync',
+    items: [
+      'Swatch varian tanpa foto kini memenuhi kotak thumbnail 34×34, sama besar dengan varian yang memakai foto.',
+      'Topbar menampilkan indikator cloud: Cloud rev N / Sync… / Sync gagal / Cloud siap dengan titik warna status.',
+      'Klik indikator cloud untuk sinkron semua data sekarang; status dan revisi langsung diperbarui.',
+    ],
+  },
+  {
     version: '2.62.0',
     date: '2026-12-17',
     name: 'Filter Satu Baris & Produk Varian',

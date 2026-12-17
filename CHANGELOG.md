@@ -2,6 +2,26 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.63.0] – 2026-12-17
+
+**Release name: Swatch Varian Seragam & Indikator Sync.** Follows the two recommended fixes for cross-device consistency.
+
+### Changed
+
+- **Variant thumbnail sizes are now uniform:** variants without an uploaded photo render the colour swatch filling the whole 34×34 thumbnail box (was 22×22 inside a 34×34 box); variants with photos remain 34×34.
+- **Topbar cloud sync indicator & quick sync:**
+  - Shows a status chip on desktop when cloud sync is configured: **Cloud rev N** (green dot), **Sync…** (pulsing amber dot), **Sync gagal** (red dot), or **Cloud siap**.
+  - Subscribes to cloud sync status events so the chip updates live as sync runs.
+  - Clicking the chip runs **syncNow()** (push all main-dataset changes to cloud), updates the label/dot, and shows success/error toast with the latest revision.
+  - Hidden on simulation dataset and when cloud config is absent; **Pengaturan → Data** remains the place for pull/push/workspace/key.
+
+### Verification
+
+- `node --test`: **128 passed**; module check **69/69**; render check passes.
+- Browser QA: variant swatch computes 32×32 inside 34×34 bordered box (matching photo thumbnail), cloud chip hidden when unconfigured, status subscription wired in shell.
+
+---
+
 ## [2.62.0] – 2026-12-17
 
 **Release name: Filter Satu Baris & Produk Varian.** Makes the Pembayaran filter strictly one line and renames Master Data's product menu.
