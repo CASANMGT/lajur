@@ -1691,6 +1691,7 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.doesNotMatch(html, /stock-hier-collection" open/);
   assert.doesNotMatch(html, /stock-hier-type" open/);
   assert.doesNotMatch(html, /stock-hier-variant" open/);
+  assert.doesNotMatch(html, /Rel &amp; Aksesori|Rel & Aksesori|Motor &amp; Otomasi|Spare part terpisah/);
   assert.match(html, /ID Roll/);
   assert.match(html, /Jumlah Roll/);
   assert.match(html, /Total Meter/);

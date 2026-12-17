@@ -530,9 +530,6 @@ function summaryStrip(ctx) {
   const { db, ui } = ctx;
   const wh = ui.warehouseId === 'all' ? null : ui.warehouseId;
   const s = stockSummary(db, { warehouseId: wh });
-  const partsQty = db.partStock
-    .filter((p) => !wh || p.warehouseId === wh)
-    .reduce((a, p) => a + p.qty, 0);
   const threshold = settingsOf(db).lowStockMm ?? 10000;
   const availableRolls = db.rolls.filter((roll) => (!wh || roll.warehouseId === wh) && availableMm(roll) > 0);
   const availableCollectionIds = new Set(availableRolls.map((roll) => byId(db.skus, roll.skuId)?.collectionId).filter(Boolean));
@@ -549,7 +546,7 @@ function summaryStrip(ctx) {
     ${statCard({ label: 'Roll tersedia', value: availableRolls.length.toLocaleString('id-ID'), meta: `${availableMotifIds.size} motif`, iconName: 'spool' })}
     ${statCard({ label: 'Koleksi berstok', value: String(availableCollectionIds.size), meta: `${availableMotifIds.size} motif aktif`, iconName: 'layers' })}
   </div>
-  <p class="xs muted" style="margin:0 0 12px">Terpesan <strong>${fmt.m(s.reservedMm)}</strong> · Karantina / transit <strong>${fmt.m(s.quarantineMm)} / ${fmt.m(s.incomingMm)}</strong> · Spare part terpisah <strong>${fmt.pcs(partsQty)} pcs</strong> — tidak pernah dijumlahkan dengan meter kain.</p>
+  <p class="xs muted" style="margin:0 0 12px">Terpesan <strong>${fmt.m(s.reservedMm)}</strong> · Karantina / transit <strong>${fmt.m(s.quarantineMm)} / ${fmt.m(s.incomingMm)}</strong></p>
   ${lowSkus ? `<div class="notice notice-warn" style="margin-bottom:12px">${icon('alert')}<div><strong>${lowSkus} SKU di bawah ambang stok</strong> (${fmt.m(threshold)} tersedia). Ubah ambang di Pengaturan → Preferensi.</div></div>` : ''}`;
 }
 
@@ -671,8 +668,7 @@ export function render(ctx) {
       <div class="mobile-cards" id="roll-cards">${cardsHtml(ctx)}</div>
     </section>
     <p class="xs muted" style="margin-top:8px">Menampilkan <span id="roll-count">${db.rolls.filter((r) => matches(db, r, { whId: ui.warehouseId })).length}</span> roll. Swatch hanya referensi visual; cocokkan kode warna dan lot saat memotong.</p>`
-      : `<div id="stock-rekap">${rekapInner(ctx)}</div>`}
-    ${partsSection(ctx)}`}`;
+      : `<div id="stock-rekap">${rekapInner(ctx)}</div>`}`}`;
 }
 
 function partsSection(ctx) {

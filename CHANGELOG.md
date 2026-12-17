@@ -2,6 +2,21 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.51.0] – 2026-12-17
+
+**Release name: Stok & Roll Fokus Roll Kain.** Removes the spare-part section from Stok & Roll.
+
+### Changed
+
+- **Stok & Roll** no longer renders the bottom **Spare part** section (including **Rel & Aksesori** and **Motor & Otomasi** cards) or the spare-part pcs note in the summary strip; the page focuses on fabric rolls and sample books.
+- Spare-part data and domain functions remain intact for existing records/backups; only the Stok & Roll display is hidden.
+
+### Verification
+
+- `node --test`: **119 passed**; module check **67/67**; render check passes.
+
+---
+
 ## [2.50.0] – 2026-12-17
 
 **Release name: Stok Ringkas, Aksi Terfokus & Sidebar Konsisten.** Reduces vertical scroll, groups secondary stock actions, collapses hierarchies by default and standardises sidebar folders.

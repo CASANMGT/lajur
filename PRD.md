@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.50.0
+# PRD - Lavishome v2.51.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.50.0 (schema 24)
+**Version:** 2.51.0 (schema 24)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -75,7 +75,7 @@ Produk & Barang (v2.49.0): tabs **Produk & Varian** and **Buku Sample**. Produk 
 
 Bahasa (v2.49.0): topbar toggle **ID | EN** switches UI language; default Indonesian, preference persisted in UI state. English translation applies to navigation, shell, login, common actions, Produk & Barang, Stok & Roll, Buku Sample, Customer/Supplier tables, Settings tabs, modals and toasts via a DOM translator with exact dictionary, dynamic count patterns and safe phrase fallback; user-entered data is not translated.
 
-Stok & Roll (v2.50.0): tabs **Stok Barang (Rekap)**, **Stok Sample (Buku Sample)**, and **Riwayat Aktivitas** (latest 60 movements + link to Pergerakan Stok). Top actions are limited to **Tambah Roll**, **Terima Barang**, **Penyesuaian Stok**, and **Aksi Lainnya** dropdown (Tag A4, Info stok WA, Export CSV, Import Excel, Sinkron stok, Riwayat versi, Buka Pergerakan Stok). The Rekap hierarchy Koleksi → Tipe Kain → Varian/Warna → Roll ID is collapsed by default. One row at Roll level equals one physical roll (`Jumlah Roll = 1`) with ID Roll, total meter, lot, location, reserved, available and status. Default order: Koleksi A–Z → Tipe Kain A–Z → Varian by total physical metres including reserved (largest to smallest) → Roll ID A–Z. Header rows show roll count, total physical metres (including reserved) and availability badge. A Tipe Kain filter is available. KPI strip has 4 cards (Total fisik, Total tersedia, Roll tersedia, Koleksi berstok); reserved/quarantine/spare-part totals sit in one inline note.
+Stok & Roll (v2.51.0): tabs **Stok Barang (Rekap)**, **Stok Sample (Buku Sample)**, and **Riwayat Aktivitas** (latest 60 movements + link to Pergerakan Stok). Top actions are limited to **Tambah Roll**, **Terima Barang**, **Penyesuaian Stok**, and **Aksi Lainnya** dropdown (Tag A4, Info stok WA, Export CSV, Import Excel, Sinkron stok, Riwayat versi, Buka Pergerakan Stok). The Rekap hierarchy Koleksi → Tipe Kain → Varian/Warna → Roll ID is collapsed by default. One row at Roll level equals one physical roll (`Jumlah Roll = 1`) with ID Roll, total meter, lot, location, reserved, available and status. Default order: Koleksi A–Z → Tipe Kain A–Z → Varian by total physical metres including reserved (largest to smallest) → Roll ID A–Z. Header rows show roll count, total physical metres (including reserved) and availability badge. A Tipe Kain filter is available. KPI strip has 4 cards (Total fisik, Total tersedia, Roll tersedia, Koleksi berstok); reserved/quarantine totals sit in one inline note. The separate **Spare part / Rel & Aksesori / Motor & Otomasi** section is removed from Stok & Roll; spare-part data remains for records/backups.
 
 Master Customer (v2.45.0): the Customer page lists customers with **Total Customer / Aktif / Nonaktif** KPIs, search, status/type filter, dense columns (Tipe, Kode, Nama, Alamat, Kontak Person, No. Telp, Status, Aktivitas Terakhir, Dibuat Oleh, Diedit Pada, Aksi), 10-row pagination, CSV export and a right-side Tambah/Edit drawer. Customers have a persisted `status` (default **Aktif**). **Nonaktif** keeps history and receivables but is excluded from new invoices, sales orders, projects, samples and deposits. The list activity column shows the latest CRM activity or follow-up; the full timeline remains on `#/pelanggan/:id`. No customer photo/logo field is added.
 
@@ -810,6 +810,7 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-171 | Topbar ID/EN toggle translates navigation, shell, Produk & Barang, Stok & Roll and common labels, persists the choice, and leaves user data unchanged | Pass |
 | AC-172 | Produk & Varian and Stok & Roll hierarchies are collapsed by default; Stok & Roll top actions are 4 (Tambah Roll, Terima Barang, Penyesuaian Stok, Aksi Lainnya) with secondary items in the dropdown | Pass |
 | AC-173 | Stok & Roll tabs are Stok Barang (Rekap), Stok Sample (Buku Sample), Riwayat Aktivitas; sidebar Master Data, Operasional Gudang, Business Transactions, Report & System all use consistent collapsible folders | Pass |
+| AC-174 | Stok & Roll renders no Spare part / Rel & Aksesori / Motor & Otomasi section and no spare-part pcs note | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |
 | AC-94 | Stock hierarchy/list groups available above sold and sorts colour groups by most available metres | Pass |
 

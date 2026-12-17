@@ -5,6 +5,16 @@
 
 export const CHANGELOG = [
   {
+    version: '2.51.0',
+    date: '2026-12-17',
+    name: 'Stok & Roll Fokus Roll Kain',
+    items: [
+      'Section Spare part (termasuk Rel & Aksesori dan Motor & Otomasi) dihapus dari halaman Stok & Roll.',
+      'Catatan stok spare part pcs di bawah ringkasan stok juga dihapus; halaman fokus pada roll kain dan buku sample.',
+      'Data spare part tetap tersimpan untuk riwayat/backup dan halaman lain.',
+    ],
+  },
+  {
     version: '2.50.0',
     date: '2026-12-17',
     name: 'Stok Ringkas, Aksi Terfokus & Sidebar Konsisten',
