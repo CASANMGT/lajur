@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.78.0',
+    date: '2026-12-18',
+    name: 'Batch D: AES-GCM Local Encryption, Unlock Screen & Neon Branch CI',
+    items: [
+      'Enkripsi lokal at-rest AES-GCM 256 (PBKDF2 150k) untuk dataset/simulasi + IndexedDB; kunci hanya di memori.',
+      'Layar unlock sebelum boot, passphrase salah ditolak, lupa passphrase = hapus data lokal; aktif/matikan di Pengaturan -> Data.',
+      'CI server-e2e otomatis membuat & menghapus Neon branch via NEON_API_KEY/NEON_PROJECT_ID, fallback E2E_DATABASE_URL.',
+      'Belum: CSP phase 2 (670 inline styles), dekomposisi penuh master/inventory, unifikasi filter, screenshot baseline.',
+    ],
+  },
+  {
     version: '2.77.0',
     date: '2026-12-18',
     name: 'Batch A/B/C: Real-DB E2E, Rate Limit, Privacy Wipe & CSP Guard',

@@ -10,7 +10,8 @@ import { purgeSheerData } from '../domain/cleanup.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { SCHEMA_VERSION } from '../version.js';
 import { exportBackup, importBackup as restoreBackup } from './backup.js';
-import { getDataset as idbGetDataset, putDataset as idbPutDataset } from './idb.js';
+import { clearBlobStore, getDataset as idbGetDataset, putDataset as idbPutDataset } from './idb.js';
+import { createLockConfig, decryptJson, encryptJson, isEncryptedEnvelope, unlockStorageKey } from './crypto.js';
 import { migrate } from './migrate.js';
 
 export { migrate };
@@ -61,11 +62,65 @@ const state = {
 };
 
 const savedAtKey = (dataset) => `${keys[dataset]}.savedAt`;
+const LOCK_KEY = `${PREFIX}.lock`;
 const pendingIdb = new Map();
 let idbTimer = 0;
+const lock = { key: null, locked: false, pending: new Map(), timer: 0, flushing: false };
 
 function markLocalSaved(dataset) {
   try { localStorage.setItem(savedAtKey(dataset), String(Date.now())); } catch { /* ignore */ }
+}
+
+function readLockConfig() {
+  const raw = readJson(LOCK_KEY);
+  return raw?.enabled ? raw : null;
+}
+
+function encryptionActive() {
+  return Boolean(readLockConfig());
+}
+
+async function encryptAndStore(dataset, snapshot) {
+  if (!lock.key) throw new Error('Kunci enkripsi lokal tidak tersedia.');
+  const envelope = await encryptJson(snapshot, lock.key);
+  if (storage.available) {
+    localStorage.setItem(keys[dataset], JSON.stringify(envelope));
+    markLocalSaved(dataset);
+    if (dataset === state.dataset) storage.lastError = null;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('lajur:persist', { detail: { dataset, ok: true } }));
+    }
+  }
+  scheduleIdbSave(dataset, envelope);
+}
+
+function flushEncrypted() {
+  if (lock.timer) {
+    clearTimeout(lock.timer);
+    lock.timer = 0;
+  }
+  if (lock.flushing || !lock.pending.size) return;
+  const entries = [...lock.pending.entries()];
+  lock.pending.clear();
+  lock.flushing = true;
+  (async () => {
+    try {
+      for (const [dataset, snapshot] of entries) await encryptAndStore(dataset, snapshot);
+    } catch (err) {
+      storage.lastError = err;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lajur:storage-error', { detail: { dataset: entries[0]?.[0], error: err } }));
+      }
+    } finally {
+      lock.flushing = false;
+      if (lock.pending.size && !lock.timer) lock.timer = setTimeout(flushEncrypted, 20);
+    }
+  })();
+}
+
+function queueEncryptedPersist(dataset, snapshot) {
+  lock.pending.set(dataset, snapshot);
+  if (!lock.flushing && !lock.timer) lock.timer = setTimeout(flushEncrypted, 20);
 }
 
 function flushIdb() {
@@ -89,14 +144,26 @@ function scheduleIdbSave(dataset, snapshot) {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', flushIdb);
+  window.addEventListener('pagehide', () => { flushIdb(); flushEncrypted(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushIdb();
+    if (document.visibilityState === 'hidden') { flushIdb(); flushEncrypted(); }
   });
 }
 
 function persist(dataset = state.dataset) {
   const snapshot = state.db;
+  if (encryptionActive()) {
+    if (!lock.key) {
+      const err = new Error('Kunci enkripsi lokal tidak tersedia.');
+      storage.lastError = err;
+      return false;
+    }
+    queueEncryptedPersist(dataset, snapshot);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('lajur:persist', { detail: { dataset, ok: true } }));
+    }
+    return true;
+  }
   let ok = false;
   if (storage.available) {
     try {
@@ -155,6 +222,15 @@ export const store = {
     const ui = readJson(keys.ui);
     if (ui && ui.role) state.ui = { ...defaultUi, ...ui };
     state.dataset = 'main';
+    if (readLockConfig()) {
+      lock.locked = true;
+      lock.key = null;
+      state.db = null;
+      state.loadedFromSeed = false;
+      return state;
+    }
+    lock.locked = false;
+    lock.key = null;
     state.loadedFromSeed = !readJson(keys.main);
     state.db = loadDataset('main');
     return state;
@@ -178,6 +254,93 @@ export const store = {
   get loadedFromSeed() {
     return Boolean(state.loadedFromSeed);
   },
+  needsUnlock() {
+    return Boolean(lock.locked);
+  },
+  isEncryptionEnabled() {
+    return encryptionActive();
+  },
+  async unlock(passphrase) {
+    const config = readLockConfig();
+    if (!config) {
+      lock.locked = false;
+      return state.db;
+    }
+    const key = await unlockStorageKey(passphrase, config);
+    let db = null;
+    let dataset = 'main';
+    const rawMain = readJson(keys.main);
+    if (isEncryptedEnvelope(rawMain)) db = await decryptJson(rawMain, key);
+    if (!db) {
+      const remoteMain = await idbGetDataset('main');
+      if (isEncryptedEnvelope(remoteMain?.value)) db = await decryptJson(remoteMain.value, key);
+    }
+    if (!db) {
+      const rawSim = readJson(keys.sim);
+      if (isEncryptedEnvelope(rawSim)) {
+        db = await decryptJson(rawSim, key);
+        dataset = 'sim';
+      }
+    }
+    if (!db) throw new Error('Data terenkripsi tidak ditemukan di perangkat ini.');
+    lock.key = key;
+    lock.locked = false;
+    state.db = db;
+    state.dataset = dataset;
+    state.loadedFromSeed = false;
+    storage.lastError = null;
+    return db;
+  },
+  async enableEncryption(passphrase) {
+    if (encryptionActive()) throw new Error('Enkripsi lokal sudah aktif.');
+    if (!storage.available) throw new Error('Penyimpanan lokal tidak tersedia.');
+    const { config, key } = await createLockConfig(passphrase);
+    const snapshots = new Map();
+    if (state.db) snapshots.set(state.dataset, state.db);
+    for (const ds of ['main', 'sim']) {
+      if (snapshots.has(ds)) continue;
+      const raw = readJson(keys[ds]);
+      if (raw && !isEncryptedEnvelope(raw)) snapshots.set(ds, raw);
+    }
+    const encrypted = new Map();
+    for (const [ds, snapshot] of snapshots) encrypted.set(ds, await encryptJson(snapshot, key));
+    localStorage.setItem(LOCK_KEY, JSON.stringify(config));
+    lock.key = key;
+    lock.locked = false;
+    for (const [ds, envelope] of encrypted) {
+      localStorage.setItem(keys[ds], JSON.stringify(envelope));
+      markLocalSaved(ds);
+      await idbPutDataset(ds, envelope).catch(() => false);
+    }
+    await clearBlobStore();
+    storage.lastError = null;
+    return true;
+  },
+  async disableEncryption() {
+    const config = readLockConfig();
+    if (!config) return false;
+    if (!lock.key) throw new Error('Buka kunci data lokal terlebih dahulu.');
+    const plainByDataset = new Map();
+    for (const ds of ['main', 'sim']) {
+      if (ds === state.dataset && state.db) {
+        plainByDataset.set(ds, state.db);
+        continue;
+      }
+      const raw = readJson(keys[ds]);
+      if (isEncryptedEnvelope(raw)) plainByDataset.set(ds, await decryptJson(raw, lock.key));
+      else if (raw && !isEncryptedEnvelope(raw)) plainByDataset.set(ds, raw);
+    }
+    for (const [ds, db] of plainByDataset) {
+      localStorage.setItem(keys[ds], JSON.stringify(db));
+      markLocalSaved(ds);
+      await idbPutDataset(ds, db).catch(() => false);
+    }
+    localStorage.removeItem(LOCK_KEY);
+    lock.key = null;
+    lock.locked = false;
+    storage.lastError = null;
+    return true;
+  },
 
   /**
    * Hydrate local dataset from IndexedDB when it is newer than the
@@ -190,13 +353,27 @@ export const store = {
     const remote = await idbGetDataset('main');
     if (!remote || !remote.value) return false;
     if (!state.loadedFromSeed && remote.savedAt <= localTs) return false;
-    state.db = remote.value;
+    let value = remote.value;
+    const encrypted = isEncryptedEnvelope(value);
+    if (encrypted) {
+      if (!lock.key) return false;
+      try { value = await decryptJson(value, lock.key); } catch { return false; }
+    }
+    state.db = value;
     state.loadedFromSeed = false;
-    try {
-      localStorage.setItem(keys.main, JSON.stringify(remote.value));
-      localStorage.setItem(savedAtKey('main'), String(remote.savedAt));
-      storage.lastError = null;
-    } catch { /* keep IDB copy as durable source */ }
+    if (encrypted) {
+      try {
+        localStorage.setItem(savedAtKey('main'), String(remote.savedAt));
+        storage.lastError = null;
+      } catch { /* ignore */ }
+      queueEncryptedPersist('main', value);
+    } else {
+      try {
+        localStorage.setItem(keys.main, JSON.stringify(value));
+        localStorage.setItem(savedAtKey('main'), String(remote.savedAt));
+        storage.lastError = null;
+      } catch { /* keep IDB copy as durable source */ }
+    }
     return true;
   },
 

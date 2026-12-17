@@ -2,6 +2,31 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.78.0] – 2026-12-18
+
+**Release name: Batch D: AES-GCM Local Encryption, Unlock Screen & Neon Branch CI.** Melanjutkan Batch D dari jadwal council.
+
+### SEC-01 — Enkripsi lokal at-rest (DONE)
+- `src/data/crypto.js`: WebCrypto PBKDF2-SHA256 (150k iterasi) → AES-GCM 256; ciphertext JSON `{__enc:1, iv, data}`; key hanya di memori.
+- `store.js`: saat enkripsi aktif, `lajur.v2.main`/`sim` dan IndexedDB ditulis sebagai envelope terenkripsi (tanpa blob plaintext); antrean simpan berurutan; legacy plaintext blob store dibersihkan dengan `clearBlobStore()`.
+- Layar unlock `src/ui/views/unlock.js` sebelum boot (router `waitForUnlock`), passphrase salah ditolak, lupa passphrase → hapus data lokal & mulai ulang.
+- Pengaturan → Data: **Aktifkan enkripsi lokal** (passphrase min. 8 + ulangi) dan **Matikan enkripsi lokal** (kembali plaintext). Backup JSON yang diunduh tetap plaintext.
+- Test: `tests/crypto.test.js` (roundtrip, wrong passphrase, tamper) + E2E `local encryption locks dataset at rest and unlocks with passphrase` (reload → unlock → wrong pass error → unlock → disable).
+
+### Batch D — CI Neon branch automation (DONE)
+- Workflow `server-e2e`: jika `E2E_DATABASE_URL` ada pakai itu; jika tidak dan `NEON_API_KEY` + `NEON_PROJECT_ID` tersedia, buat branch disposable via `neondatabase/create-branch-action@v6`, jalankan `npm run test:e2e:server`, lalu hapus via `neondatabase/delete-branch-action@v3`; jika tidak ada konfigurasi, skip notice.
+
+### Not built yet
+- **SEC-03 CSP phase 2**: 670 inline style attributes masih ada; baseline gate aktif, `style-src 'unsafe-inline'` belum dihapus.
+- **Batch E**: dekomposisi penuh `master.js`/`inventory.js`, unifikasi filter Customer/Supplier/Stok, blok analitik dashboard, threshold test i18n, uji perangkat a11y nyata + screenshot baseline.
+- **Batas keamanan**: enkripsi melindungi data tersimpan di browser (at-rest); data tetap plaintext di memori saat terbuka, backup/ekspor JSON plaintext, dan XSS saat unlocked tetap bisa membaca data.
+
+### Verification
+- Unit **144 passed**; lint OK (739 entri i18n unik, 94 file); CSP baseline 670; 79 modul; render check; budget raw entry 84 KB/CSS 67/initial 151/chunks 60/max 83; gzip 28/13/41/23; brotli 24/12/36/21.
+- E2E **9 passed** (termasuk enkripsi lokal + wipe + axe 22 rute). Laporan: **`AUDIT-COUNCIL-v2.78.md`**.
+
+---
+
 ## [2.77.0] – 2026-12-18
 
 **Release name: Batch A/B/C: Real-DB E2E, Rate Limit, Privacy Wipe & CSP Guard.** Eksekusi Batch A, B, C dari jadwal council v2.76.

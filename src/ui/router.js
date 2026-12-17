@@ -441,8 +441,32 @@ export function go(hash) {
   window.location.hash = hash;
 }
 
+async function waitForUnlock() {
+  const app = document.getElementById('app');
+  const unlockScreen = await import('./views/unlock.js');
+  setLanguage(store.ui?.lang ?? 'id');
+  app.innerHTML = unlockScreen.render();
+  applyLanguage(document.body);
+  document.title = `${translateText('Buka kunci data lokal')} - Lavishome`;
+  await new Promise((resolve) => {
+    unlockScreen.mount({
+      onUnlock: async (passphrase) => {
+        await store.unlock(passphrase);
+        resolve();
+      },
+      onWipe: async () => {
+        const { clearLocalDeviceData } = await import('../data/privacy.js');
+        await clearLocalDeviceData();
+        window.location.reload();
+      },
+    });
+  });
+  app.innerHTML = '';
+}
+
 export async function start() {
   store.init();
+  if (store.needsUnlock()) await waitForUnlock();
   await store.hydrate();
   observeLanguage(() => store.ui?.lang ?? 'id');
   // Server auth is detected once; if the API is absent this stays a local-only

@@ -16,6 +16,28 @@ import {
 import { pageHead } from './common.js';
 import { openChangelog } from '../changelog.js';
 import { clearLocalDeviceData } from '../../data/privacy.js';
+
+function openEnableLock(ctx) {
+  openModal({
+    title: 'Aktifkan enkripsi lokal',
+    description: 'Dataset dan lampiran di perangkat ini akan dienkripsi AES-GCM 256 dengan kunci dari passphrase. Passphrase tidak disimpan di perangkat.',
+    submitLabel: 'Aktifkan enkripsi',
+    body: `<div class="form-grid">
+        ${field('Passphrase (min. 8 karakter)', `<input class="input" name="passphrase" type="password" autocomplete="new-password" minlength="8" required />`, { hint: 'Tidak disimpan; ingat baik-baik.' })}
+        ${field('Ulangi passphrase', `<input class="input" name="repeat" type="password" autocomplete="new-password" minlength="8" required />`)}
+      </div>
+      <div class="notice notice-warn span-2 mt-12">${icon('alert')}<div><strong>Lupa passphrase berarti data lokal tidak bisa dibuka.</strong> Backup JSON dan data cloud tidak terpengaruh; unduh backup sebelum mengaktifkan.</div></div>`,
+    async onSubmit(form, close) {
+      const pass = form.passphrase.value;
+      if (pass.length < 8) throw new Error('Passphrase minimal 8 karakter.');
+      if (pass !== form.repeat.value) throw new Error('Ulangi passphrase dengan benar.');
+      await ctx.store.enableEncryption(pass);
+      close();
+      toast('Enkripsi lokal aktif. Data lokal kini ditulis terenkripsi.', { tone: 'success' });
+      ctx.store.emit();
+    },
+  });
+}
 import { renderOperational, mountOperational } from './master.js';
 
 const SETTINGS_TABS = [
@@ -173,6 +195,7 @@ function renderData(ctx) {
   const internalInvoices = (db.invoices ?? []).filter((inv) => inv.internalCompanyId);
   const importPOs = (db.purchaseOrders ?? []).filter((po) => po.currency && po.currency !== 'IDR');
   const importShipments = db.shipments ?? [];
+  const encryptionOn = Boolean(ctx.store?.isEncryptionEnabled?.());
   return `<div class="grid grid-2">
     <section class="card card-pad">
       <h2>Unduh & unggah database</h2>
@@ -196,8 +219,17 @@ function renderData(ctx) {
     </section>
     <section class="card card-pad" data-local-privacy>
       <h2>Privasi &amp; retensi perangkat</h2>
-      <p class="small muted mt-8">Dataset, lampiran, pengaturan, dan PIN lokal tersimpan di browser perangkat ini dan belum dienkripsi at-rest. Unduh backup sebelum menghapus; data yang dihapus tidak bisa dipulihkan tanpa backup atau sinkron cloud.</p>
-      <div class="row mt-12"><button class="btn btn-danger" type="button" data-act="wipe-local">${icon('trash')} Hapus data lokal perangkat</button></div>
+      ${encryptionOn ? `
+        <p class="small muted mt-8"><span class="badge badge-ok no-dot">Enkripsi lokal aktif</span> Dataset dan lampiran di perangkat ini dienkripsi AES-GCM 256. Passphrase tidak disimpan; setelah reload atau tab ditutup, data lokal perlu dibuka kembali. File backup JSON yang diunduh tetap plaintext.</p>
+      ` : `
+        <p class="small muted mt-8">Dataset, lampiran, pengaturan, dan PIN lokal tersimpan di browser perangkat ini dan belum dienkripsi at-rest. Aktifkan enkripsi lokal atau unduh backup sebelum menghapus; data yang dihapus tidak bisa dipulihkan tanpa backup atau sinkron cloud.</p>
+      `}
+      <div class="row mt-12">
+        ${encryptionOn
+          ? `<button class="btn" type="button" data-act="disable-lock">${icon('database')} Matikan enkripsi lokal</button>`
+          : `<button class="btn" type="button" data-act="enable-lock">${icon('pin')} Aktifkan enkripsi lokal</button>`}
+        <button class="btn btn-danger" type="button" data-act="wipe-local">${icon('trash')} Hapus data lokal perangkat</button>
+      </div>
     </section>
     <section class="card card-pad" style="grid-column:1/-1" data-archive="internal-import">
       <div class="row-between" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -438,6 +470,23 @@ export function mount(ctx) {
     if (!ok) return;
     ctx.store.resetSimulation();
     toast('Simulasi direset.', { tone: 'success' });
+  });
+  document.querySelector('[data-act="enable-lock"]')?.addEventListener('click', () => openEnableLock(ctx));
+  document.querySelector('[data-act="disable-lock"]')?.addEventListener('click', async () => {
+    const ok = await confirmAction({
+      title: 'Matikan enkripsi lokal?',
+      message: 'Dataset dan lampiran di perangkat ini akan disimpan kembali sebagai plaintext. Backup JSON tetap plaintext.',
+      confirmLabel: 'Matikan enkripsi',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await ctx.store.disableEncryption();
+      toast('Enkripsi lokal dimatikan. Data lokal kembali plaintext.', { tone: 'success' });
+      ctx.store.emit();
+    } catch (err) {
+      toast(err?.message ?? 'Gagal mematikan enkripsi lokal.', { tone: 'error' });
+    }
   });
   document.querySelector('[data-act="wipe-local"]')?.addEventListener('click', async () => {
     const ok = await confirmAction({

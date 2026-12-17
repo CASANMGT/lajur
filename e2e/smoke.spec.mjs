@@ -77,6 +77,39 @@ test.describe('Lavishome smoke + accessibility', () => {
     expect(labels.length).toBeGreaterThan(1);
   });
 
+  test('local encryption locks dataset at rest and unlocks with passphrase', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/pengaturan?tab=data');
+    await page.locator('[data-act="enable-lock"]').click();
+    await expect(page.locator('.modal')).toContainText('Aktifkan enkripsi lokal');
+    await page.locator('input[name="passphrase"]').fill('rahasia-lokal-123');
+    await page.locator('input[name="repeat"]').fill('rahasia-lokal-123');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('[data-act="disable-lock"]')).toBeVisible();
+    await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('lajur.v2.main') || '{}').__enc ?? null)).toBe(1);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lajur.v2.main') || '{}'));
+    expect(JSON.stringify(stored)).not.toContain('customers');
+
+    await page.reload();
+    await expect(page.locator('h2')).toContainText('Masukkan passphrase lokal');
+    await page.locator('#unlock-passphrase').fill('passphrase-salah');
+    await page.locator('[data-unlock-submit]').click();
+    await expect(page.locator('#unlock-error')).toContainText('Passphrase salah');
+    await page.locator('#unlock-passphrase').fill('rahasia-lokal-123');
+    await page.locator('[data-unlock-submit]').click();
+    await expect(page.locator('h1')).toBeVisible();
+
+    await page.goto('/#/pengaturan?tab=data');
+    await expect(page.locator('[data-act="disable-lock"]')).toBeVisible();
+    await page.locator('[data-act="disable-lock"]').click();
+    await expect(page.locator('.modal')).toContainText('Matikan enkripsi lokal');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('[data-act="enable-lock"]')).toBeVisible();
+    await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('lajur.v2.main') || '{}').__enc ?? null)).toBeNull();
+    const plain = await page.evaluate(() => JSON.parse(localStorage.getItem('lajur.v2.main') || '{}'));
+    expect(plain.meta?.version).toBe(26);
+  });
+
   test('settings can wipe local device data and log out', async ({ page }) => {
     await loginManager(page);
     await page.goto('/#/pengaturan?tab=data');

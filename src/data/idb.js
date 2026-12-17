@@ -161,6 +161,20 @@ export async function getDataset(key) {
   }
 }
 
+export async function clearBlobStore() {
+  if (!available()) return false;
+  const database = await openDb();
+  if (!database) return false;
+  try {
+    const tx = database.transaction(['blobs'], 'readwrite');
+    tx.objectStore('blobs').clear();
+    await txDone(tx);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function deleteDataset(key) {
   if (!available()) return;
   const database = await openDb();
