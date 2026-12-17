@@ -2,6 +2,32 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.58.0] – 2026-12-17
+
+**Release name: Tempo, Sub-tab & Sort Pembayaran.** Adds tempo/days-left columns, nested tabs for lists vs history, and sorting to Pembayaran.
+
+### Changed
+
+- **Tempo & Sisa Hari** columns added to both customer receivables and supplier payables:
+  - **Tempo** = number of days between document date and due date.
+  - **Sisa Hari** = countdown badge (`Sisa N hari`, `Jatuh tempo hari ini`, `Lewat N hari`); paid rows show `Lunas`.
+  - Same tempo/days-left info shown on mobile cards.
+- **Nested sub-tabs** inside each Pembayaran main tab so history no longer stacks below the list:
+  - Pembayaran Masuk: **Daftar Piutang** | **Riwayat Masuk**
+  - Pembayaran Keluar: **Daftar Hutang** | **Riwayat Keluar**
+  - URL supports `?tab=masuk&sub=riwayat` / `?tab=keluar&sub=riwayat`.
+  - History views include their own KPI strip and keep edit/delete/proof actions.
+- **Sorting** added to both lists, default **Terbaru** (latest document date first), plus **Jatuh Tempo Terdekat** and **Sisa Terbesar**.
+- Supplier payables list uses the same layout/UX as customer receivables (same columns, controls, mobile cards, footer count).
+- Main-tab switches reset to the list sub-tab; date/search/status/sort filters persist per main tab.
+
+### Verification
+
+- `node --test`: **126 passed**; module check **68/68**; render check passes.
+- Browser QA: tempo/days-left values, sort options, sub-tabs Daftar Piutang ↔ Riwayat Masuk and Daftar Hutang ↔ Riwayat Keluar verified.
+
+---
+
 ## [2.57.0] – 2026-12-17
 
 **Release name: Filter Tanggal Pembayaran.** Adds a date picker with day/week/month/quarter period filters to both Pembayaran tabs.

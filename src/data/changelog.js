@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.58.0',
+    date: '2026-12-17',
+    name: 'Tempo, Sub-tab & Sort Pembayaran',
+    items: [
+      'Kolom Tempo dan Sisa Hari ditambahkan di daftar piutang customer dan hutang supplier; menampilkan jumlah hari jatuh tempo serta sisa/lewat hari.',
+      'Riwayat tidak lagi di bawah tabel: Pembayaran Masuk punya sub-tab Daftar Piutang | Riwayat Masuk; Pembayaran Keluar punya Daftar Hutang | Riwayat Keluar.',
+      'Urutan default daftar adalah Terbaru, dengan pilihan Jatuh Tempo Terdekat dan Sisa Terbesar.',
+      'Tampilan Daftar Hutang Supplier disamakan dengan Daftar Piutang Customer (kolom, filter, sort, kartu mobile, dan footer).',
+    ],
+  },
+  {
     version: '2.57.0',
     date: '2026-12-17',
     name: 'Filter Tanggal Pembayaran',
