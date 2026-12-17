@@ -14,6 +14,7 @@ import {
   supplierPriceHistory, suppliersOfItem,
 } from '../../domain/pricing.js';
 import { procureSampleStock } from '../../domain/crm.js';
+import { isSupplierActive } from '../../domain/purchasing.js';
 import { APP_VERSION, SCHEMA_VERSION } from '../../version.js';
 import { pageHead, statCard, can, warehouseOptions } from './common.js';
 
@@ -455,7 +456,12 @@ function openPriceModal(ctx, { kind, item }) {
   const filter = isFabric ? { skuId: item.id } : { partId: item.id };
   const history = supplierPriceHistory(db, filter);
   const latest = latestSupplierPrice(db, filter);
-  const defaultSupplier = latest?.supplierId ?? db.suppliers[0]?.id ?? '';
+  const activeSuppliers = (db.suppliers ?? []).filter(isSupplierActive);
+  if (!activeSuppliers.length) {
+    toast('Tidak ada supplier aktif. Aktifkan supplier di Master Supplier terlebih dahulu.', { tone: 'error' });
+    return;
+  }
+  const defaultSupplier = activeSuppliers.find((s) => s.id === latest?.supplierId)?.id ?? activeSuppliers[0]?.id ?? '';
   const label = isFabric ? `${item.code}` : `${item.sku} · ${item.name}`;
 
   openModal({
@@ -476,7 +482,7 @@ function openPriceModal(ctx, { kind, item }) {
         </tr>`).join('') || `<tr><td colspan="5" class="muted">Belum ada riwayat harga.</td></tr>`}</tbody>
       </table></div>
       <div class="form-grid">
-        ${field('Pemasok', `<select class="select" name="supplier">${db.suppliers.map((s) => `<option value="${s.id}" data-currency="${esc(s.currency ?? 'IDR')}" ${s.id === defaultSupplier ? 'selected' : ''}>${esc(s.name)} · ${esc(s.currency ?? 'IDR')}</option>`).join('')}</select>`)}
+        ${field('Pemasok', `<select class="select" name="supplier">${activeSuppliers.map((s) => `<option value="${s.id}" data-currency="${esc(s.currency ?? 'IDR')}" ${s.id === defaultSupplier ? 'selected' : ''}>${esc(s.name)} · ${esc(s.currency ?? 'IDR')}</option>`).join('')}</select>`, { hint: 'Hanya supplier Aktif yang dapat dipilih.' })}
         ${field(isFabric ? 'Harga / m' : 'Harga / pcs', `<input class="input" name="price" inputmode="decimal" placeholder="${isFabric ? '69500' : '90000'}" required />`, { hint: 'Masukkan dalam mata uang pemasok.' })}
         ${field(isFabric ? 'MOQ (m)' : 'MOQ (pcs)', `<input class="input" name="moq" inputmode="numeric" placeholder="${isFabric ? '60' : '12'}" />`)}
         ${field('Berlaku dari', `<input class="input" type="date" name="validFrom" value="${todayJakarta()}" />`)}
@@ -763,7 +769,7 @@ function openCollection(ctx, collection = null) {
       ${field(editing ? 'Tambah buku sample pabrik (pcs)' : 'Buku sample awal dari pabrik (pcs)', `<input class="input" name="sampleQty" inputmode="numeric" value="${editing ? 0 : 1}" />`, { hint: 'Buku sample diprocure dari pabrik; tidak memotong roll.' })}
       ${field('Harga pokok buku sample / pcs', `<input class="input" name="sampleUnitCost" inputmode="numeric" value="0" />`)}
       ${field('Gudang buku sample', `<select class="select" name="sampleWarehouse">${warehouseOptions(ctx.db, 'wh-jkt')}</select>`)}
-      ${field('Pemasok buku sample', `<select class="select" name="sampleSupplier"><option value="">- Tanpa pemasok -</option>${(ctx.db.suppliers ?? []).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`)}
+      ${field('Pemasok buku sample', `<select class="select" name="sampleSupplier"><option value="">- Tanpa pemasok -</option>${(ctx.db.suppliers ?? []).filter(isSupplierActive).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`, { hint: 'Hanya supplier Aktif yang dapat dipilih.' })}
       ${field('Deskripsi', `<input class="input" name="description" value="${esc(collection?.description ?? '')}" />`, { full: true })}
     </div>`,
     onSubmit(form, close) {

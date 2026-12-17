@@ -18,6 +18,7 @@ import * as sales from './views/sales.js';
 import * as payments from './views/payments.js';
 import * as projects from './views/projects.js';
 import * as customers from './views/customers.js';
+import * as suppliers from './views/suppliers.js';
 import * as opname from './views/opname.js';
 import * as reports from './views/reports.js';
 import * as master from './views/master.js';
@@ -46,6 +47,7 @@ const VIEWS = {
   pesanan: orders,
   proyek: projects,
   pelanggan: customers,
+  pemasok: suppliers,
   sampel: samples,
   katalog: catalog,
   scan,
@@ -141,6 +143,13 @@ export function renderApp() {
   }
 
   const route = parseHash();
+  // Legacy Supplier tab link → dedicated Master Supplier page.
+  if (route.name === 'pembelian' && route.query?.tab === 'pemasok') {
+    if (window.location.hash !== '#/pemasok') {
+      window.location.hash = '#/pemasok';
+      return;
+    }
+  }
   if (!canAccess(user.role, route.name)) {
     const home = ROLE_HOME[user.role] ?? '#/ringkasan';
     if (window.location.hash !== home) {

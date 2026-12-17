@@ -12,6 +12,7 @@ import * as purchasing from '../src/ui/views/purchasing.js';
 import * as sales from '../src/ui/views/sales.js';
 import * as projects from '../src/ui/views/projects.js';
 import * as customers from '../src/ui/views/customers.js';
+import * as suppliers from '../src/ui/views/suppliers.js';
 import * as opname from '../src/ui/views/opname.js';
 import * as reports from '../src/ui/views/reports.js';
 import * as master from '../src/ui/views/master.js';
@@ -27,10 +28,10 @@ import * as catalog from '../src/ui/views/catalog.js';
 import * as guide from '../src/ui/views/guide.js';
 
 const db = buildSeed({ dataset: 'main' });
-const views = { ringkasan: dashboard, tugas: tasks, produksi: production, stok: inventory, pergerakan: movements, transfer: transfers, pembelian: purchasing, pengiriman: deliveries, penjualan: sales, pesanan: orders, proyek: projects, pelanggan: customers, sampel: samples, katalog: catalog, opname, laporan: reports, master, pengaturan: settings, panduan: guide, simulasi: simulation };
+const views = { ringkasan: dashboard, tugas: tasks, produksi: production, stok: inventory, pergerakan: movements, transfer: transfers, pembelian: purchasing, pengiriman: deliveries, penjualan: sales, pesanan: orders, proyek: projects, pelanggan: customers, pemasok: suppliers, sampel: samples, katalog: catalog, opname, laporan: reports, master, pengaturan: settings, panduan: guide, simulasi: simulation };
 const samplesById = {
   ringkasan: null, tugas: null, produksi: null, stok: 'RL-0001', pergerakan: null, transfer: 'TRF-0001', pembelian: 'PO-0001', pengiriman: null, penjualan: 'INV-0003',
-  pesanan: 'SO-0002', proyek: 'PRJ-001', pelanggan: 'CUS-0002', sampel: null, katalog: null, opname: 'OPN-001', laporan: null, master: null, pengaturan: null, panduan: null, simulasi: null,
+  pesanan: 'SO-0002', proyek: 'PRJ-001', pelanggan: 'CUS-0002', pemasok: 'SUP-001', sampel: null, katalog: null, opname: 'OPN-001', laporan: null, master: null, pengaturan: null, panduan: null, simulasi: null,
 };
 
 let failed = 0;
@@ -65,6 +66,21 @@ for (const [name, id] of Object.entries(samplesById)) {
   }
 }
 
+if (failed) process.exit(1);
+
+try {
+  const listHtml = suppliers.render(ctxFor({ name: 'pemasok', id: null, query: {} }, 'manager'));
+  if (!listHtml.includes('Master Supplier') || !listHtml.includes('supplier-rows')) {
+    throw new Error('render daftar supplier tidak lengkap');
+  }
+  console.log('ok   pemasok list manager', `${listHtml.length}b`);
+  const inactiveHtml = suppliers.render(ctxFor({ name: 'pemasok', id: 'SUP-007', query: {} }, 'manager'));
+  if (!inactiveHtml.includes('Supplier nonaktif')) throw new Error('detail supplier nonaktif tidak menampilkan peringatan');
+  console.log('ok   pemasok detail nonaktif', `${inactiveHtml.length}b`);
+} catch (err) {
+  failed += 1;
+  console.error('FAIL pemasok list/detail\n', err);
+}
 if (failed) process.exit(1);
 
 try {

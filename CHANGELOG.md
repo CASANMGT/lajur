@@ -2,6 +2,34 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.46.0] – 2026-12-17
+
+**Release name: Master Supplier & Performa Pemasok.** Redesigns Supplier into a dedicated master page shared by both PTs and adds contacts, bank accounts, status, import/export and supplier performance.
+
+### Added
+
+- **Master Supplier** page at `#/pemasok` (manager only), matching Master Customer: breadcrumb, **Import / Export / + Tambah Supplier**, and three KPI cards (**Total Supplier**, **Aktif**, **Nonaktif**).
+- Search across code, name, address, contacts, phone, email, city, NPWP, buyer PIC and category; Filter panel for **Status**, **Asal** (Lokal/Impor) and **Kategori** with reset and active-filter count.
+- Dense table with Tipe, Kode Supplier, Nama Supplier, Alamat, Kontak Person, No. Telp, Status, Performa, Aktivitas Terakhir, Dibuat Oleh, Diedit Pada and row actions; mobile cards and 10-row pagination.
+- Right-side **Tambah/Edit Supplier** drawer with legal/tax fields (NPWP, NIB, PKP), buyer PIC, city/province/postal code, supplier type, category, **multi-contact** (primary + additional sales/finance/logistics contacts) and **multi-bank account** (primary + additional accounts, IDR/CNY/USD).
+- Supplier **detail page** `#/pemasok/:id`: performance summary, PO/bill history, returns, supplier prices, contacts, banks, legal/address information and audit trail.
+- **Excel/CSV import** with preview, duplicate skip (code/name), auto-generated codes, downloadable CSV template, and **CSV export** of the filtered list.
+- **Performance score** (0–100) from on-time receipts and supplier returns with bands: Sangat baik (≥85), Baik (≥70), Perlu perhatian (≥50), Kurang (<50); no receipts yet shows “Belum ada data”.
+- `status`, `supplierType`, `category`, address/legal fields, `buyerPic`, `contacts[]`, `banks[]`, `createdByName`, `updatedByName` on suppliers; migration backfills existing shared/cloud supplier docs. Schema bumped to **23**.
+
+### Changed
+
+- **Supplier** now lives under **Master Data → Supplier** (`#/pemasok`); the old Supplier tab inside Pembelian is removed and legacy `#/pembelian?tab=pemasok` links redirect to `#/pemasok`.
+- Supplier **Nonaktif** keeps all PO, bill, price and performance history but is blocked from new POs/RFQs and excluded from PO supplier pickers, master price-entry supplier pickers and sample-stock supplier pickers. Row and detail actions deactivate/reactivate instead of deleting.
+- Seed marks `SUP-007` Guangzhou Weave Import as Nonaktif to demonstrate the status filter and blocker.
+- `supplierPerformance` keeps its existing keys and now returns `onTimeReceipts`, `returnCount`, `score` and `band`.
+
+### Verification
+
+- `node --test`: **114 passed**; module check **66/66**; render check passes.
+
+---
+
 ## [2.45.0] – 2026-12-17
 
 **Release name: Master Customer & Status Pelanggan.** Redesigns the Customer master page and adds a real customer status with activity columns.

@@ -6,8 +6,8 @@ import {
 import { byId, daysBetween, parseM, todayJakarta } from '../../domain/core.js';
 import { availableMm } from '../../domain/inventory.js';
 import {
-  PO_STATUS, approvePO, createPO, createSupplierReturn, paySupplierInvoice, payablesAging, poLineOpen,
-  receivePO, saveSupplier, supplierPerformance,
+  PO_STATUS, approvePO, createPO, createSupplierReturn, isSupplierActive, paySupplierInvoice, payablesAging,
+  poLineOpen, receivePO,
 } from '../../domain/purchasing.js';
 import {
   SHIPMENT_MODE, SHIPMENT_STATUS, activeShipmentForPO, createShipment, landedAddPerUnit,
@@ -15,7 +15,6 @@ import {
 } from '../../domain/shipments.js';
 import { attachmentMeta } from '../../domain/attachments.js';
 import { settingsOf } from '../../domain/settings.js';
-import { auditTrail } from '../../domain/master.js';
 import { isAdvancedMode } from '../../domain/features.js';
 import { pageHead, statCard, warehouseOf, can, warehouseOptions, roleHint } from './common.js';
 import { latestFxRate, latestSupplierPrice } from '../../domain/pricing.js';
@@ -42,7 +41,6 @@ export function render(ctx) {
     ...((db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false) ? [['internal', 'Pembelian internal']] : []),
     ...(advanced ? [['pengiriman', 'Pengiriman impor']] : []),
     ...(showFinance && advanced ? [['tagihan', 'Tagihan & pembayaran']] : []),
-    ...(showFinance ? [['pemasok', 'Pemasok']] : []),
   ];
   const requestedTab = ctx.route.query?.tab;
   if (requestedTab && tabs.some(([k]) => k === requestedTab)) tab = requestedTab;
@@ -67,7 +65,7 @@ export function render(ctx) {
       ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
 
-    ${tab === 'po' ? renderPoTab(ctx) : tab === 'penerimaan' ? renderReceiptTab(ctx) : tab === 'internal' ? renderInternalPurchases(ctx) : tab === 'pengiriman' ? renderShipmentTab(ctx) : tab === 'tagihan' ? renderBillTab(ctx) : renderSupplierTab(ctx)}`;
+    ${tab === 'po' ? renderPoTab(ctx) : tab === 'penerimaan' ? renderReceiptTab(ctx) : tab === 'internal' ? renderInternalPurchases(ctx) : tab === 'pengiriman' ? renderShipmentTab(ctx) : tab === 'tagihan' ? renderBillTab(ctx) : renderPoTab(ctx)}`;
 }
 
 function renderPoTab(ctx) {
@@ -233,41 +231,6 @@ function renderBillTab(ctx) {  const { db, role } = ctx;
         </table>
       </div>
     </section>`;
-}
-
-function renderSupplierTab(ctx) {
-  const { db, role, metrics } = ctx;
-  return `<div class="row-between" style="margin-bottom:12px">
-      <div><h2>Pemasok lokal & impor</h2><p class="xs muted">Kurs dan mata uang memengaruhi PO, tagihan, pembayaran, dan HPP.</p></div>
-      ${role === 'manager' ? `<button class="btn btn-primary" type="button" data-act="new-supplier">${icon('plus')} Tambah pemasok</button>` : ''}
-    </div>
-    <div class="grid grid-2">
-    ${db.suppliers.map((s) => {
-      const perf = supplierPerformance(db).find((p) => p.supplier.id === s.id);
-      const prices = db.supplierPrices.filter((p) => p.supplierId === s.id);
-      return `<section class="card card-pad">
-        <div class="row-between"><div><h2>${esc(s.name)}</h2><div class="xs muted">${esc(s.code)} · ${esc(s.address)}</div></div>${role === 'manager' ? `<button class="btn btn-sm" data-edit-supplier="${s.id}">Edit</button>` : ''}</div>
-        <div class="row" style="margin-top:8px">${s.origin === 'import' ? badge('Impor · ' + (s.country ?? 'CN'), 'copper') : badge('Lokal', 'teal')} ${badge(s.currency === 'CNY' ? 'Bayar CNY' : 'Bayar IDR', s.currency === 'CNY' ? 'copper' : 'muted')}</div>
-        <div class="stack-sm" style="margin-top:10px">
-          <div class="row-between"><span class="small muted">Kontak</span><span class="small">${esc(s.contact)} · ${esc(s.phone)}</span></div>
-          <div class="row-between"><span class="small muted">Termin</span><span class="small">${esc(s.termsDays)} hari · lead ${esc(s.leadTimeDays)} hari</span></div>
-          ${s.origin === 'import' ? `<div class="row-between"><span class="small muted">Kurs / incoterm</span><span class="small">1 ${esc(s.currency)} = ${fmt.money(s.fxRate)} · ${esc(s.incoterm || '—')}</span></div>
-          <div class="row-between"><span class="small muted">Pelabuhan</span><span class="small">${esc(s.port || '—')}</span></div>` : ''}
-          <div class="row-between"><span class="small muted">Performa</span><span class="small">${perf?.receiptCount ?? 0} penerimaan · ${perf?.lateReceipts ?? 0} terlambat</span></div>
-        </div>
-        <hr class="divider" />
-        <div class="xs muted">Harga pemasok</div>
-        <div class="stack-sm" style="margin-top:6px">
-          ${prices.map((p) => {
-            const sku = p.skuId ? byId(db.skus, p.skuId) : null;
-            const part = p.partId ? byId(db.parts, p.partId) : null;
-            const foreign = s.currency && s.currency !== 'IDR';
-            return `<div class="row-between"><span class="small">${esc(sku ? `${sku.code} — ${sku.colourName || sku.colourCode}` : part?.name ?? '')}</span><span class="small num">${foreign ? `${esc(s.currency)} ${p.price.toLocaleString('id-ID')}` : fmt.money(p.price)} / ${esc(p.unit)}${foreign ? ` <span class="xs muted">≈ ${fmt.money(p.price * s.fxRate)}</span>` : ''}</span></div>`;
-          }).join('') || '<span class="small muted">Belum ada daftar harga.</span>'}
-        </div>
-      </section>`;
-    }).join('')}
-  </div>`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -521,6 +484,11 @@ function openInternalPO(ctx) {
 export function openCreatePo(ctx) {
   const { db } = ctx;
   const advanced = isAdvancedMode(db);
+  const activeSuppliers = (db.suppliers ?? []).filter(isSupplierActive);
+  if (!activeSuppliers.length) {
+    toast('Tidak ada supplier aktif. Aktifkan supplier di Master Supplier terlebih dahulu.', { tone: 'error' });
+    return;
+  }
   const skuOptions = db.skus.filter((s) => s.active).map((s) => `<option value="${s.id}">${esc(s.collectionName)} ${esc(s.colourName || s.colourCode)} — ${esc(s.code)}</option>`).join('');
   const partOptions = db.parts.map((p) => `<option value="${p.id}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('');
   const row = () => `<div class="alloc-row" data-line style="grid-template-columns:1fr 1.3fr 90px 110px 34px">
@@ -584,7 +552,7 @@ export function openCreatePo(ctx) {
     submitLabel: 'Simpan PO',
     body: `
       <div class="form-grid">
-        ${field('Pemasok', `<select class="select" name="supplier">${db.suppliers.map((s) => `<option value="${s.id}" data-currency="${esc(s.currency ?? 'IDR')}" data-fx="${s.fxRate ?? 1}" data-origin="${esc(s.origin ?? 'local')}">${esc(s.name)}${s.origin === 'import' ? ' (impor)' : ''}</option>`).join('')}</select>`)}
+        ${field('Pemasok', `<select class="select" name="supplier">${activeSuppliers.map((s) => `<option value="${s.id}" data-currency="${esc(s.currency ?? 'IDR')}" data-fx="${s.fxRate ?? 1}" data-origin="${esc(s.origin ?? 'local')}">${esc(s.name)}${s.origin === 'import' ? ' (impor)' : ''}</option>`).join('')}</select>`, { hint: 'Hanya supplier berstatus Aktif yang dapat dipilih.' })}
         ${field('Mata uang beli', `<select class="select" name="currency"><option value="IDR">IDR</option><option value="CNY">CNY (yuan)</option></select>`, { hint: 'Pilih CNY untuk pembelian impor.' })}
         ${field('Kurs ke IDR', `<input class="input" name="fxRate" inputmode="decimal" value="" placeholder="wajib untuk CNY" />`, { hint: 'Tidak diisi otomatis. Masukkan kurs yang berlaku saat PO.' })}
         ${field('Tanggal PO', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
@@ -596,7 +564,7 @@ export function openCreatePo(ctx) {
       <div id="po-rows">${row()}</div>
       <button class="btn btn-sm" type="button" data-add>${icon('plus')} Tambah baris</button>
       ${advanced ? `<div class="section-title" style="margin:18px 0 6px"><h3>Daftar harga tersedia</h3><span class="xs muted">Klik “Tambah” untuk memakai harga ini</span></div>
-      <div data-price-list>${priceList(db.suppliers[0]?.id, todayJakarta())}</div>` : ''}
+      <div data-price-list>${priceList(activeSuppliers[0]?.id, todayJakarta())}</div>` : ''}
       <div class="notice notice-info" style="margin-top:12px" data-fx-hint>${icon('alert')}<div>Harga diisi dalam mata uang pemasok. Pemasok impor memakai CNY dan kurs yang dikunci saat PO.</div></div>
     `,
     onMount(form) {
@@ -925,58 +893,6 @@ function openPayBill(ctx, bill) {
   });
 }
 
-function openSupplier(ctx, supplier = null) {
-  const isNew = !supplier;
-  const trail = supplier ? auditTrail(ctx.db, 'supplier', supplier.id, 6) : [];
-  openModal({
-    title: isNew ? 'Pemasok baru' : `Edit ${supplier.name}`,
-    description: 'Lokal memakai IDR. Impor memakai mata uang asing, kurs, incoterm, dan pelabuhan.',
-    wide: true,
-    submitLabel: isNew ? 'Buat pemasok' : 'Simpan',
-    body: `<div class="form-grid">
-      ${field('Kode', `<input class="input" name="code" value="${esc(supplier?.code ?? '')}" placeholder="SINAR" required />`)}
-      ${field('Nama', `<input class="input" name="name" value="${esc(supplier?.name ?? '')}" required />`)}
-      ${field('Kontak', `<input class="input" name="contact" value="${esc(supplier?.contact ?? '')}" />`)}
-      ${field('Telepon', `<input class="input" name="phone" value="${esc(supplier?.phone ?? '')}" />`)}
-      ${field('Email', `<input class="input" name="email" value="${esc(supplier?.email ?? '')}" />`)}
-      ${field('Asal', `<select class="select" name="origin"><option value="local" ${supplier?.origin !== 'import' ? 'selected' : ''}>Lokal (ID)</option><option value="import" ${supplier?.origin === 'import' ? 'selected' : ''}>Impor</option></select>`)}
-      ${field('Negara', `<input class="input" name="country" value="${esc(supplier?.country ?? 'ID')}" />`)}
-      ${field('Mata uang', `<select class="select" name="currency"><option value="IDR" ${supplier?.currency !== 'CNY' ? 'selected' : ''}>IDR</option><option value="CNY" ${supplier?.currency === 'CNY' ? 'selected' : ''}>CNY (yuan)</option></select>`)}
-      ${field('Kurs ke IDR', `<input class="input" name="fxRate" inputmode="decimal" value="${supplier?.fxRate ?? 1}" />`)}
-      ${field('Incoterm', `<input class="input" name="incoterm" value="${esc(supplier?.incoterm ?? '')}" placeholder="FOB Ningbo" />`)}
-      ${field('Pelabuhan', `<input class="input" name="port" value="${esc(supplier?.port ?? '')}" placeholder="Ningbo → Tanjung Priok" />`)}
-      ${field('Termin (hari)', `<input class="input" type="number" name="termsDays" value="${supplier?.termsDays ?? 30}" />`)}
-      ${field('Lead time (hari)', `<input class="input" type="number" name="leadTimeDays" value="${supplier?.leadTimeDays ?? 7}" />`)}
-      ${field('Alamat', `<input class="input" name="address" value="${esc(supplier?.address ?? '')}" />`, { full: true })}
-      ${field('Catatan', `<input class="input" name="notes" value="${esc(supplier?.notes ?? '')}" />`, { full: true })}
-    </div>
-    ${trail.length ? `<hr class="divider" /><div class="xs muted">Riwayat perubahan</div><ul class="timeline" style="margin-top:8px">${trail.map((a) => `<li><div class="t-head"><strong>${esc(a.action)}</strong><time>${esc(new Date(a.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</time></div><div class="t-body">${esc(a.userName)} · ${esc(a.detail)}</div></li>`).join('')}</ul>` : ''}`,
-    onSubmit(form, close) {
-      ctx.store.update((db) => saveSupplier(db, {
-        id: supplier?.id ?? null,
-        code: form.code.value,
-        name: form.name.value,
-        contact: form.contact.value,
-        phone: form.phone.value,
-        email: form.email.value,
-        address: form.address.value,
-        origin: form.origin.value,
-        country: form.country.value,
-        currency: form.currency.value,
-        fxRate: Number(String(form.fxRate.value).replace(',', '.')),
-        incoterm: form.incoterm.value,
-        port: form.port.value,
-        termsDays: Number(form.termsDays.value || 0),
-        leadTimeDays: Number(form.leadTimeDays.value || 0),
-        notes: form.notes.value,
-        user: ctx.user,
-      }));
-      close();
-      toast(isNew ? 'Pemasok dibuat.' : 'Data pemasok diperbarui.', { tone: 'success' });
-    },
-  });
-}
-
 /* -------------------------------------------------------------------------- */
 
 export function mount(ctx) {
@@ -1031,9 +947,4 @@ export function mount(ctx) {
     const bill = ctx.db.supplierInvoices.find((b) => b.id === btn.dataset.pay);
     if (bill) openPayBill(ctx, bill);
   }));
-  document.querySelectorAll('[data-edit-supplier]').forEach((btn) => btn.addEventListener('click', () => {
-    const supplier = ctx.db.suppliers.find((s) => s.id === btn.dataset.editSupplier);
-    if (supplier) openSupplier(ctx, supplier);
-  }));
-  document.querySelector('[data-act="new-supplier"]')?.addEventListener('click', () => openSupplier(ctx));
 }

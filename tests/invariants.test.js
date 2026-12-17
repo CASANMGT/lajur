@@ -15,7 +15,11 @@ import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } 
 import { createDelivery } from '../src/domain/deliveries.js';
 import { printDeliveryHtml, printLabelHtml } from '../src/ui/views/print.js';
 import { createTransfer, approveTransfer, dispatchLine, receiveLine, submitTransfer, transferTotals, transitRollsFor } from '../src/domain/transfers.js';
-import { createPO, receivePO } from '../src/domain/purchasing.js';
+import {
+  createPO, isSupplierActive, receivePO, saveSupplier, setSupplierStatus, supplierPerformance, supplierScore,
+} from '../src/domain/purchasing.js';
+import { buildSupplierPlanFromRows, importSupplierPlan } from '../src/domain/supplier-plan.js';
+import * as suppliersView from '../src/ui/views/suppliers.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
 import {
@@ -622,7 +626,7 @@ test('legacy datasets migrate forward without losing warehouses', () => {
     audit: [],
   };
   const migrated = migrate(legacy);
-  assert.equal(migrated.meta.version, 22);
+  assert.equal(migrated.meta.version, 23);
   assert.equal(migrated.warehouses[0].active, true);
   assert.deepEqual(migrated.goodsReceipts, []);
   assert.deepEqual(migrated.fleetAssets, []);
@@ -634,7 +638,7 @@ test('v2.11 datasets gain the demo fleet and J&T/JNE during migration', () => {
   db.fleetAssets = [];
   db.transportCompanies = db.transportCompanies.filter((t) => !['jnt', 'jne'].includes(t.code));
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 22);
+  assert.equal(migrated.meta.version, 23);
   assert.equal(migrated.transportCompanies.length, 6);
   assert.equal(migrated.fleetAssets.length, 3);
   assert.equal(migrated.sequences.fleetAsset, 3);
@@ -650,7 +654,7 @@ test('v2.13 deliveries gain a transport snapshot during migration', () => {
   delete delivery.transportId;
   delete delivery.transportName;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 22);
+  assert.equal(migrated.meta.version, 23);
   assert.equal(migrated.deliveries[0].transportId, 'TRP-006');
   assert.equal(migrated.deliveries[0].transportName, 'JNE Express');
 });
@@ -1192,7 +1196,8 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   assert.equal(masterData.label, 'Master Data');
   assert.deepEqual(masterData.children.slice(0, 3).map((c) => c.label), ['Customer', 'Supplier', 'Produk & Barang']);
   assert.equal(masterData.children[0].id, 'pelanggan');
-  assert.equal(masterData.children[1].href, '#/pembelian?tab=pemasok');
+  assert.equal(masterData.children[1].id, 'pemasok');
+  assert.equal(masterData.children[1].href, undefined);
   assert.equal(masterData.children[2].href, '#/master?tab=produk');
 
   const warehouseOps = NAV[2].items[0];
@@ -1213,7 +1218,7 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   });
   NAV.forEach((g) => walk(g.items));
   for (const legacy of ['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname',
-    'penjualan', 'pembayaran', 'pengiriman', 'pesanan', 'proyek', 'pelanggan', 'sampel', 'katalog',
+    'penjualan', 'pembayaran', 'pengiriman', 'pesanan', 'proyek', 'pelanggan', 'pemasok', 'sampel', 'katalog',
     'laporan', 'master', 'pengaturan', 'panduan', 'simulasi']) {
     assert.ok(managerIds.has(legacy), `route ${legacy} missing from menu`);
   }
@@ -1225,19 +1230,20 @@ test('sidebar follows grouped sketch menu with collapsible submenus', () => {
   const manager = db.users.find((u) => u.role === 'manager');
   const operator = db.users.find((u) => u.role === 'operator');
   const base = { db, ui: { warehouseId: 'wh-jkt' }, role: 'manager', user: manager, dataset: 'main', companyId: 'co-jkt' };
-  const supplierHtml = renderShell({ ...base, route: { name: 'pembelian', id: null, query: { tab: 'pemasok' } } }, '<p>x</p>');
+  const supplierHtml = renderShell({ ...base, route: { name: 'pemasok', id: null, query: {} } }, '<p>x</p>');
   assert.match(supplierHtml, /aria-label="DATA MANAGEMENT"/);
   assert.match(supplierHtml, /data-nav-toggle="master-data"/);
   assert.match(supplierHtml, /class="nav-folder open"/);
-  assert.match(supplierHtml, /href="#\/pembelian\?tab=pemasok" aria-current="page"/);
+  assert.match(supplierHtml, /href="#\/pemasok" aria-current="page"/);
   assert.match(supplierHtml, /href="#\/master\?tab=produk"/);
+  assert.doesNotMatch(supplierHtml, /href="#\/pembelian\?tab=pemasok"/);
 
   const moveHtml = renderShell({ ...base, route: { name: 'pergerakan', id: null, query: {} } }, '<p>x</p>');
   assert.match(moveHtml, /class="nav-folder open"/);
   assert.match(moveHtml, /href="#\/pergerakan" aria-current="page"/);
 
   const operatorHtml = renderShell({ ...base, role: 'operator', user: operator, route: { name: 'ringkasan', id: null, query: {} } }, '<p>x</p>');
-  assert.doesNotMatch(operatorHtml, /href="#\/pembelian\?tab=pemasok"/);
+  assert.doesNotMatch(operatorHtml, /href="#\/pemasok"/);
   assert.doesNotMatch(operatorHtml, /aria-label="DATA MANAGEMENT"/);
 });
 
@@ -1372,4 +1378,183 @@ test('customer list renders KPIs, status, last activity, pagination and drawer',
   const paged = customersView.render(ctx);
   assert.match(paged, /data-cust-page="2"/);
   assert.match(paged, /dari 21 data/);
+});
+
+test('supplier migration backfills status, type, contacts, banks and creator', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const target = db.suppliers[0];
+  delete target.status;
+  delete target.supplierType;
+  delete target.category;
+  delete target.contacts;
+  delete target.banks;
+  delete target.createdByName;
+  delete target.city;
+  const second = db.suppliers[1];
+  delete second.contacts;
+  second.status = 'inactive';
+  db.audit.unshift({
+    id: 'AUD-SUP-LEGACY', at: '2026-01-02T03:04:05.000Z', by: 'u-mgr', userName: 'Henry Martin',
+    action: 'buat_pemasok', entity: 'supplier', entityId: target.id, detail: target.code,
+  });
+  const migrated = migrate(db);
+  const first = migrated.suppliers.find((s) => s.id === target.id);
+  assert.equal(first.status, 'active');
+  assert.equal(first.supplierType, 'pt');
+  assert.ok(first.category);
+  assert.equal(Array.isArray(first.contacts), true);
+  assert.equal(first.contacts.length, 1);
+  assert.equal(first.contacts[0].primary, true);
+  assert.equal(first.contacts[0].name, target.contact);
+  assert.deepEqual(first.banks, []);
+  assert.equal(first.createdByName, 'Henry Martin');
+  assert.equal(typeof first.city, 'string');
+  const inactive = migrated.suppliers.find((s) => s.id === second.id);
+  assert.equal(inactive.status, 'inactive');
+  assert.ok(inactive.createdByName);
+});
+
+test('supplier master stores contacts, banks, status and blocks inactive POs', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const supplier = saveSupplier(db, {
+    code: 'UJI-NEW', name: 'PT Uji Pemasok', supplierType: 'pt', category: 'Kain',
+    npwp: '09.876.543.2-001.000', nib: '8120109999999', isPkp: true, buyerPic: 'Dewi',
+    city: 'Jakarta', province: 'DKI Jakarta', postalCode: '10110',
+    contacts: [
+      { name: 'Budi', role: 'PIC Pembelian', phone: '021-555-0001', email: 'budi@uji.id', primary: false },
+      { name: 'Sari', role: 'Finance', phone: '021-555-0002', email: 'sari@uji.id', primary: true },
+    ],
+    banks: [
+      { bankName: 'BCA', accountNumber: '123000111', accountHolder: 'PT Uji Pemasok', currency: 'IDR', primary: false },
+      { bankName: 'Bank Mandiri', accountNumber: '999000222', accountHolder: 'PT Uji Pemasok', currency: 'IDR', primary: true },
+    ],
+    user: MGR,
+  });
+  assert.equal(supplier.id, 'SUP-008');
+  assert.equal(supplier.status, 'active');
+  assert.equal(supplier.createdByName, 'Arif');
+  assert.equal(supplier.contacts.length, 2);
+  assert.equal(supplier.contacts.find((c) => c.primary).name, 'Sari');
+  assert.equal(supplier.contact, 'Sari');
+  assert.equal(supplier.phone, '021-555-0002');
+  assert.equal(supplier.email, 'sari@uji.id');
+  assert.equal(supplier.banks.length, 2);
+  assert.equal(supplier.banks.find((b) => b.primary).bankName, 'Bank Mandiri');
+  assert.equal(supplier.isPkp, true);
+
+  expectError(() => saveSupplier(db, {
+    code: 'BADBANK', name: 'CV Bank Salah', banks: [{ bankName: 'BCA', accountNumber: '' }], user: MGR,
+  }), 'INVALID_BANK');
+
+  expectError(() => createPO(db, {
+    supplierId: 'SUP-007', date: '2026-12-17', expectedDate: '2026-12-30',
+    currency: 'IDR', lines: [{ kind: 'fabric', skuId: 'sku-nova-01', qtyMm: 1000, unitPrice: 82000 }], user: MGR,
+  }), 'SUPPLIER_INACTIVE');
+
+  setSupplierStatus(db, { id: supplier.id, status: 'inactive', user: MGR });
+  assert.equal(isSupplierActive(supplier), false);
+  expectError(() => createPO(db, {
+    supplierId: supplier.id, date: '2026-12-17', expectedDate: '2026-12-30',
+    currency: 'IDR', lines: [{ kind: 'fabric', skuId: 'sku-nova-01', qtyMm: 1000, unitPrice: 82000 }], user: MGR,
+  }), 'SUPPLIER_INACTIVE');
+  setSupplierStatus(db, { id: supplier.id, status: 'active', user: MGR });
+  assert.equal(isSupplierActive(supplier), true);
+  const po = createPO(db, {
+    supplierId: supplier.id, date: '2026-12-17', expectedDate: '2026-12-30',
+    currency: 'IDR', lines: [{ kind: 'fabric', skuId: 'sku-nova-01', qtyMm: 1000, unitPrice: 82000 }], user: MGR,
+  });
+  assert.equal(po.supplierId, supplier.id);
+});
+
+test('supplier performance score counts late receipts and returns', () => {
+  assert.equal(supplierScore({ receiptCount: 0, lateReceipts: 0, returnCount: 0 }), null);
+  assert.equal(supplierScore({ receiptCount: 2, lateReceipts: 0, returnCount: 0 }), 100);
+  assert.equal(supplierScore({ receiptCount: 2, lateReceipts: 1, returnCount: 0 }), 70);
+  assert.equal(supplierScore({ receiptCount: 2, lateReceipts: 2, returnCount: 4 }), 10);
+  const perf = supplierPerformance({
+    suppliers: [{ id: 'S1', name: 'Uji' }],
+    purchaseOrders: [{ id: 'PO1', supplierId: 'S1', expectedDate: '2026-01-10' }],
+    goodsReceipts: [{ supplierId: 'S1', poId: 'PO1', date: '2026-01-12' }],
+    returns: [{ type: 'supplier', supplierId: 'S1' }],
+  })[0];
+  assert.equal(perf.poCount, 1);
+  assert.equal(perf.receiptCount, 1);
+  assert.equal(perf.onTimeReceipts, 0);
+  assert.equal(perf.lateReceipts, 1);
+  assert.equal(perf.returnCount, 1);
+  assert.equal(perf.score, 30);
+  assert.equal(perf.band.label, 'Kurang');
+
+  const seedDb = buildSeed({ dataset: 'main' });
+  const seeded = supplierPerformance(seedDb);
+  assert.equal(seeded.length, seedDb.suppliers.length);
+  assert.ok(seeded.every((row) => row.score === null || (row.score >= 0 && row.score <= 100)));
+});
+
+test('supplier import skips duplicates and maps status, contacts and banks', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const rows = [
+    ['KODE SUPPLIER', 'NAMA SUPPLIER', 'TIPE', 'KATEGORI', 'STATUS', 'ASAL', 'NEGARA', 'MATA UANG', 'KURS', 'TERMIN', 'LEAD TIME', 'KONTAK PERSON', 'JABATAN', 'NO TELP', 'EMAIL', 'ALAMAT', 'KOTA', 'PROVINSI', 'KODE POS', 'NPWP', 'NIB', 'PKP', 'BANK UTAMA', 'NO REKENING', 'ATAS NAMA'],
+    ['NEWSUP', 'PT Supplier Baru Uji', 'PT', 'Kain', 'Aktif', 'Lokal', 'ID', 'IDR', '1', '30', '14', 'Andi', 'PIC Pembelian', '021-555-0100', 'andi@newsup.id', 'Jl. Baru 1', 'Jakarta', 'DKI Jakarta', '10110', '01.111.222.3-001.000', '8120100000001', 'Ya', 'BCA', '123000999', 'PT Supplier Baru Uji'],
+    ['', 'CV Supplier Nonaktif Uji', 'CV', 'Aksesori', 'Nonaktif', 'Impor', 'CN', 'CNY', '2280', '45', '35', 'Li Wei', 'Export Sales', '+86 555 0000', 'li@uji.cn', 'Road 8', 'Ningbo', 'Zhejiang', '315000', '', '', 'Tidak', 'Bank of China', '390100001', 'CV Supplier Nonaktif Uji'],
+    ['SINAR', 'PT Sinar Duplikat', 'PT', 'Kain', 'Aktif', 'Lokal', 'ID', 'IDR', '1', '30', '14', 'X', '', '', '', '', '', '', '', '', '', 'Tidak', '', '', ''],
+  ];
+  const plan = buildSupplierPlanFromRows(rows, { date: '2026-12-17', source: 'supplier.xlsx' });
+  assert.equal(plan.suppliers.length, 3);
+  const result = importSupplierPlan(db, { plan, user: MGR });
+  assert.equal(result.created, 2);
+  assert.equal(result.skipped, 1);
+  const created = db.suppliers.find((s) => s.code === 'NEWSUP');
+  assert.equal(created.supplierType, 'pt');
+  assert.equal(created.status, 'active');
+  assert.equal(created.isPkp, true);
+  assert.equal(created.buyerPic, '');
+  assert.equal(created.contacts[0].name, 'Andi');
+  assert.equal(created.banks[0].bankName, 'BCA');
+  const inactive = db.suppliers.find((s) => s.name === 'CV Supplier Nonaktif Uji');
+  assert.ok(inactive.id);
+  assert.equal(inactive.status, 'inactive');
+  assert.equal(inactive.origin, 'import');
+  assert.equal(inactive.currency, 'CNY');
+  assert.equal(inactive.fxRate, 2280);
+  assert.equal(inactive.contacts[0].role, 'Export Sales');
+  assert.equal(inactive.banks[0].currency, 'CNY');
+  assert.equal(inactive.isPkp, false);
+});
+
+test('supplier list renders KPIs, status, performance, activity and pagination', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'pemasok', id: null, query: {} },
+  };
+  const html = suppliersView.render(ctx);
+  assert.match(html, /Master Supplier/);
+  assert.match(html, /Total Supplier/);
+  assert.match(html, /Aktif/);
+  assert.match(html, /Nonaktif/);
+  assert.match(html, /Performa/);
+  assert.match(html, /Aktivitas Terakhir/);
+  assert.match(html, /Cari kode, nama, alamat, atau kontak/);
+  assert.match(html, /Tambah Supplier/);
+  assert.match(html, /Import/);
+  assert.match(html, /Export/);
+  assert.match(html, /PT Sinar Tekstil/);
+  assert.match(html, /Guangzhou Weave Import/);
+  assert.match(html, /Tidak ada supplier aktif|Master Supplier/);
+
+  const detailCtx = { ...ctx, route: { name: 'pemasok', id: 'SUP-007', query: {} } };
+  const detail = suppliersView.render(detailCtx);
+  assert.match(detail, /Supplier nonaktif/);
+  assert.match(detail, /Performa pemasok/);
+  assert.match(detail, /Kontak/);
+  assert.match(detail, /Rekening bank/);
+  assert.match(detail, /NPWP/);
+
+  for (let i = 0; i < 8; i += 1) {
+    saveSupplier(db, { code: `TAMBAH${i}`, name: `PT Tambahan ${i}`, user: MGR });
+  }
+  const paged = suppliersView.render(ctx);
+  assert.match(paged, /data-sup-page="2"/);
+  assert.match(paged, /dari 15 data/);
 });

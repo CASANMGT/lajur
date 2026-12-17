@@ -208,13 +208,110 @@ export function buildSeed({ dataset = 'main' } = {}) {
 
   /* ---------------------------------------------------------------- master */
   db.suppliers.push(
-    { id: 'SUP-001', code: 'SINAR', name: 'PT Sinar Tekstil', contact: 'Budiman', phone: '021-777-1001', email: 'sales@sinartekstil.co.id', address: 'Jl. Mangga Dua Raya 40, Jakarta', country: 'ID', origin: 'local', currency: 'IDR', fxRate: 1, incoterm: '', port: '', termsDays: 30, leadTimeDays: 14, notes: 'Pemasok blackout utama.' },
-    { id: 'SUP-002', code: 'MEGA', name: 'CV Mega Aksen', contact: 'Lestari', phone: '021-777-2002', email: 'order@megaaksen.co.id', address: 'Jl. Gajah Mada 88, Jakarta', country: 'ID', origin: 'local', currency: 'IDR', fxRate: 1, incoterm: '', port: '', termsDays: 30, leadTimeDays: 7, notes: 'Rel, aksesori, motor.' },
-    { id: 'SUP-003', code: 'KILAU', name: 'PT Kilau Sheer', contact: 'Yosef', phone: '022-777-3003', email: 'yosef@kilausheer.co.id', address: 'Jl. Cigondewah 12, Bandung', country: 'ID', origin: 'local', currency: 'IDR', fxRate: 1, incoterm: '', port: '', termsDays: 21, leadTimeDays: 10, notes: 'Sheer dan dimout.' },
-    { id: 'SUP-004', code: 'NINGBO', name: 'Ningbo Lavishome Textiles Co.', contact: 'Chen Wei', phone: '+86 574 8888 1000', email: 'export@ningbolavishome.cn', address: 'No. 88 Textile Road, Ningbo, Zhejiang', country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2250, incoterm: 'FOB Ningbo', port: 'Ningbo → Tanjung Priok', termsDays: 45, leadTimeDays: 40, notes: 'Pemasok impor. Pembayaran CNY via TT; kurs dikunci saat PO.' },
-    { id: 'SUP-005', code: 'SHAOX', name: 'Shaoxing Lavishome Fabrics', contact: 'Li Na', phone: '+86 575 8866 2000', email: 'sales@shaoxinglavishome.cn', address: 'Keqiao Textile City, Shaoxing, Zhejiang', country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2280, incoterm: 'FOB Ningbo', port: 'Ningbo → Tanjung Priok', termsDays: 40, leadTimeDays: 35, notes: 'Alternatif blackout; MOQ 300 m.' },
-    { id: 'SUP-006', code: 'YIWU', name: 'Yiwu Home Textile Co.', contact: 'Wang Lei', phone: '+86 579 8555 3000', email: 'export@yiwuhome.cn', address: 'International Trade City, Yiwu, Zhejiang', country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2295, incoterm: 'FOB Shanghai', port: 'Shanghai → Tanjung Priok', termsDays: 30, leadTimeDays: 30, notes: 'Sheer, aksesori, dan part.' },
-    { id: 'SUP-007', code: 'GZWEAVE', name: 'Guangzhou Weave Import', contact: 'Zhang Min', phone: '+86 20 8888 4000', email: 'trade@gzweave.cn', address: 'Haizhu Textile Market, Guangzhou', country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2310, incoterm: 'FOB Guangzhou', port: 'Guangzhou → Tanjung Priok', termsDays: 45, leadTimeDays: 40, notes: 'Dimout dan motor untuk proyek.' },
+    {
+      id: 'SUP-001', code: 'SINAR', name: 'PT Sinar Tekstil',
+      contact: 'Budiman', phone: '021-777-1001', email: 'sales@sinartekstil.co.id',
+      address: 'Jl. Mangga Dua Raya 40, Jakarta', city: 'Jakarta', province: 'DKI Jakarta', postalCode: '14430',
+      country: 'ID', origin: 'local', currency: 'IDR', fxRate: 1, incoterm: '', port: '', termsDays: 30, leadTimeDays: 14,
+      status: 'active', supplierType: 'pt', category: 'Kain', npwp: '01.234.567.8-001.000', nib: '8120101234567', isPkp: true, buyerPic: 'Budiman',
+      contacts: [
+        { id: 'SC-001', name: 'Budiman', role: 'PIC Pembelian', phone: '021-777-1001', email: 'sales@sinartekstil.co.id', primary: true },
+        { id: 'SC-002', name: 'Sari Wulandari', role: 'Finance', phone: '021-777-1002', email: 'finance@sinartekstil.co.id', primary: false },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'BCA', accountNumber: '1234567890', accountHolder: 'PT Sinar Tekstil', branch: 'Mangga Dua', currency: 'IDR', primary: true },
+        { id: 'SB-002', bankName: 'Bank Mandiri', accountNumber: '1220009988776', accountHolder: 'PT Sinar Tekstil', branch: 'Mangga Dua', currency: 'IDR', primary: false },
+      ],
+      notes: 'Pemasok blackout utama.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
+    {
+      id: 'SUP-002', code: 'MEGA', name: 'CV Mega Aksen',
+      contact: 'Lestari', phone: '021-777-2002', email: 'order@megaaksen.co.id',
+      address: 'Jl. Gajah Mada 88, Jakarta', city: 'Jakarta', province: 'DKI Jakarta', postalCode: '11120',
+      country: 'ID', origin: 'local', currency: 'IDR', fxRate: 1, incoterm: '', port: '', termsDays: 30, leadTimeDays: 7,
+      status: 'active', supplierType: 'cv', category: 'Rel & Motor', npwp: '02.345.678.9-001.000', nib: '8120101234578', isPkp: true, buyerPic: 'Lestari',
+      contacts: [
+        { id: 'SC-001', name: 'Lestari', role: 'PIC Pembelian', phone: '021-777-2002', email: 'order@megaaksen.co.id', primary: true },
+        { id: 'SC-002', name: 'Andi Pratama', role: 'Gudang', phone: '021-777-2003', email: 'gudang@megaaksen.co.id', primary: false },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'BCA', accountNumber: '2345678901', accountHolder: 'CV Mega Aksen', branch: 'Gajah Mada', currency: 'IDR', primary: true },
+        { id: 'SB-002', bankName: 'BRI', accountNumber: '030101000555301', accountHolder: 'CV Mega Aksen', branch: 'Gajah Mada', currency: 'IDR', primary: false },
+      ],
+      notes: 'Rel, aksesori, motor.', createdAt: '2026-01-06T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
+    {
+      id: 'SUP-003', code: 'KILAU', name: 'PT Kilau Sheer',
+      contact: 'Yosef', phone: '022-777-3003', email: 'yosef@kilausheer.co.id',
+      address: 'Jl. Cigondewah 12, Bandung', city: 'Bandung', province: 'Jawa Barat', postalCode: '40252',
+      country: 'ID', origin: 'local', currency: 'IDR', fxRate: 1, incoterm: '', port: '', termsDays: 21, leadTimeDays: 10,
+      status: 'active', supplierType: 'pt', category: 'Kain', npwp: '03.456.789.0-423.000', nib: '8120101234589', isPkp: true, buyerPic: 'Yosef',
+      contacts: [
+        { id: 'SC-001', name: 'Yosef', role: 'PIC Pembelian', phone: '022-777-3003', email: 'yosef@kilausheer.co.id', primary: true },
+        { id: 'SC-002', name: 'Ratna Dewi', role: 'Finance', phone: '022-777-3004', email: 'finance@kilausheer.co.id', primary: false },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'BNI', accountNumber: '0445678901', accountHolder: 'PT Kilau Sheer', branch: 'Cigondewah', currency: 'IDR', primary: true },
+      ],
+      notes: 'Sheer dan dimout.', createdAt: '2026-01-07T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
+    {
+      id: 'SUP-004', code: 'NINGBO', name: 'Ningbo Lavishome Textiles Co.',
+      contact: 'Chen Wei', phone: '+86 574 8888 1000', email: 'export@ningbolavishome.cn',
+      address: 'No. 88 Textile Road, Ningbo, Zhejiang', city: 'Ningbo', province: 'Zhejiang', postalCode: '315000',
+      country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2250, incoterm: 'FOB Ningbo', port: 'Ningbo → Tanjung Priok', termsDays: 45, leadTimeDays: 40,
+      status: 'active', supplierType: 'lainnya', category: 'Kain', npwp: '', nib: '', isPkp: false, buyerPic: 'Chen Wei',
+      contacts: [
+        { id: 'SC-001', name: 'Chen Wei', role: 'Export Sales', phone: '+86 574 8888 1000', email: 'export@ningbolavishome.cn', primary: true },
+        { id: 'SC-002', name: 'Lily Zhou', role: 'Finance', phone: '+86 574 8888 1001', email: 'finance@ningbolavishome.cn', primary: false },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'Bank of China', accountNumber: '390100008888123', accountHolder: 'Ningbo Lavishome Textiles Co., Ltd', branch: 'Ningbo', currency: 'CNY', primary: true },
+      ],
+      notes: 'Pemasok impor. Pembayaran CNY via TT; kurs dikunci saat PO.', createdAt: '2026-03-01T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
+    {
+      id: 'SUP-005', code: 'SHAOX', name: 'Shaoxing Lavishome Fabrics',
+      contact: 'Li Na', phone: '+86 575 8866 2000', email: 'sales@shaoxinglavishome.cn',
+      address: 'Keqiao Textile City, Shaoxing, Zhejiang', city: 'Shaoxing', province: 'Zhejiang', postalCode: '312000',
+      country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2280, incoterm: 'FOB Ningbo', port: 'Ningbo → Tanjung Priok', termsDays: 40, leadTimeDays: 35,
+      status: 'active', supplierType: 'lainnya', category: 'Kain', npwp: '', nib: '', isPkp: false, buyerPic: 'Li Na',
+      contacts: [
+        { id: 'SC-001', name: 'Li Na', role: 'Export Sales', phone: '+86 575 8866 2000', email: 'sales@shaoxinglavishome.cn', primary: true },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'Bank of China', accountNumber: '390200006666456', accountHolder: 'Shaoxing Lavishome Fabrics Co., Ltd', branch: 'Shaoxing', currency: 'CNY', primary: true },
+      ],
+      notes: 'Alternatif blackout; MOQ 300 m.', createdAt: '2026-03-02T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
+    {
+      id: 'SUP-006', code: 'YIWU', name: 'Yiwu Home Textile Co.',
+      contact: 'Wang Lei', phone: '+86 579 8555 3000', email: 'export@yiwuhome.cn',
+      address: 'International Trade City, Yiwu, Zhejiang', city: 'Yiwu', province: 'Zhejiang', postalCode: '322000',
+      country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2295, incoterm: 'FOB Shanghai', port: 'Shanghai → Tanjung Priok', termsDays: 30, leadTimeDays: 30,
+      status: 'active', supplierType: 'lainnya', category: 'Kain', npwp: '', nib: '', isPkp: false, buyerPic: 'Wang Lei',
+      contacts: [
+        { id: 'SC-001', name: 'Wang Lei', role: 'Export Sales', phone: '+86 579 8555 3000', email: 'export@yiwuhome.cn', primary: true },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'Industrial and Commercial Bank of China', accountNumber: '120802000999888', accountHolder: 'Yiwu Home Textile Co.', branch: 'Yiwu', currency: 'CNY', primary: true },
+      ],
+      notes: 'Sheer, aksesori, dan part.', createdAt: '2026-03-03T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
+    {
+      id: 'SUP-007', code: 'GZWEAVE', name: 'Guangzhou Weave Import',
+      contact: 'Zhang Min', phone: '+86 20 8888 4000', email: 'trade@gzweave.cn',
+      address: 'Haizhu Textile Market, Guangzhou', city: 'Guangzhou', province: 'Guangdong', postalCode: '510000',
+      country: 'CN', origin: 'import', currency: 'CNY', fxRate: 2310, incoterm: 'FOB Guangzhou', port: 'Guangzhou → Tanjung Priok', termsDays: 45, leadTimeDays: 40,
+      status: 'inactive', supplierType: 'lainnya', category: 'Kain', npwp: '', nib: '', isPkp: false, buyerPic: 'Zhang Min',
+      contacts: [
+        { id: 'SC-001', name: 'Zhang Min', role: 'Export Sales', phone: '+86 20 8888 4000', email: 'trade@gzweave.cn', primary: true },
+      ],
+      banks: [
+        { id: 'SB-001', bankName: 'Bank of China', accountNumber: '390300007777789', accountHolder: 'Guangzhou Weave Import Co., Ltd', branch: 'Guangzhou', currency: 'CNY', primary: true },
+      ],
+      notes: 'Dimout dan motor untuk proyek. Nonaktif sementara — menunggu evaluasi ulang.', createdAt: '2026-03-04T09:00:00+07:00', createdByName: 'Henry Martin', updatedByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00',
+    },
   );
 
   db.transportCompanies.push(

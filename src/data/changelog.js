@@ -5,6 +5,19 @@
 
 export const CHANGELOG = [
   {
+    version: '2.46.0',
+    date: '2026-12-17',
+    name: 'Master Supplier & Performa Pemasok',
+    items: [
+      'Halaman Master Supplier baru di #/pemasok (khusus manajer): KPI Total/Aktif/Nonaktif, pencarian, filter Status/Asal/Kategori, tabel padat, pagination 10 baris, panel Tambah/Edit dari kanan, serta halaman detail supplier.',
+      'Data supplier kini mencakup NPWP, NIB, status PKP, buyer PIC, kota/provinsi/kode pos, tipe badan usaha, kategori, multi-kontak (utama + sales/finance/logistik), dan multi-rekening bank (utama + tambahan, IDR/CNY/USD).',
+      'Status Aktif/Nonaktif tersimpan di data; supplier Nonaktif tetap menyimpan riwayat PO, tagihan, harga, dan performa tetapi diblokir dari PO baru dan tidak muncul di pilihan supplier PO, harga master, serta buku sample.',
+      'Skor performa pemasok (0–100) dihitung dari penerimaan tepat waktu dan retur pemasok, ditampilkan di daftar dan ringkasan detail.',
+      'Import Excel/CSV dengan pratinjau dan lewati duplikat, unduh template CSV, serta Export CSV daftar supplier yang sedang difilter.',
+      'Menu Master Data › Supplier kini mengarah ke #/pemasok; tab Pemasok di Pembelian dihapus dan tautan lama dialihkan otomatis. Migrasi data lama/cloud mengisi field baru tanpa kehilangan kontak lama.',
+    ],
+  },
+  {
     version: '2.45.0',
     date: '2026-12-17',
     name: 'Master Customer & Status Pelanggan',

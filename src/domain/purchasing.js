@@ -26,6 +26,101 @@ export const PO_STATUS = {
   cancelled: { label: 'Dibatalkan', tone: 'danger' },
 };
 
+export const SUPPLIER_STATUS = {
+  active: { label: 'Aktif', tone: 'ok' },
+  inactive: { label: 'Nonaktif', tone: 'warn' },
+};
+
+export const SUPPLIER_TYPES = {
+  pt: 'PT',
+  cv: 'CV',
+  ud: 'UD',
+  perorangan: 'Perorangan',
+  lainnya: 'Lainnya',
+};
+
+export const SUPPLIER_CATEGORIES = ['Kain', 'Aksesori', 'Rel & Motor', 'Jasa', 'Lainnya'];
+
+export function isSupplierActive(supplier) {
+  return supplier?.status !== 'inactive';
+}
+
+export function assertActiveSupplier(supplier, label = 'transaksi baru') {
+  if (!supplier) throw new DomainError('SUPPLIER_NOT_FOUND', 'Pemasok tidak ditemukan.');
+  if (!isSupplierActive(supplier)) {
+    throw new DomainError('SUPPLIER_INACTIVE', `Pemasok ${supplier.name} berstatus Nonaktif dan tidak dapat dipakai untuk ${label}.`);
+  }
+  return supplier;
+}
+
+export function supplierTypeFromName(name) {
+  const upper = String(name ?? '').trim().toUpperCase();
+  if (/^PT[.\s]/.test(upper)) return 'pt';
+  if (/^CV[.\s]/.test(upper)) return 'cv';
+  if (/^UD[.\s]/.test(upper)) return 'ud';
+  return 'lainnya';
+}
+
+const cleanText = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
+
+function normalizeSupplierContacts(raw) {
+  const input = Array.isArray(raw) ? raw : [];
+  const kept = [];
+  for (let index = 0; index < input.length; index += 1) {
+    const row = input[index] ?? {};
+    const name = cleanText(row.name);
+    const role = cleanText(row.role);
+    const phone = cleanText(row.phone);
+    const email = cleanText(row.email);
+    if (!name && !role && !phone && !email) continue;
+    assert(name || phone || email, 'INVALID_CONTACT', `Kontak baris ${index + 1}: isi nama, telepon, atau email.`);
+    kept.push({ id: row.id || `SC-${String(kept.length + 1).padStart(3, '0')}`, name, role, phone, email, primary: Boolean(row.primary) });
+  }
+  if (!kept.length) return [];
+  let primary = kept.findIndex((row) => row.primary);
+  if (primary < 0) primary = 0;
+  kept.forEach((row, index) => { row.primary = index === primary; });
+  return kept;
+}
+
+function normalizeSupplierBanks(raw) {
+  const input = Array.isArray(raw) ? raw : [];
+  const kept = [];
+  for (let index = 0; index < input.length; index += 1) {
+    const row = input[index] ?? {};
+    const bankName = cleanText(row.bankName ?? row.bank);
+    const accountNumber = cleanText(row.accountNumber);
+    const accountHolder = cleanText(row.accountHolder);
+    const branch = cleanText(row.branch);
+    const currency = ['IDR', 'CNY', 'USD'].includes(String(row.currency ?? '').toUpperCase())
+      ? String(row.currency).toUpperCase() : 'IDR';
+    if (!bankName && !accountNumber && !accountHolder && !branch) continue;
+    assert(bankName && accountNumber, 'INVALID_BANK', `Rekening bank baris ${index + 1}: nama bank dan nomor rekening wajib diisi.`);
+    kept.push({
+      id: row.id || `SB-${String(kept.length + 1).padStart(3, '0')}`,
+      bankName, accountNumber, accountHolder, branch, currency, primary: Boolean(row.primary),
+    });
+  }
+  if (!kept.length) return [];
+  let primary = kept.findIndex((row) => row.primary);
+  if (primary < 0) primary = 0;
+  kept.forEach((row, index) => { row.primary = index === primary; });
+  return kept;
+}
+
+function nextSupplierId(db) {
+  let max = 0;
+  for (const supplier of db.suppliers ?? []) {
+    const match = /^SUP-(\d+)$/.exec(String(supplier.id ?? ''));
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  return `SUP-${String(Math.max(max + 1, (db.suppliers?.length ?? 0) + 1)).padStart(3, '0')}`;
+}
+
+export function peekSupplierId(db) {
+  return nextSupplierId(db);
+}
+
 export function getPO(db, id) {
   return db.purchaseOrders.find((p) => p.id === id) ?? null;
 }
@@ -45,6 +140,7 @@ export function poLineOpen(line) {
 export function createPO(db, { supplierId, date = todayJakarta(), expectedDate, lines, note = '', termsDays = 30, currency: currencyInput = null, fxRate: fxInput = null, fxSource: fxSourceInput = null, fxAsOf: fxAsOfInput = null, recordRate = true, user }) {
   const supplier = byId(db.suppliers, supplierId);
   assert(supplier, 'SUPPLIER_NOT_FOUND', 'Pemasok tidak ditemukan.');
+  assertActiveSupplier(supplier, 'purchase order baru');
   const currency = currencyInput ?? supplier.currency ?? 'IDR';
   const fxRate = currency === 'IDR' ? 1 : Number(fxInput ?? 0);
   assert(fxRate > 0, 'INVALID_FX', 'Kurs ke IDR wajib diisi untuk pembelian mata uang asing. Kurs tidak diisi otomatis.');
@@ -123,38 +219,96 @@ export function createPO(db, { supplierId, date = todayJakarta(), expectedDate, 
 
 export function saveSupplier(db, {
   id = null, code, name, contact = '', phone = '', email = '', address = '',
-  country = 'ID', origin = 'local', currency = 'IDR', fxRate = 1,
+  city = '', province = '', postalCode = '', country = 'ID', origin = 'local', currency = 'IDR', fxRate = 1,
   incoterm = '', port = '', termsDays = 30, leadTimeDays = 7, notes = '', user,
+  status, supplierType = null, category = '', npwp = '', nib = '', isPkp = false, buyerPic = '',
+  contacts, banks,
 }) {
+  const existing = id ? byId(db.suppliers, id) : null;
+  if (id) assert(existing, 'SUPPLIER_NOT_FOUND', 'Pemasok tidak ditemukan.');
   const cleanCode = String(code ?? '').trim().toUpperCase();
-  const cleanName = String(name ?? '').trim();
+  const cleanName = cleanText(name);
   assert(cleanCode.length >= 2, 'INVALID_CODE', 'Kode pemasok minimal 2 karakter.');
   assert(cleanName.length >= 2, 'INVALID_NAME', 'Nama pemasok minimal 2 karakter.');
   assert(['local', 'import'].includes(origin), 'INVALID_ORIGIN', 'Asal pemasok tidak dikenal.');
   assert(['IDR', 'CNY', 'USD'].includes(currency), 'INVALID_CURRENCY', 'Mata uang tidak dikenal.');
+  const rawStatus = status === undefined ? (existing?.status ?? 'active') : status;
+  assert(['active', 'inactive'].includes(rawStatus), 'INVALID_STATUS', 'Status pemasok tidak dikenal.');
+  const rawType = supplierType ?? existing?.supplierType ?? supplierTypeFromName(cleanName);
+  assert(Object.hasOwn(SUPPLIER_TYPES, rawType), 'INVALID_SUPPLIER_TYPE', 'Tipe badan usaha pemasok tidak dikenal.');
   const rate = currency === 'IDR' ? 1 : Number(fxRate);
   assert(rate > 0, 'INVALID_FX', 'Kurs harus lebih dari 0.');
-  assert(!db.suppliers.some((s) => s.id !== id && s.code.toUpperCase() === cleanCode), 'DUPLICATE_CODE', `Kode ${cleanCode} sudah dipakai.`);
+  assert(!db.suppliers.some((s) => s.id !== id && String(s.code ?? '').toUpperCase() === cleanCode), 'DUPLICATE_CODE', `Kode ${cleanCode} sudah dipakai.`);
+
+  let cleanContacts;
+  if (contacts === undefined) {
+    cleanContacts = normalizeSupplierContacts(existing?.contacts ?? []);
+    if (!cleanContacts.length && (contact || phone || email)) {
+      cleanContacts = normalizeSupplierContacts([{ name: contact, role: 'PIC Utama', phone, email, primary: true }]);
+    } else if (cleanContacts.length) {
+      const primaryIndex = cleanContacts.findIndex((row) => row.primary);
+      cleanContacts[primaryIndex] = {
+        ...cleanContacts[primaryIndex],
+        name: cleanText(contact) || cleanContacts[primaryIndex].name,
+        phone: cleanText(phone) || cleanContacts[primaryIndex].phone,
+        email: cleanText(email) || cleanContacts[primaryIndex].email,
+      };
+    }
+  } else {
+    cleanContacts = normalizeSupplierContacts(contacts);
+  }
+  const cleanBanks = banks === undefined
+    ? normalizeSupplierBanks(existing?.banks ?? [])
+    : normalizeSupplierBanks(banks);
+  const primaryContact = cleanContacts.find((row) => row.primary) ?? cleanContacts[0] ?? null;
+  const cleanPkp = isPkp === true || ['true', '1', 'ya', 'yes'].includes(String(isPkp ?? '').trim().toLowerCase());
 
   const patch = {
-    code: cleanCode, name: cleanName, contact, phone, email, address,
-    country: origin === 'import' ? country || 'CN' : 'ID',
-    origin, currency, fxRate: rate, incoterm, port,
+    code: cleanCode, name: cleanName,
+    contact: primaryContact?.name ?? '', phone: primaryContact?.phone ?? '', email: primaryContact?.email ?? '',
+    address: cleanText(address), city: cleanText(city), province: cleanText(province), postalCode: cleanText(postalCode),
+    country: origin === 'import' ? cleanText(country) || 'CN' : 'ID',
+    origin, currency, fxRate: rate, incoterm: cleanText(incoterm), port: cleanText(port),
     termsDays: Number(termsDays) || 0,
     leadTimeDays: Number(leadTimeDays) || 0,
-    notes,
+    notes: cleanText(notes),
+    status: rawStatus,
+    supplierType: rawType,
+    category: cleanText(category),
+    npwp: cleanText(npwp), nib: cleanText(nib), isPkp: cleanPkp,
+    buyerPic: cleanText(buyerPic),
+    contacts: cleanContacts,
+    banks: cleanBanks,
     updatedAt: isoNow(),
+    updatedByName: user?.name ?? 'Sistem',
   };
-  if (id) {
-    const supplier = byId(db.suppliers, id);
-    assert(supplier, 'SUPPLIER_NOT_FOUND', 'Pemasok tidak ditemukan.');
-    Object.assign(supplier, patch);
-    audit(db, user, 'ubah_pemasok', 'supplier', id, `${cleanCode} · ${currency}`);
-    return supplier;
+  if (existing) {
+    Object.assign(existing, patch);
+    audit(db, user, 'ubah_pemasok', 'supplier', id, `${cleanCode} · ${currency}${rawStatus === 'inactive' ? ' · Nonaktif' : ''}`);
+    return existing;
   }
-  const supplier = { id: `SUP-${String(db.suppliers.length + 1).padStart(3, '0')}`, ...patch, createdAt: isoNow() };
+  const now = isoNow();
+  const supplier = {
+    id: nextSupplierId(db),
+    ...patch,
+    createdAt: now,
+    createdBy: user?.id ?? 'system',
+    createdByName: user?.name ?? 'Sistem',
+    updatedByName: user?.name ?? 'Sistem',
+  };
   db.suppliers.push(supplier);
   audit(db, user, 'buat_pemasok', 'supplier', supplier.id, `${cleanCode} · ${currency}`);
+  return supplier;
+}
+
+export function setSupplierStatus(db, { id, status, user }) {
+  const supplier = byId(db.suppliers, id);
+  assert(supplier, 'SUPPLIER_NOT_FOUND', 'Pemasok tidak ditemukan.');
+  assert(['active', 'inactive'].includes(status), 'INVALID_STATUS', 'Status pemasok tidak dikenal.');
+  supplier.status = status;
+  supplier.updatedAt = isoNow();
+  supplier.updatedByName = user?.name ?? 'Sistem';
+  audit(db, user, status === 'inactive' ? 'nonaktifkan_pemasok' : 'aktifkan_pemasok', 'supplier', id, supplier.name);
   return supplier;
 }
 
@@ -458,14 +612,50 @@ export function createSupplierReturn(db, { receiptId, rollIds = [], partLines = 
   return ret;
 }
 
+export function supplierScoreBand(score) {
+  if (score === null || score === undefined) return { key: 'none', label: 'Belum ada data', tone: 'muted' };
+  if (score >= 85) return { key: 'excellent', label: 'Sangat baik', tone: 'ok' };
+  if (score >= 70) return { key: 'good', label: 'Baik', tone: 'info' };
+  if (score >= 50) return { key: 'watch', label: 'Perlu perhatian', tone: 'warn' };
+  return { key: 'poor', label: 'Kurang', tone: 'danger' };
+}
+
+/**
+ * Performance score (0–100) from received POs and supplier returns.
+ * No receipts yet → null (not enough data to judge).
+ * 60% weight on on-time delivery, up to 30 points penalty for returns.
+ */
+export function supplierScore({ receiptCount = 0, lateReceipts = 0, returnCount = 0 } = {}) {
+  if (!receiptCount) return null;
+  const onTimeRate = Math.max(0, Math.min(1, (receiptCount - lateReceipts) / receiptCount));
+  const latePenalty = (1 - onTimeRate) * 60;
+  const returnPenalty = Math.min(30, returnCount * 10);
+  return Math.max(0, Math.round(100 - latePenalty - returnPenalty));
+}
+
 export function supplierPerformance(db) {
-  return db.suppliers.map((s) => {
-    const pos = db.purchaseOrders.filter((p) => p.supplierId === s.id);
-    const receipts = db.goodsReceipts.filter((r) => r.supplierId === s.id);
+  return (db.suppliers ?? []).map((s) => {
+    const pos = (db.purchaseOrders ?? []).filter((p) => p.supplierId === s.id);
+    const receipts = (db.goodsReceipts ?? []).filter((r) => r.supplierId === s.id);
     const lateReceipts = receipts.filter((r) => {
       const po = pos.find((p) => p.id === r.poId);
       return po && r.date > po.expectedDate;
     });
-    return { supplier: s, poCount: pos.length, receiptCount: receipts.length, lateReceipts: lateReceipts.length };
+    const supplierReturns = (db.returns ?? []).filter((r) => r.type === 'supplier' && r.supplierId === s.id);
+    const score = supplierScore({
+      receiptCount: receipts.length,
+      lateReceipts: lateReceipts.length,
+      returnCount: supplierReturns.length,
+    });
+    return {
+      supplier: s,
+      poCount: pos.length,
+      receiptCount: receipts.length,
+      lateReceipts: lateReceipts.length,
+      onTimeReceipts: receipts.length - lateReceipts.length,
+      returnCount: supplierReturns.length,
+      score,
+      band: supplierScoreBand(score),
+    };
   });
 }

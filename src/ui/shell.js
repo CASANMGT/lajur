@@ -29,7 +29,7 @@ export const NAV = [
         icon: 'database',
         children: [
           { id: 'pelanggan', label: 'Customer', icon: 'users' },
-          { id: 'pembelian', label: 'Supplier', icon: 'truck', href: '#/pembelian?tab=pemasok', activeTab: 'pemasok' },
+          { id: 'pemasok', label: 'Supplier', icon: 'truck' },
           { id: 'master', label: 'Produk & Barang', icon: 'box', href: '#/master?tab=produk' },
           { id: 'katalog', label: 'Katalog', icon: 'layers' },
         ],
@@ -58,7 +58,7 @@ export const NAV = [
     group: 'BUSINESS TRANSACTIONS',
     items: [
       { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
-      { id: 'pembelian', label: 'Pembelian', icon: 'receipt', excludeTab: 'pemasok' },
+      { id: 'pembelian', label: 'Pembelian', icon: 'receipt' },
       { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
       { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
       { id: 'proyek', label: 'Proyek', icon: 'folder' },
@@ -105,6 +105,7 @@ export const ROUTE_META = {
   pesanan: { title: 'Pesanan Penjualan', sub: 'Pesanan sebelum menjadi faktur — stok belum keluar' },
   proyek: { title: 'Proyek', sub: 'Reservasi material sampai serah terima' },
   pelanggan: { title: 'Pelanggan', sub: 'CRM, buku sample, deposit, dan riwayat' },
+  pemasok: { title: 'Master Supplier', sub: 'Supplier bersama dua PT, kontak, rekening bank, dan performa' },
   sampel: { title: 'Buku Sample & Deposit', sub: 'Stok buku sample pabrik per koleksi, distribusi, konversi, dan deposit' },
   katalog: { title: 'Katalog', sub: 'Daftar produk dan harga untuk pelanggan — cetak/PDF' },
   opname: { title: 'Stock Opname', sub: 'Hitung buta, review, dan penyesuaian' },
@@ -143,15 +144,8 @@ export function renderShell(ctx, contentHtml) {
   const canSee = (item) => canAccess(role, item.id)
     && (!ADVANCED_VIEWS.has(item.id) || advanced)
     && (item.id !== 'pesanan' || prefs.salesOrderEnabled)
-    && (item.id !== 'produksi' || prefs.productionEnabled)
-    && (item.activeTab !== 'pemasok' || role === 'manager');
-  const tabOf = () => ctx.route.query?.tab ?? '';
-  const isActive = (item) => {
-    if (ctx.route.name !== item.id) return false;
-    if (item.activeTab) return tabOf() === item.activeTab;
-    if (item.excludeTab) return tabOf() !== item.excludeTab;
-    return true;
-  };
+    && (item.id !== 'produksi' || prefs.productionEnabled);
+  const isActive = (item) => ctx.route.name === item.id;
   const countFor = (item) => (item.id === 'transfer' ? counts.transfer
     : item.id === 'opname' ? counts.opname
       : item.id === 'pengiriman' ? counts.pengiriman : 0);

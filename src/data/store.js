@@ -5,6 +5,7 @@
 
 import { clone } from '../domain/core.js';
 import { buildSeed, COMPANIES } from '../domain/seed.js';
+import { SUPPLIER_TYPES, supplierTypeFromName } from '../domain/purchasing.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { SCHEMA_VERSION } from '../version.js';
 import { exportBackup, importBackup as restoreBackup } from './backup.js';
@@ -166,6 +167,48 @@ export function migrate(db) {
   };
   internalCustomer('CUS-INT-BALI', 'co-jkt', 'co-bali', 'PT Lavishome Bali (Internal)', 'Denpasar', '0361-555-0202');
   internalCustomer('CUS-INT-JKT', 'co-bali', 'co-jkt', 'PT Lavishome Tekstil Nusantara (Internal)', 'Jakarta', '021-555-0101');
+
+  // Supplier master: shared across both PTs. Migration adds status, legal/
+  // address fields, contacts and bank accounts without losing old contact data.
+  db.suppliers = db.suppliers ?? [];
+  const inferSupplierCategory = (supplier) => {
+    const text = `${supplier.name ?? ''} ${supplier.notes ?? ''}`.toLowerCase();
+    if (/rel|motor|track|aksesor|part/.test(text)) return 'Rel & Motor';
+    if (/kain|tekstil|fabric|sheer|dimout|blackout/.test(text)) return 'Kain';
+    return 'Lainnya';
+  };
+  for (const supplier of db.suppliers) {
+    supplier.status = supplier.status === 'inactive' ? 'inactive' : 'active';
+    supplier.supplierType = Object.hasOwn(SUPPLIER_TYPES, supplier.supplierType ?? '')
+      ? supplier.supplierType
+      : supplierTypeFromName(supplier.name);
+    supplier.category = supplier.category || inferSupplierCategory(supplier);
+    supplier.city = supplier.city ?? '';
+    supplier.province = supplier.province ?? '';
+    supplier.postalCode = supplier.postalCode ?? '';
+    supplier.npwp = supplier.npwp ?? '';
+    supplier.nib = supplier.nib ?? '';
+    supplier.isPkp = Boolean(supplier.isPkp);
+    supplier.buyerPic = supplier.buyerPic ?? '';
+    if (!Array.isArray(supplier.contacts) || !supplier.contacts.length) {
+      const contact = String(supplier.contact ?? '').trim();
+      const phone = String(supplier.phone ?? '').trim();
+      const email = String(supplier.email ?? '').trim();
+      supplier.contacts = (contact || phone || email)
+        ? [{ id: 'SC-001', name: contact, role: 'PIC Utama', phone, email, primary: true }]
+        : [];
+    } else if (!supplier.contacts.some((row) => row.primary)) {
+      supplier.contacts[0].primary = true;
+    }
+    if (!Array.isArray(supplier.banks)) supplier.banks = [];
+    if (!supplier.createdByName) {
+      const created = (db.audit ?? []).find((entry) => (
+        entry.entity === 'supplier' && entry.action === 'buat_pemasok' && entry.entityId === supplier.id
+      ));
+      supplier.createdByName = created?.userName ?? 'Sistem';
+    }
+    if (!supplier.updatedByName) supplier.updatedByName = 'Sistem';
+  }
 
   for (const invoice of db.invoices ?? []) {
     invoice.companyId = invoice.companyId ?? 'co-jkt';

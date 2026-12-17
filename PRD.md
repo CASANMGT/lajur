@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.45.0
+# PRD - Lavishome v2.46.0
 
 **Product:** Lavishome - curtain & textile inventory management
-**Company model:** one company, two warehouses (Jakarta and Bali)
+**Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian UI, IDR, Asia/Jakarta
-**Version:** 2.45.0 (schema 22)
+**Version:** 2.46.0 (schema 23)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -69,9 +69,11 @@ Each persona signs in with their own account and PIN; the session determines the
 
 Role scope in v2.44.1: **operator** (Fauzi) can reach Dashboard, tasks, production WIP (Advanced + enabled), stock, stock movements, internal requests, supplier receiving, opname and simulation (Advanced); **sales** (Henny, Sales/Owner) can reach Dashboard, tasks, read-only stock, stock movements, invoices, internal sales, deliveries, catalog, projects, customers, samples and simulation (Advanced); **manager** (Henry admin/owner in Jakarta, Nicolas owner in Bali) can reach everything, with Simple/Advanced switching, reports, master data, drivers/transport/fleet assets and settings. Drivers are master data only and have no login account.
 
-Sidebar navigation (v2.44.1): **Dashboard**; **DATA MANAGEMENT → Master Data** (Customer, Supplier, Produk & Barang, Katalog); **OPERATIONS → Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP); **BUSINESS TRANSACTIONS** (Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek, Buku Sample; optional Pesanan at the end when enabled); **REPORT & SYSTEM** (Laporan, Pengaturan, Panduan, Simulasi Data). Master Data and Operasional Gudang are collapsible; the group containing the active route opens automatically. Customer, Supplier and Produk & Barang deep-link to existing pages/tabs.
+Sidebar navigation (v2.44.1): **Dashboard**; **DATA MANAGEMENT → Master Data** (Customer, Supplier, Produk & Barang, Katalog); **OPERATIONS → Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP); **BUSINESS TRANSACTIONS** (Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek, Buku Sample; optional Pesanan at the end when enabled); **REPORT & SYSTEM** (Laporan, Pengaturan, Panduan, Simulasi Data). Master Data and Operasional Gudang are collapsible; the group containing the active route opens automatically. Customer → `#/pelanggan`, Supplier → `#/pemasok` and Produk & Barang → `#/master?tab=produk`.
 
 Master Customer (v2.45.0): the Customer page lists customers with **Total Customer / Aktif / Nonaktif** KPIs, search, status/type filter, dense columns (Tipe, Kode, Nama, Alamat, Kontak Person, No. Telp, Status, Aktivitas Terakhir, Dibuat Oleh, Diedit Pada, Aksi), 10-row pagination, CSV export and a right-side Tambah/Edit drawer. Customers have a persisted `status` (default **Aktif**). **Nonaktif** keeps history and receivables but is excluded from new invoices, sales orders, projects, samples and deposits. The list activity column shows the latest CRM activity or follow-up; the full timeline remains on `#/pelanggan/:id`. No customer photo/logo field is added.
+
+Master Supplier (v2.46.0): the Supplier page (`#/pemasok`, manager only) mirrors Master Customer with **Total Supplier / Aktif / Nonaktif** KPIs, search, Status/Asal/Kategori filters, dense table (Tipe, Kode Supplier, Nama Supplier, Alamat, Kontak Person, No. Telp, Status, Performa, Aktivitas Terakhir, Dibuat Oleh, Diedit Pada, Aksi), mobile cards, 10-row pagination and a right-side Tambah/Edit drawer. Suppliers are shared by both PTs and store NPWP, NIB, PKP flag, buyer PIC, city/province/postal code, supplier type, category, multiple contacts (one primary) and multiple bank accounts (one primary; IDR/CNY/USD). **Nonaktif** keeps PO/bill/price/performance history but is blocked from new POs/RFQs and hidden from PO, master-price and sample-stock supplier pickers. Performance score (0–100) derives from on-time receipts and supplier returns; no receipts yet shows “Belum ada data”. Excel/CSV import has preview, duplicate skip and template download; CSV export follows the active filters. Detail page `#/pemasok/:id` shows performance summary, PO/bill history, returns, prices, contacts, banks, legal/address info and audit trail. Legacy `#/pembelian?tab=pemasok` redirects to `#/pemasok`.
 
 ### 3.1 Warehouse operator ("Operator Gudang")
 
@@ -347,7 +349,7 @@ Outstanding dispatch is **never** derived from received quantity; doing so cause
 
 ### 6.8 Import suppliers, CNY and shipments
 
-1. Supplier master marks **local** or **import**, with currency (IDR/CNY), FX rate, incoterm and port.
+1. Supplier master marks **local** or **import**, with currency (IDR/CNY/USD), FX rate, incoterm and port, plus status, supplier type, category, NPWP/NIB/PKP, buyer PIC, address fields, multiple contacts and multiple bank accounts. New POs require an **Aktif** supplier; inactive suppliers remain readable for history.
 2. Purchase order stores the **currency and FX at PO time**; line prices stay in the supplier currency and each line gets an IDR cost.
 3. A shipment records BL/AWB, container, mode, ETD/ETA, and costs: freight, insurance, duty, other. Statuses: preparing → in transit → customs → arrived → received.
 4. Receiving uses the PO FX for goods cost and allocates **landed cost** by line value, adding it to each received roll's cost per metre (parts: per piece).
@@ -790,6 +792,10 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-159 | Desktop hides the opname camera QR action | Pass |
 | AC-160 | Mobile QR opens camera without forcing keyboard focus | Pass |
 | AC-161 | Scan confirmation shows roll/lot and editable default metres | Pass |
+| AC-162 | Master Supplier page renders Total/Aktif/Nonaktif KPIs, search, Status/Asal/Kategori filters, 12-column table, mobile cards, 10-row pagination and right drawer | Pass |
+| AC-163 | Supplier stores multiple contacts and bank accounts with one primary each; legacy contact/phone/email stay synced to the primary contact | Pass |
+| AC-164 | Inactive supplier is blocked from createPO with `SUPPLIER_INACTIVE` and excluded from PO, master-price and sample-stock pickers; reactivation restores eligibility | Pass |
+| AC-165 | Supplier Excel/CSV import previews rows, skips duplicate code/name, maps status/origin/PKP and creates contacts/banks; CSV export follows filters; legacy Supplier tab link redirects to `#/pemasok` | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |
 | AC-94 | Stock hierarchy/list groups available above sold and sorts colour groups by most available metres | Pass |
 
