@@ -302,19 +302,10 @@ export function render(ctx) {
       </div>
     </div>
 
-    <div class="cust-kpis">
-      <div class="cust-kpi total">
-        <span class="cust-kpi-icon">${icon('truck')}</span>
-        <div><div class="label">Total Supplier</div><div class="value">${all.length.toLocaleString('id-ID')}</div></div>
-      </div>
-      <div class="cust-kpi active">
-        <span class="cust-kpi-icon">${icon('checkCircle')}</span>
-        <div><div class="label">Aktif</div><div class="value">${activeCount.toLocaleString('id-ID')}</div></div>
-      </div>
-      <div class="cust-kpi inactive">
-        <span class="cust-kpi-icon">${icon('pause')}</span>
-        <div><div class="label">Nonaktif</div><div class="value">${inactiveCount.toLocaleString('id-ID')}</div></div>
-      </div>
+    <div class="kpi-strip cols-3">
+      ${statCard({ label: 'Total Supplier', value: all.length.toLocaleString('id-ID'), iconName: 'truck' })}
+      ${statCard({ label: 'Aktif', value: activeCount.toLocaleString('id-ID'), tone: 'accent', iconName: 'checkCircle' })}
+      ${statCard({ label: 'Nonaktif', value: inactiveCount.toLocaleString('id-ID'), tone: 'warn', iconName: 'pause' })}
     </div>
 
     <section class="card cust-card-wrap" id="supplier-table-card">

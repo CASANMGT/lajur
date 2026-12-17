@@ -165,9 +165,9 @@ export function render(ctx) {
       ${pageHead({ eyebrow: 'Operator gudang', title: `${greeting()}, ${firstName}`, sub: `${wh?.name ?? 'Semua gudang'} · ${dateLabel}` })}
       <div class="kpi-strip">
         ${statCard({ label: 'Stok fisik', value: fmt.m(metrics.stock.physicalMm), meta: 'Roll tersedia & karantina', tone: 'accent', iconName: 'box' })}
-        ${statCard({ label: 'Tersedia', value: fmt.m(metrics.stock.availableMm), meta: 'Fisik dikurangi reservasi' })}
-        ${statCard({ label: 'Terpesan', value: fmt.m(metrics.stock.reservedMm), meta: 'Proyek & alokasi aktif' })}
-        ${statCard({ label: 'Transit masuk', value: fmt.m(metrics.stock.incomingMm), meta: 'Belum dihitung sebagai stok gudang', tone: 'warn' })}
+        ${statCard({ label: 'Tersedia', value: fmt.m(metrics.stock.availableMm), meta: 'Fisik dikurangi reservasi', iconName: 'checkCircle' })}
+        ${statCard({ label: 'Terpesan', value: fmt.m(metrics.stock.reservedMm), meta: 'Proyek & alokasi aktif', iconName: 'layers' })}
+        ${statCard({ label: 'Transit masuk', value: fmt.m(metrics.stock.incomingMm), meta: 'Belum dihitung sebagai stok gudang', tone: 'warn', iconName: 'truck' })}
       </div>
 
       <div class="task-tiles" style="margin-top:12px" aria-label="Tugas cepat">
@@ -218,9 +218,9 @@ export function render(ctx) {
       ${pageHead({ eyebrow: 'Sales & customer service', title: `${greeting()}, ${firstName}`, sub: `${dateLabel} · angka penjualan bersifat perusahaan` })}
       <div class="kpi-strip">
         ${statCard({ label: 'Piutang berjalan', value: fmt.money(metrics.receivables), meta: `${fmt.money(metrics.overdueReceivables)} lewat jatuh tempo`, tone: 'warn', iconName: 'wallet' })}
-        ${statCard({ label: 'Penjualan bulan ini', value: fmt.money(metrics.monthSales), meta: 'Faktur terbit, bukan pesanan' })}
-        ${statCard({ label: 'Sample aktif', value: String(activeSamples), meta: `${samples.converted}/${samples.total} terkonversi (${Math.round(samples.rate)}%)` })}
-        ${statCard({ label: 'Deposit terbuka', value: fmt.money(openDeposits), meta: 'Kewajiban, bukan pendapatan' })}
+        ${statCard({ label: 'Penjualan bulan ini', value: fmt.money(metrics.monthSales), meta: 'Faktur terbit, bukan pesanan', tone: 'accent', iconName: 'chart' })}
+        ${statCard({ label: 'Sample aktif', value: String(activeSamples), meta: `${samples.converted}/${samples.total} terkonversi (${Math.round(samples.rate)}%)`, iconName: 'book' })}
+        ${statCard({ label: 'Deposit terbuka', value: fmt.money(openDeposits), meta: 'Kewajiban, bukan pendapatan', iconName: 'wallet' })}
       </div>
       <div class="grid grid-main" style="margin-top:16px">
         <section class="card">
@@ -263,7 +263,7 @@ export function render(ctx) {
     <div class="kpi-strip">
       ${statCard({ label: 'Nilai persediaan', value: fmt.money(metrics.inventory.total), meta: `Fisik ${fmt.money(metrics.inventory.fabric)} + part ${fmt.money(metrics.inventory.parts)}`, tone: 'accent', iconName: 'box' })}
       ${statCard({ label: 'Piutang', value: fmt.money(metrics.receivables), meta: `${fmt.money(metrics.overdueReceivables)} lewat jatuh tempo`, tone: 'warn', iconName: 'wallet' })}
-      ${statCard({ label: 'Penjualan bulan ini', value: fmt.money(metrics.monthSales), meta: `Margin kotor ${fmt.money(metrics.monthMargin)}` })}
+      ${statCard({ label: 'Penjualan bulan ini', value: fmt.money(metrics.monthSales), meta: `Margin kotor ${fmt.money(metrics.monthMargin)}`, iconName: 'chart' })}
       ${statCard({ label: 'Utang pemasok', value: fmt.money(metrics.payables), meta: `${db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length} PO berjalan`, iconName: 'truck' })}
     </div>
     <div class="grid grid-main" style="margin-top:16px">
@@ -284,10 +284,10 @@ export function render(ctx) {
       <section class="card">
         <div class="card-head"><div><h2>Operasi gudang</h2><p>Antrean potong, tugas terlambat, dan beban kerja.</p></div><a class="small strong" href="#/tugas">Semua tugas</a></div>
         <div class="card-pad">
-          <div class="grid grid-3" style="gap:8px">
-            <div><div class="xs muted">Aktif</div><div class="strong num">${ops.active}</div></div>
-            <div><div class="xs muted">Terlambat</div><div class="strong num">${ops.overdue}</div></div>
-            <div><div class="xs muted">Potong kain</div><div class="strong num">${ops.cutting}</div></div>
+          <div class="kpi-strip cols-3 kpi-compact" style="margin-bottom:0">
+            ${statCard({ label: 'Aktif', value: String(ops.active), tone: 'accent', iconName: 'listCheck', compact: true })}
+            ${statCard({ label: 'Terlambat', value: String(ops.overdue), tone: ops.overdue ? 'warn' : '', iconName: 'clock', compact: true })}
+            ${statCard({ label: 'Potong kain', value: String(ops.cutting), iconName: 'cut', compact: true })}
           </div>
           <hr class="divider" />
           ${isAdvancedMode(db) && settingsOf(db).productionEnabled ? `<div class="row" style="margin-bottom:8px"><a class="small strong" href="#/produksi">Produksi WIP: ${prod.wipPieces} piece · ${fmt.money(prod.payrollOpen)} payroll</a></div>` : ''}

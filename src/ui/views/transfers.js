@@ -152,7 +152,7 @@ function renderDetail(ctx) {
           </div>
           ${t.status === 'rejected' ? `<div class="notice notice-danger">${icon('alert')}<div><strong>Ditolak.</strong> ${esc(t.rejectionNote)}</div></div>` : ''}
           ${t.status === 'cancelled' ? `<div class="notice notice-warn">${icon('alert')}<div>Dibatalkan sebelum pengiriman.</div></div>` : ''}
-          <div class="grid grid-4" style="margin-top:12px">
+          <div class="kpi-strip" style="margin-top:12px">
             ${statCard({ label: 'Diminta', value: fmt.m(totals.requestedMm) })}
             ${statCard({ label: 'Dikirim', value: fmt.m(totals.dispatchedMm) })}
             ${statCard({ label: 'Diterima', value: fmt.m(totals.receivedMm), tone: 'accent' })}

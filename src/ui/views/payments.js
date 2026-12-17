@@ -350,10 +350,10 @@ function renderIncoming(ctx) {
 
   return `
     ${head}
-    <div class="pay-summary">
-      <div class="cell"><div class="label">Total piutang</div><div class="value">${fmt.money(totalPiutang)}</div></div>
-      <div class="cell"><div class="label">Sudah diterima</div><div class="value">${fmt.money(totalReceived)}</div></div>
-      <div class="cell"><div class="label">Sisa piutang</div><div class="value ok">${fmt.money(totalOutstanding)}</div></div>
+    <div class="kpi-strip cols-3">
+      ${statCard({ label: 'Total piutang', value: fmt.money(totalPiutang), meta: `${rows.length} faktur`, iconName: 'receipt' })}
+      ${statCard({ label: 'Sudah diterima', value: fmt.money(totalReceived), meta: `${receipts.length} penerimaan`, tone: 'accent', iconName: 'checkCircle' })}
+      ${statCard({ label: 'Sisa piutang', value: fmt.money(totalOutstanding), meta: overdueCount ? `${overdueCount} faktur lewat tempo` : 'Belum lewat tempo', tone: totalOutstanding > 0 ? 'warn' : '', iconName: 'clock' })}
     </div>
     <section class="card" style="margin-bottom:16px">
       <div class="pay-card-head">
@@ -481,10 +481,10 @@ function renderOutgoing(ctx) {
 
   return `
     ${head}
-    <div class="pay-summary">
-      <div class="cell"><div class="label">Total tagihan</div><div class="value">${fmt.money(totalHutang)}</div></div>
-      <div class="cell"><div class="label">Sudah dibayar</div><div class="value">${fmt.money(totalPaid)}</div></div>
-      <div class="cell"><div class="label">Sisa utang</div><div class="value ok">${fmt.money(totalOutstanding)}</div></div>
+    <div class="kpi-strip cols-3">
+      ${statCard({ label: 'Total tagihan', value: fmt.money(totalHutang), meta: `${rows.length} tagihan`, iconName: 'receipt' })}
+      ${statCard({ label: 'Sudah dibayar', value: fmt.money(totalPaid), meta: `${outgoing.length} pembayaran`, tone: 'accent', iconName: 'checkCircle' })}
+      ${statCard({ label: 'Sisa utang', value: fmt.money(totalOutstanding), meta: overdueCount ? `${overdueCount} tagihan lewat tempo` : 'Belum lewat tempo', tone: totalOutstanding > 0 ? 'warn' : '', iconName: 'clock' })}
     </div>
     <section class="card" style="margin-bottom:16px">
       <div class="pay-card-head">

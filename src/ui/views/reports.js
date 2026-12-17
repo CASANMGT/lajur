@@ -63,7 +63,7 @@ function renderStock(ctx, value) {
   const skus = stockBySku(db);
   const slow = slowMoving(db, { days: 90 });
   return `
-    <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="kpi-strip">
       ${statCard({ label: 'Nilai kain', value: fmt.money(value.fabric), meta: 'Roll fisik, harga pokok' })}
       ${statCard({ label: 'Nilai spare part', value: fmt.money(value.parts), meta: 'Terpisah dari meter' })}
       ${statCard({ label: 'Nilai transit', value: fmt.money(value.transit), meta: 'Belum di gudang tujuan', tone: 'warn' })}
@@ -125,7 +125,7 @@ function renderSales(ctx, sales) {
   const perf = productPerformance(db);
   const samples = sampleReport(db);
   return `
-    <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="kpi-strip">
       ${statCard({ label: 'Omzet', value: fmt.money(sales.revenue), meta: `${sales.invoices} faktur terbit` })}
       ${statCard({ label: 'HPP', value: fmt.money(sales.cogs), meta: 'Snapshot harga pokok' })}
       ${statCard({ label: 'Margin kotor', value: fmt.money(sales.margin), meta: `${sales.marginPct.toFixed(1)}% dari omzet`, tone: 'accent' })}
@@ -139,7 +139,7 @@ function renderSales(ctx, sales) {
       </section>
       <section class="card card-pad">
         <h2>Konversi sample</h2>
-        <div class="stat" style="border:0;padding:12px 0;box-shadow:none">
+        <div class="conversion-block">
           <div class="value">${Math.round(samples.rate)}%</div>
           <div class="meta">${samples.converted} dari ${samples.total} sample berujung pembelian</div>
         </div>
@@ -184,7 +184,7 @@ function renderProduction(ctx) {
   const orders = [...db.productionOrders].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const payroll = [...db.payrollEntries].slice(0, 20);
   return `
-    <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="kpi-strip">
       ${statCard({ label: 'Order aktif', value: String(stats.activeOrders), meta: `${stats.wipPieces} piece WIP` })}
       ${statCard({ label: 'Kain WIP', value: fmt.m(stats.wipMm), meta: 'Sudah dipotong, belum selesai', tone: 'accent' })}
       ${statCard({ label: 'Payroll terbuka', value: fmt.money(stats.payrollOpen), meta: 'Borongan per piece', tone: 'warn' })}

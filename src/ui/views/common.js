@@ -21,11 +21,39 @@ export function pageHead({ eyebrow = '', title, sub = '', actions = '' }) {
   </div>`;
 }
 
-export function statCard({ label, value, meta = '', tone = '', iconName = '' }) {
-  return `<div class="stat ${tone}">
-    <div class="label">${iconName ? icon(iconName) : ''}${esc(label)}</div>
-    <div class="value">${value}</div>
-    ${meta ? `<div class="meta">${meta}</div>` : ''}
+const METRIC_ICON_RULES = [
+  [/nonaktif|ditolak|gagal|terlambat|lewat|overdue|selisih|retur|kekurangan|habis/, 'alert'],
+  [/aktif|tepat waktu|dikonfirmasi|sudah|selesai|lunas/, 'checkCircle'],
+  [/buku|sample|sampel/, 'book'],
+  [/stok|fisik|tersedia|tersimpan|roll|persediaan|kain|wip|baris|volume|meter|spare|part/, 'box'],
+  [/piutang|utang|tagihan|bayar|dibayar|diterima|omzet|penjualan|margin|hpp|harga|deposit|payroll|nilai|rata-rata|refund|pendapatan|cash/, 'wallet'],
+  [/supplier|pemasok|purchase|\bpo\b|kirim|pengiriman|transit|kendaraan|driver/, 'truck'],
+  [/customer|pelanggan/, 'users'],
+  [/koleksi|produk|sku|varian|induk|katalog|satuan|motif/, 'layers'],
+  [/hari ini|bulan|terakhir|jadwal|tempo|waktu|konversi|sesi/, 'clock'],
+  [/dokumen|faktur|nota|sumber|pesanan|order|draf/, 'receipt'],
+  [/tugas|pekerjaan|antrean|progres|opname|penyesuaian/, 'listCheck'],
+];
+
+function metricIcon(label, tone) {
+  const text = String(label ?? '').toLowerCase();
+  for (const [pattern, name] of METRIC_ICON_RULES) {
+    if (pattern.test(text)) return name;
+  }
+  if (tone === 'warn') return 'alert';
+  if (tone === 'accent' || tone === 'ok') return 'checkCircle';
+  return 'chart';
+}
+
+export function statCard({ label, value, meta = '', tone = '', iconName = '', compact = false }) {
+  const ico = iconName || metricIcon(label, tone);
+  return `<div class="stat ${tone}${compact ? ' stat-compact' : ''}">
+    <span class="stat-icon" aria-hidden="true">${icon(ico)}</span>
+    <div class="stat-body">
+      <div class="label">${esc(label)}</div>
+      <div class="value">${value}</div>
+      ${meta ? `<div class="meta">${meta}</div>` : ''}
+    </div>
   </div>`;
 }
 

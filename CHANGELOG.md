@@ -2,6 +2,29 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.69.0] – 2026-12-17
+
+**Release name: Kartu Metrik Seragam di Seluruh Web.** Unifies every KPI/metric card to the icon-card design used on Master Supplier/Customer.
+
+### Changed
+
+- **Single metric card component (`statCard`)**: icon in a soft tinted rounded square, muted label, bold value, optional metadata line. Kept existing `statCard` API and added automatic icon inference when `iconName` is omitted, plus compact mode.
+- **Unified grid (`.kpi-strip`)**: 4-column default, 3-column (`cols-3`) for 3-metric summaries, 2-column/1-column responsive breakpoints; consistent 14px gaps and 90px card height. Converted all metric grids including Reports, Stok & Roll, Transfer detail, Spare Part, and Buku Sample from ad-hoc `grid-4` to `kpi-strip`.
+- **Pages migrated from bespoke metric markup**:
+  - Master Customer & Master Supplier: `cust-kpi` cards → `statCard` with `kpi-strip cols-3`.
+  - Pembayaran Masuk/Keluar: `pay-summary` table-style strip → 3 `statCard` KPI cards.
+  - Produk & Varian: fixed the 4th metric wrapping caused by `.pay-summary` 3-column override → 4 equal `statCard` KPI cards (Produk Induk, Total Varian, Satuan, Buku Sampel), all with icons.
+  - Dashboard: all role KPI strips use the unified card; "Operasi gudang" mini metrics now use compact `statCard`s; reports conversion block uses dedicated styling instead of an inline `.stat`.
+  - Supplier performance strip uses auto-fit cards so 5 metrics wrap cleanly.
+- Removed legacy `.cust-kpi`, `.pay-summary`, and `.prod-summary` metric styles; added `.stat-icon`, `.stat-body`, tone-aware icon tints (`accent`/`ok` green, `warn` copper, `info` blue, `danger` red), and `.stat-compact`.
+
+### Verification
+
+- `node --test`: **130 passed** (new test verifies unified KPI markup and absence of legacy metric classes); module check **70/70**; render check passes.
+- Browser QA on Dashboard, Laporan, Pelanggan, Pemasok, Pembayaran, Produk & Varian: all metric strips render icon cards with consistent dimensions and zero legacy metric classes.
+
+---
+
 ## [2.68.0] – 2026-12-17
 
 **Release name: UI Produk & Varian Baru.** Redesigns Produk & Varian to match the reference audit screenshots.

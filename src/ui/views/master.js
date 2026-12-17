@@ -109,11 +109,11 @@ function renderProducts(ctx) {
   const sampleTotal = (db.sampleStocks ?? []).reduce((a, s) => a + (Number(s.qty) || 0), 0);
   const unitTypes = [...new Set(products.map((p) => p.unit || 'm'))];
   return `
-    <div class="pay-summary prod-summary">
-      <div class="cell"><div class="label">Produk Induk</div><div class="value">${products.length}</div></div>
-      <div class="cell"><div class="label">Total Varian</div><div class="value">${totalVariants}</div></div>
-      <div class="cell"><div class="label">Satuan</div><div class="value">${esc(unitTypes.join(', ') || '—')}</div></div>
-      <div class="cell"><div class="label">Buku Sampel</div><div class="value">${sampleTotal}</div></div>
+    <div class="kpi-strip">
+      ${statCard({ label: 'Produk Induk', value: String(products.length), meta: 'Satu induk per koleksi', iconName: 'layers' })}
+      ${statCard({ label: 'Total Varian', value: String(totalVariants), meta: 'SKU aktif & nonaktif', iconName: 'spark' })}
+      ${statCard({ label: 'Satuan', value: esc(unitTypes.join(', ') || '—'), meta: 'Satuan jual produk', iconName: 'spool' })}
+      ${statCard({ label: 'Buku Sampel', value: String(sampleTotal), meta: 'pcs stok sample', tone: 'accent', iconName: 'book' })}
     </div>
     <section class="card card-pad" style="margin-bottom:14px;padding:10px 12px">
       <div class="pay-filters" style="border:0;padding:0;margin:0;overflow:visible">
@@ -273,7 +273,7 @@ function renderParts(ctx) {
       <div><h2>Spare Part</h2><p class="xs muted">Brand, gambar, pemasok, harga terbaru, status aktif, dan stok pcs per gudang — induk/child per kategori. Detail lengkap ada di Stok & Roll.</p></div>
       ${role === 'manager' ? `<button class="btn btn-primary" type="button" data-act="new-part">${icon('plus')} Tambah spare part</button>` : ''}
     </div>
-    <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="kpi-strip">
       ${statCard({ label: 'Spare Part', value: String(items.length), meta: `${items.filter((i) => i.part.active !== false).length} aktif` })}
       ${statCard({ label: 'Stok Pcs', value: fmt.pcs(totalQty), meta: 'Tidak dijumlahkan dengan meter kain' })}
       ${statCard({ label: 'Induk / Child', value: `${items.filter((i) => !i.part.parentPartId).length} / ${items.filter((i) => i.part.parentPartId).length}`, meta: 'Parent-child per kategori' })}
@@ -314,7 +314,7 @@ function renderSampleStock(ctx) {
         <a class="btn" href="#/penjualan?tab=sampel">${icon('book')} Buka Buku Sample</a>
       </div>
     </div>
-    <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="kpi-strip">
       ${statCard({ label: 'Koleksi Sample', value: String(rows.length), meta: 'Satu stok per koleksi', iconName: 'layers' })}
       ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs', tone: 'accent', iconName: 'book' })}
       ${statCard({ label: 'Nilai Sample', value: fmt.money(totalValue), meta: 'Harga sample × qty' })}

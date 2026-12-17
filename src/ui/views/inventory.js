@@ -379,7 +379,7 @@ function sampleStockPanel(ctx) {
   });
   const totalQty = rows.reduce((sum, row) => sum + row.qty, 0);
   return `
-    <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="kpi-strip cols-3">
       ${statCard({ label: 'Koleksi sample', value: String(rows.length), meta: 'Buku sample per koleksi', iconName: 'book' })}
       ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs di semua gudang', tone: 'accent' })}
       ${statCard({ label: 'Perlu restock', value: String(rows.filter((r) => r.qty <= r.minQty).length), meta: 'Stok di bawah minimum', tone: rows.some((r) => r.qty <= r.minQty) ? 'warn' : '' })}
@@ -541,7 +541,7 @@ function summaryStrip(ctx) {
     const available = rolls.reduce((a, r) => a + availableMm(r), 0);
     return physical > 0 && available < threshold;
   }).length;
-  return `<div class="grid grid-4" style="margin-bottom:10px">
+  return `<div class="kpi-strip" style="margin-bottom:10px">
     ${statCard({ label: 'Total fisik', value: fmt.m(s.physicalMm), meta: `${s.count} roll di lokasi` })}
     ${statCard({ label: 'Total tersedia', value: fmt.m(s.availableMm), meta: 'Bisa dijual / dikirim', tone: 'accent' })}
     ${statCard({ label: 'Roll tersedia', value: availableRolls.length.toLocaleString('id-ID'), meta: `${availableMotifIds.size} motif`, iconName: 'spool' })}

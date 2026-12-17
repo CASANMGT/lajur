@@ -1861,7 +1861,8 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
     assert.ok(masuk.includes(label), `tab ${label} missing`);
   }
   assert.match(masuk, /pay-switch/);
-  assert.match(masuk, /pay-summary/);
+  assert.match(masuk, /kpi-strip cols-3/);
+  assert.match(masuk, /stat-icon/);
   assert.match(masuk, /Piutang Pelanggan/);
   assert.match(masuk, /Total piutang/);
   assert.match(masuk, /Sisa piutang/);
@@ -2117,4 +2118,24 @@ test('supplier return credits the linked bill, reduces stock and customer return
     assert.ok(inv.pickedAt);
     assert.equal(inv.pickedBy, manager.name);
   });
+});
+
+test('all KPI strips share one unified metric card markup with icon, label and value', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const base = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' }, dataset: 'main',
+  };
+  const views = [
+    ['Produk & Varian', masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } })],
+    ['Customer', customersView.render({ ...base, route: { name: 'pelanggan', id: null, query: {} } })],
+    ['Supplier', suppliersView.render({ ...base, route: { name: 'pemasok', id: null, query: {} } })],
+    ['Pembayaran', paymentsView.render({ ...base, route: { name: 'pembayaran', id: null, query: {} } })],
+  ];
+  for (const [name, html] of views) {
+    assert.match(html, /class="kpi-strip/, `${name} uses kpi-strip`);
+    assert.match(html, /class="stat-icon"/, `${name} metric cards have icon`);
+    assert.match(html, /class="stat-body"/, `${name} metric cards have body`);
+    assert.doesNotMatch(html, /class="[^"]*(?:cust-kpi|pay-summary|prod-summary)(?![\w-])/, `${name} has no legacy metric markup`);
+  }
 });

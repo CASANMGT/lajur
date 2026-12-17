@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.69.0',
+    date: '2026-12-17',
+    name: 'Kartu Metrik Seragam di Seluruh Web',
+    items: [
+      'Semua kartu KPI/metrik kini memakai satu desain: ikon dalam kotak berwarna lembut, label, nilai besar, dan keterangan.',
+      'Dashboard, Laporan, Produk & Varian, Pelanggan, Pemasok, Pembayaran, Stok & Roll, Transfer, dan Buku Sample memakai grid metrik yang sama.',
+      'Ringkasan Produk & Varian tidak lagi terpotong ke baris kedua: 4 kartu sejajar (Produk Induk, Total Varian, Satuan, Buku Sampel).',
+      'Kartu metrik responsif: 4 kolom di desktop, 2 kolom di tablet/mobile, 1 kolom di layar sangat sempit.',
+    ],
+  },
+  {
     version: '2.68.0',
     date: '2026-12-17',
     name: 'UI Produk & Varian Baru',
