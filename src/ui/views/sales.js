@@ -29,6 +29,7 @@ import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
 import { openDeliveryPrint } from './delivery-print.js';
 import { RETURN_STATUS } from '../labels.js';
 import { bindProofPreview, bindPasteProof, readProofImage } from './payment-proof.js';
+import { mapPlaceholderHtml, syncMapBox } from './map-embed.js';
 import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
@@ -1193,13 +1194,7 @@ function deliveryFields(db, delivery, customer, user = null, invoice = null) {
     <div class="span-2">
       ${field('Alamat kirim', `<input class="input" name="address" list="delivery-addresses" value="${esc(address)}" placeholder="Ketik alamat, pilih saran" />`, { hint: 'Autocomplete dari alamat pelanggan dan pengiriman sebelumnya.' })}
       ${addressSuggestions(db, address)}
-      <div class="map-preview u-d2c171b1">
-        <iframe data-map-frame title="Peta alamat pengiriman" loading="lazy" src="${esc(mapEmbed(address))}"></iframe>
-        <div class="row-between u-fe7b4979">
-          <span class="xs muted">Pratinjau peta — periksa titik sebelum kirim.</span>
-          <a class="small strong" data-map-link href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || 'Jakarta')}" target="_blank" rel="noopener">Buka peta</a>
-        </div>
-      </div>
+      ${mapPlaceholderHtml({ address, title: 'Peta alamat pengiriman' })}
     </div>
     ${field('Instruksi pengiriman', `<textarea class="textarea" name="instructions" placeholder="Hubungi penerima, jam kirim, letak barang">${esc(delivery?.instructions ?? '')}</textarea>`, { full: true })}
     ${field('Catatan', `<input class="input" name="notes" value="${esc(delivery?.notes ?? '')}" placeholder="Instruksi bongkar / kontak penerima" />`, { full: true })}
@@ -1294,10 +1289,8 @@ function bindDeliveryFields(form, db, currentDelivery = null) {
   syncMode();
   const syncMap = () => {
     const address = form.address.value.trim();
-    const frame = form.querySelector('[data-map-frame]');
-    const link = form.querySelector('[data-map-link]');
-    if (frame) frame.src = mapEmbed(address);
-    if (link) link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || 'Jakarta')}`;
+    const box = form.querySelector('[data-map-box]');
+    if (box) syncMapBox(box, address);
   };
   let lastCustomerAddress = form.recipientCustomerId?.selectedOptions[0]?.dataset.address ?? '';
   const syncCustomer = () => {

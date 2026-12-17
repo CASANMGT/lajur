@@ -11,6 +11,7 @@ import { ADVANCED_VIEWS, isAdvancedMode } from '../domain/features.js';
 import { icon, toast, closeModal, openImagePreview, esc } from './dom.js';
 import { applyLanguage, observeLanguage, setLanguage, translateText } from './i18n.js';
 import { applyDynamicStyles, observeDynamicStyles } from '../style-runtime.js';
+import { initMapEmbeds } from './views/map-embed.js';
 import * as login from './views/login.js';
 
 // Route-level code splitting: only the active view's module is loaded.
@@ -207,9 +208,11 @@ function enhanceRenderedDom(route) {
         if (!label) return;
         const labelText = translateText(label, { safe: true });
         if (!td.hasAttribute('data-label')) td.setAttribute('data-label', labelText);
-        if (!td.querySelector('a, button, input, select, textarea') && !td.hasAttribute('aria-label')) {
+        if (!td.hasAttribute('aria-label')) {
+          const interactive = Boolean(td.querySelector('a, button, input, select, textarea'));
           const text = td.textContent.replace(/\s+/g, ' ').trim();
-          if (text) td.setAttribute('aria-label', `${labelText}: ${text.slice(0, 180)}`);
+          if (!interactive && text) td.setAttribute('aria-label', `${labelText}: ${text.slice(0, 180)}`);
+          else if (interactive) td.setAttribute('aria-label', labelText);
         }
       });
     });
@@ -473,6 +476,7 @@ async function waitForUnlock() {
 }
 
 export async function start() {
+  initMapEmbeds();
   observeDynamicStyles();
   store.init();
   if (store.needsUnlock()) await waitForUnlock();

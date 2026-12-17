@@ -20,7 +20,10 @@ if (!entry) {
 const chunks = outputs.filter((o) => o.file.includes('/chunks/'));
 const maxChunk = chunks.reduce((max, o) => (o.bytes > max.bytes ? o : max), { bytes: 0, file: '-' });
 const indexHtml = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-const cssFiles = [...indexHtml.matchAll(/href="(\/assets\/build\/[^"]+\.css)"/g)].map((m) => m[1]);
+const cssFiles = [
+  ...indexHtml.matchAll(/href="(\/assets\/build\/[^"]+\.css)"/g),
+  ...indexHtml.matchAll(/href="(\/src\/styles\/utilities\.css)"/g),
+].map((m) => m[1]);
 
 const readAsset = (file) => fs.readFileSync(path.join(publicDir, String(file).replace(/^\//, '')));
 const entryBuf = readAsset(entry.file);

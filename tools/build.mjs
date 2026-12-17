@@ -40,6 +40,13 @@ copyFile('src/data/stock-13nov2026.json');
 copyDir('src/vendor');
 copyDir('src/styles');
 
+// Minify static styles needed by the print popup / utility classes (served from stable URLs).
+for (const rel of ['src/styles/utilities.css', 'src/styles/print.css']) {
+  const source = fs.readFileSync(path.join(root, rel), 'utf8');
+  const minified = await transform(source, { loader: 'css', minify: true, target: 'es2020' });
+  fs.writeFileSync(path.join(out, rel), minified.code);
+}
+
 // Bundle JS with route-level code splitting (dynamic imports in src/ui/router.js).
 let result;
 try {

@@ -241,7 +241,11 @@ function renderListBody(ctx) {
   const pager = document.getElementById('supplier-pagination');
   if (pager) pager.innerHTML = pagerHtml(data);
   const count = document.getElementById('supplier-filter-count');
-  if (count) count.textContent = filterCount() ? ` (${filterCount()})` : '';
+  if (count) {
+    const n = filterCount();
+    count.textContent = n ? `${n} filter aktif` : '';
+    count.hidden = !n;
+  }
 }
 
 export function render(ctx) {
@@ -285,34 +289,30 @@ export function render(ctx) {
         searchValue: listState.q,
         placeholder: 'Cari kode, nama, alamat, atau kontak...',
         label: 'Cari supplier',
-        children: `<button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="supplier-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="supplier-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>`,
+        children: `
+          <div class="field"><label class="xs muted" for="supplier-filter-status">Status</label>
+            <select class="select" id="supplier-filter-status">
+              <option value="all" ${listState.status === 'all' ? 'selected' : ''}>Semua status</option>
+              <option value="active" ${listState.status === 'active' ? 'selected' : ''}>Aktif</option>
+              <option value="inactive" ${listState.status === 'inactive' ? 'selected' : ''}>Nonaktif</option>
+            </select>
+          </div>
+          <div class="field"><label class="xs muted" for="supplier-filter-origin">Asal</label>
+            <select class="select" id="supplier-filter-origin">
+              <option value="all" ${listState.origin === 'all' ? 'selected' : ''}>Semua asal</option>
+              <option value="local" ${listState.origin === 'local' ? 'selected' : ''}>Lokal</option>
+              <option value="import" ${listState.origin === 'import' ? 'selected' : ''}>Impor</option>
+            </select>
+          </div>
+          <div class="field"><label class="xs muted" for="supplier-filter-category">Kategori</label>
+            <select class="select" id="supplier-filter-category">
+              <option value="all" ${listState.category === 'all' ? 'selected' : ''}>Semua kategori</option>
+              ${categoryOptions(db).map((category) => `<option value="${esc(category)}" ${listState.category === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn btn-ghost" type="button" data-act="reset-supplier-filter">Reset</button>
+          <span class="badge badge-info no-dot" id="supplier-filter-count" ${activeFilters ? '' : 'hidden'}>${activeFilters ? `${activeFilters} filter aktif` : ''}</span>`,
       })}
-      <div class="cust-filter-panel" id="supplier-filter-panel" ${listState.filterOpen ? '' : 'hidden'}>
-        <div class="field">
-          <label for="supplier-filter-status">Status</label>
-          <select class="select" id="supplier-filter-status">
-            <option value="all" ${listState.status === 'all' ? 'selected' : ''}>Semua status</option>
-            <option value="active" ${listState.status === 'active' ? 'selected' : ''}>Aktif</option>
-            <option value="inactive" ${listState.status === 'inactive' ? 'selected' : ''}>Nonaktif</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="supplier-filter-origin">Asal</label>
-          <select class="select" id="supplier-filter-origin">
-            <option value="all" ${listState.origin === 'all' ? 'selected' : ''}>Semua asal</option>
-            <option value="local" ${listState.origin === 'local' ? 'selected' : ''}>Lokal</option>
-            <option value="import" ${listState.origin === 'import' ? 'selected' : ''}>Impor</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="supplier-filter-category">Kategori</label>
-          <select class="select" id="supplier-filter-category">
-            <option value="all" ${listState.category === 'all' ? 'selected' : ''}>Semua kategori</option>
-            ${categoryOptions(db).map((category) => `<option value="${esc(category)}" ${listState.category === category ? 'selected' : ''}>${esc(category)}</option>`).join('')}
-          </select>
-        </div>
-        <button class="btn btn-ghost" type="button" data-act="reset-supplier-filter">Reset</button>
-      </div>
       <div class="table-wrap desktop-table">
         <table class="data cust-table supp-table">
           <thead><tr>

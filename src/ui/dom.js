@@ -285,8 +285,13 @@ export function openModal({
 
   const firstField = modal.querySelector('input:not([type=hidden]), select, textarea');
   if (autoFocus) {
-    if (firstField) window.setTimeout(() => firstField.focus(), 30);
-    else modal.querySelector('button')?.focus();
+    if (firstField) {
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && modal.contains(active) && active !== modal) return;
+        firstField.focus();
+      }, 30);
+    } else modal.querySelector('button')?.focus();
   }
 
   if (onMount) onMount(form, close);
@@ -384,8 +389,13 @@ export function openDrawer({
 
   const firstField = drawer.querySelector('input:not([readonly]):not([type=hidden]), select, textarea');
   if (autoFocus) {
-    if (firstField) window.setTimeout(() => firstField.focus(), 60);
-    else drawer.querySelector('button')?.focus();
+    if (firstField) {
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && drawer.contains(active) && active !== drawer) return;
+        firstField.focus();
+      }, 60);
+    } else drawer.querySelector('button')?.focus();
   }
 
   if (onMount) onMount(form, close);

@@ -14,6 +14,7 @@ import { settingsOf } from '../../domain/settings.js';
 import { buildCustomerPlanFromRows, importCustomerPlan } from '../../domain/customer-plan.js';
 import { readExcelRows } from '../excel.js';
 import { pageHead, statCard, can, listToolbar } from './common.js';
+import { mapPlaceholderHtml } from './map-embed.js';
 import { pagerHtml as sharedPagerHtml } from './pagination.js';
 
 const PAGE_SIZE = 10;
@@ -191,7 +192,11 @@ function renderListBody(ctx) {
   const pager = document.getElementById('cust-pagination');
   if (pager) pager.innerHTML = pagerHtml(data);
   const count = document.getElementById('cust-filter-count');
-  if (count) count.textContent = filterCount() ? ` (${filterCount()})` : '';
+  if (count) {
+    const n = filterCount();
+    count.textContent = n ? `${n} filter aktif` : '';
+    count.hidden = !n;
+  }
 }
 
 export function render(ctx) {
@@ -233,28 +238,25 @@ export function render(ctx) {
         searchValue: listState.q,
         placeholder: 'Cari kode, nama, alamat, atau kontak...',
         label: 'Cari customer',
-        children: `<button class="btn cust-filter-btn" type="button" data-act="toggle-filter" aria-expanded="${listState.filterOpen ? 'true' : 'false'}" aria-controls="cust-filter-panel">${icon('filter')} Filter<span class="cust-filter-count" id="cust-filter-count">${activeFilters ? ` (${activeFilters})` : ''}</span></button>`,
+        children: `
+          <div class="field"><label class="xs muted" for="cust-filter-status">Status</label>
+            <select class="select" id="cust-filter-status">
+              <option value="all" ${listState.status === 'all' ? 'selected' : ''}>Semua status</option>
+              <option value="active" ${listState.status === 'active' ? 'selected' : ''}>Aktif</option>
+              <option value="inactive" ${listState.status === 'inactive' ? 'selected' : ''}>Nonaktif</option>
+            </select>
+          </div>
+          <div class="field"><label class="xs muted" for="cust-filter-type">Tipe</label>
+            <select class="select" id="cust-filter-type">
+              <option value="all" ${listState.type === 'all' ? 'selected' : ''}>Semua tipe</option>
+              <option value="perusahaan" ${listState.type === 'perusahaan' ? 'selected' : ''}>Perusahaan</option>
+              <option value="individu" ${listState.type === 'individu' ? 'selected' : ''}>Individu</option>
+              <option value="internal" ${listState.type === 'internal' ? 'selected' : ''}>Internal</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost" type="button" data-act="reset-customer-filter">Reset</button>
+          <span class="badge badge-info no-dot" id="cust-filter-count" ${activeFilters ? '' : 'hidden'}>${activeFilters ? `${activeFilters} filter aktif` : ''}</span>`,
       })}
-      <div class="cust-filter-panel" id="cust-filter-panel" ${listState.filterOpen ? '' : 'hidden'}>
-        <div class="field">
-          <label for="cust-filter-status">Status</label>
-          <select class="select" id="cust-filter-status">
-            <option value="all" ${listState.status === 'all' ? 'selected' : ''}>Semua status</option>
-            <option value="active" ${listState.status === 'active' ? 'selected' : ''}>Aktif</option>
-            <option value="inactive" ${listState.status === 'inactive' ? 'selected' : ''}>Nonaktif</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="cust-filter-type">Tipe</label>
-          <select class="select" id="cust-filter-type">
-            <option value="all" ${listState.type === 'all' ? 'selected' : ''}>Semua tipe</option>
-            <option value="perusahaan" ${listState.type === 'perusahaan' ? 'selected' : ''}>Perusahaan</option>
-            <option value="individu" ${listState.type === 'individu' ? 'selected' : ''}>Individu</option>
-            <option value="internal" ${listState.type === 'internal' ? 'selected' : ''}>Internal</option>
-          </select>
-        </div>
-        <button class="btn btn-ghost" type="button" data-act="reset-customer-filter">Reset</button>
-      </div>
       <div class="table-wrap desktop-table">
         <table class="data cust-table">
           <thead><tr>
@@ -403,7 +405,7 @@ function renderDetail(ctx) {
             <div><h2>Lokasi pengiriman</h2><p class="xs muted">${esc(c.address || 'Alamat belum diisi')}${c.city ? ` · ${esc(c.city)}` : ''}</p></div>
             ${c.address ? `<a class="btn btn-sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${icon('pin')} Buka Maps</a>` : ''}
           </div>
-          ${c.address ? `<iframe class="customer-map" title="Peta lokasi pengiriman ${esc(c.name)}" loading="lazy" src="https://www.google.com/maps?q=${encodeURIComponent(c.address)}&output=embed"></iframe>` : '<p class="small muted u-d2c171b1">Tambahkan alamat untuk menampilkan peta.</p>'}
+          ${c.address ? mapPlaceholderHtml({ address: c.address, title: `Peta lokasi pengiriman ${c.name}` }) : '<p class="small muted u-d2c171b1">Tambahkan alamat untuk menampilkan peta.</p>'}
           <div class="row-between u-d2c171b1"><span class="small muted">PIC penerimaan</span><span class="small strong">${esc(c.contactName || '—')}</span></div>
         </section>
 

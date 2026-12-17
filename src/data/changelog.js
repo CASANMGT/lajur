@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.81.0',
+    date: '2026-12-18',
+    name: 'Batch G2/G3: On-Demand Maps, Unified Filters, Empty States, Inventory Split & Conflict Backup',
+    items: [
+      'Peta click-to-load: alamat tidak dikirim ke Google sebelum tombol Tampilkan peta diklik; iframe dibuat on-demand.',
+      'Filter Pelanggan & Pemasok kini inline di listToolbar + badge filter aktif; dashboard punya empty state grafik penjualan.',
+      'Inventory dipecah: inventory-modals.js 36 KB + inventory-shared.js; inventory.js 95 -> 60 KB; action modals E2E lolos.',
+      'Konflik cloud menampilkan koleksi berbeda; tarik/timpa cloud mengunduh backup JSON lokal otomatis lebih dulu.',
+      'utilities.css & print.css diminifikasi; utilities ikut budget CSS; 147 unit test, 12 E2E lulus.',
+    ],
+  },
+  {
     version: '2.80.0',
     date: '2026-12-18',
     name: 'UI/UX Council Fixes: Maps CSP frame-src & Accessible Mobile Cells',

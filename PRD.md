@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.80.0
+# PRD - Lavishome v2.81.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.80.0 (schema 26)
+**Version:** 2.81.0 (schema 26)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)

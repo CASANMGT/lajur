@@ -1,6 +1,6 @@
 # Lavishome — Council Audit Report & Improvement Checklist
 
-> **Latest council report & audit:** see [`AUDIT-COUNCIL-v2.80.md`](./AUDIT-COUNCIL-v2.80.md) (UI/UX, accessibility, feature & functional council audit, fixes, prioritized recommendations). Previous: [`AUDIT-COUNCIL-v2.79.md`](./AUDIT-COUNCIL-v2.79.md), [`AUDIT-COUNCIL-v2.78.md`](./AUDIT-COUNCIL-v2.78.md), [`AUDIT-COUNCIL-v2.77.md`](./AUDIT-COUNCIL-v2.77.md), [`AUDIT-COUNCIL-v2.76.md`](./AUDIT-COUNCIL-v2.76.md), [`AUDIT-COUNCIL-v2.75.md`](./AUDIT-COUNCIL-v2.75.md), [`AUDIT-COUNCIL-v2.73.md`](./AUDIT-COUNCIL-v2.73.md). This file retains the v2.69 baseline checklist.
+> **Latest council report & batch delivery:** see [`AUDIT-COUNCIL-v2.81.md`](./AUDIT-COUNCIL-v2.81.md) (Batch G2/G3 delivery: click-to-load maps, unified inline filters, dashboard empty states, inventory split, conflict diff + backup; remaining list). Previous: [`AUDIT-COUNCIL-v2.80.md`](./AUDIT-COUNCIL-v2.80.md), [`AUDIT-COUNCIL-v2.79.md`](./AUDIT-COUNCIL-v2.79.md), [`AUDIT-COUNCIL-v2.78.md`](./AUDIT-COUNCIL-v2.78.md), [`AUDIT-COUNCIL-v2.77.md`](./AUDIT-COUNCIL-v2.77.md), [`AUDIT-COUNCIL-v2.76.md`](./AUDIT-COUNCIL-v2.76.md), [`AUDIT-COUNCIL-v2.75.md`](./AUDIT-COUNCIL-v2.75.md), [`AUDIT-COUNCIL-v2.73.md`](./AUDIT-COUNCIL-v2.73.md). This file retains the v2.69 baseline checklist.
 
 **Audit date:** 2026-12-17  
 **Audited release:** v2.69.0 (schema 25); UX regression fixes included in v2.69.1  

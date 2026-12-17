@@ -230,7 +230,9 @@ export function render(ctx) {
         </section>
         <section class="card">
           <div class="card-head"><div><h2>Penjualan 6 bulan</h2><p>Faktur terbit per bulan.</p></div></div>
-          <div class="card-pad">${barChart(salesSeries)}<div class="legend u-8a77e5a3"><span><i class="u-7fbc3f04"></i>Total faktur</span></div></div>
+          <div class="card-pad">${salesSeries.some((s) => s.revenue > 0)
+            ? `${barChart(salesSeries)}<div class="legend u-8a77e5a3"><span><i class="u-7fbc3f04"></i>Total faktur</span></div>`
+            : `<div class="empty">${icon('chart')}<strong>Belum ada penjualan terbit</strong><p>Grafik 6 bulan muncul setelah faktur diposting. <a href="#/penjualan">Buka penjualan</a></p></div>`}</div>
         </section>
       </div>
       <div class="section-title"><h2>Faktur terbaru</h2><a href="#/penjualan">Semua faktur</a></div>
@@ -274,8 +276,8 @@ export function render(ctx) {
       </section>
       <section class="card">
         <div class="card-head"><div><h2>Penjualan 6 bulan</h2><p>Faktur terbit per bulan, perusahaan.</p></div></div>
-        <div class="card-pad">${barChart(salesSeries)}
-          <div class="legend u-8a77e5a3"><span><i class="u-7fbc3f04"></i>Total faktur</span><span class="muted">Puncak: ${fmt.money(Math.max(...salesSeries.map((s) => s.revenue), 0))}</span></div>
+        <div class="card-pad">${salesSeries.some((s) => s.revenue > 0) ? `${barChart(salesSeries)}
+          <div class="legend u-8a77e5a3"><span><i class="u-7fbc3f04"></i>Total faktur</span><span class="muted">Puncak: ${fmt.money(Math.max(...salesSeries.map((s) => s.revenue), 0))}</span></div>` : `<div class="empty">${icon('chart')}<strong>Belum ada penjualan terbit</strong><p>Grafik 6 bulan muncul setelah faktur diposting. <a href="#/penjualan">Buka penjualan</a></p></div>`}
         </div>
       </section>
     </div>

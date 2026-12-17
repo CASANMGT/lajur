@@ -142,6 +142,46 @@ test.describe('Lavishome smoke + accessibility', () => {
     await popup.close();
   });
 
+  test('maps loads on demand and stays off Google until requested', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/pelanggan/CUS-0002');
+    await expect(page.locator('h1')).toContainText('Sari Wijaya');
+    await expect(page.locator('[data-map-placeholder]')).toBeVisible();
+    await expect(page.locator('iframe.map-iframe')).toHaveCount(0);
+    await page.locator('[data-map-load]').click();
+    const frame = page.locator('iframe.map-iframe');
+    await expect(frame).toHaveCount(1);
+    await expect(frame).toHaveAttribute('src', /google\.com\/maps\?q=/);
+    await expect(page.locator('[data-map-placeholder]')).toBeHidden();
+  });
+
+  test('inline customer filters and stock action modals work after splitting', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/pelanggan');
+    await expect(page.locator('h1')).toContainText('Master Customer');
+    await expect(page.locator('#cust-filter-status')).toBeVisible();
+    await page.locator('#cust-filter-status').selectOption('inactive');
+    await page.waitForTimeout(150);
+    await expect(page.locator('#cust-filter-count')).toContainText('filter aktif');
+    await page.locator('[data-act="reset-customer-filter"]').click();
+    await expect(page.locator('#cust-filter-count')).toBeHidden();
+
+    await page.goto('/#/stok');
+    await page.locator('[data-act="add-stock"]').click();
+    await expect(page.locator('.modal')).toContainText('Tambah Roll');
+    await page.locator('[data-modal-close]').first().click();
+    await page.locator('[data-act="stock-more"]').click();
+    await page.locator('[data-act="print-tags"]').click();
+    await expect(page.locator('.modal')).toContainText('Cetak tag stok A4');
+    await page.locator('[data-modal-close]').first().click();
+    if (!(await page.locator('[data-stock-more]').isVisible().catch(() => false))) {
+      await page.locator('[data-act="stock-more"]').click();
+    }
+    await page.locator('[data-act="share-stock"]').click();
+    await expect(page.locator('.modal')).toContainText('Info stok via WhatsApp');
+    await page.locator('[data-modal-close]').first().click();
+  });
+
   test('settings can wipe local device data and log out', async ({ page }) => {
     await loginManager(page);
     await page.goto('/#/pengaturan?tab=data');

@@ -2,6 +2,28 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.81.0] – 2026-12-18
+
+**Release name: Batch G2/G3: On-Demand Maps, Unified Filters, Empty States, Inventory Split & Conflict Backup.** Eksekusi Batch G2 + G3 (skip P1 Batch G1).
+
+### Batch G2 — UX & accessibility polish
+- **Click-to-load maps (UX-02)**: `map-embed.js` — Google Maps iframe tidak lagi dimuat otomatis di detail Customer & form pengiriman; placeholder “Peta dimuat atas permintaan” + tombol “Tampilkan peta” baru membuat iframe setelah diklik (privasi alamat tetap aman sebelum klik). `syncMapBox` memperbarui alamat dinamis; E2E baru memverifikasi tidak ada iframe sebelum klik dan iframe google muncul setelah klik.
+- **Filter seragam (UX-01)**: Pelanggan & Pemasok kini memakai field filter inline di `listToolbar` (Status/Tipe, Status/Asal/Kategori) + badge “N filter aktif”, sama seperti Stok/Penjualan/Pembelian; panel toggle dihapus.
+- **Empty state dashboard (UX-03)**: kartu grafik 6 bulan (manager & sales) menampilkan empty state “Belum ada penjualan terbit” + link Penjualan saat tidak ada faktur terposting (unit test ditambah).
+- **A11Y-03**: sel tabel mobile interaktif kini tetap mendapat `aria-label` header kolom; sel non-interaktif `header: isi`.
+- **UX-05**: `utilities.css` & `print.css` diminifikasi saat build; `utilities.css` ikut dihitung budget CSS awal.
+- **Stabilitas fokus modal**: autoFocus modal/drawer tidak lagi merebut fokus jika pengguna sudah mulai mengetik di field (mencegah race `setTimeout` 30/60ms pada input cepat/test paralel); ditemukan saat E2E enkripsi flaky.
+
+### Batch G3 — Decomposition & scale
+- **FUNC-02**: `inventory-modals.js` (36 KB: `openAddStock`, `openPrintTags`, `openStockShare`) + `inventory-shared.js` (`rollStatus`) diekstrak; `inventory.js` 95→60 KB. `master.js` 81 KB, `sales.js` 106 KB, `payments.js` 71 KB, `purchasing.js` 71 KB belum <50 KB.
+- **FEAT-03**: konflik cloud kini menyertakan ringkasan koleksi berbeda (`datasetDiffKeys`) di pesan/panel Konflik; kedua pilihan resolusi konflik (tarik cloud / timpa cloud) mengunduh backup JSON lokal otomatis sebelum data diganti. Unit test diff ditambah.
+
+### Verification
+- Unit **147 passed**; lint OK (739 i18n unik, 99 file); CSP audit 0 inline style + strict; 84 modul; render; budget raw entry 85 KB/CSS 77/initial 163/chunks 61/max 81; gzip 28/16/44/23; brotli 24/14/38/21.
+- E2E **12 passed** (baru: click-to-load maps, inline customer filters + stock action modals, print CSP, encryption, wipe, axe 22 rute). Laporan: **`AUDIT-COUNCIL-v2.81.md`**.
+
+---
+
 ## [2.80.0] – 2026-12-18
 
 **Release name: UI/UX Council Fixes: Maps CSP frame-src & Accessible Mobile Cells.** Audit UI/UX/feature/functional menemukan 2 cacat konkret dan memperbaikinya.

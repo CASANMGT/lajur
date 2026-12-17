@@ -320,6 +320,7 @@ function renderData(ctx) {
         ${config ? `<button class="btn btn-danger" type="button" data-act="cloud-off">Matikan di perangkat ini</button>` : `<button class="btn" type="button" data-act="cloud-on">Aktifkan sinkron di perangkat ini</button>`}
       </div>
       <p class="small u-d2c171b1" data-cloud-status>${esc(status.message)}${status.at ? ` · ${esc(new Date(status.at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }))}` : ''}</p>
+      ${status.state === 'conflict' && status.conflict?.changedKeys?.length ? `<div class="notice notice-warn u-d2c171b1">${icon('alert')}<div><strong>Perbedaan data lokal vs cloud:</strong> ${esc(status.conflict.changedKeys.slice(0, 12).join(', '))}${status.conflict.changedKeys.length > 12 ? ` +${status.conflict.changedKeys.length - 12} lainnya` : ''}. Unduh backup JSON lokal sebelum memilih timpa/tarik.</div></div>` : ''}
       <div class="notice notice-info u-d2c171b1">${icon('alert')}<div><strong>Konflik tidak ditimpa otomatis.</strong> Jika cloud berubah dari perangkat lain, pilih tarik data cloud atau timpa dengan data lokal. Server menyimpan 50 snapshot revisi terakhir; restore hanya untuk manajer.</div></div>
       <div class="section-title u-cafd2827"><h2>Riwayat revisi</h2><span class="xs muted">50 snapshot terakhir</span></div>
       <div data-cloud-history><p class="small muted">Memuat riwayat revisi…</p></div>
@@ -527,22 +528,26 @@ export function mount(ctx) {
   document.querySelector('[data-act="cloud-conflict-remote"]')?.addEventListener('click', async () => {
     const ok = await confirmAction({
       title: 'Tarik data cloud?',
-      message: 'Perubahan lokal yang belum terkirim akan diganti oleh data cloud terbaru.',
-      confirmLabel: 'Tarik data cloud',
+      message: 'Perubahan lokal yang belum terkirim akan diganti oleh data cloud terbaru. Backup JSON lokal akan diunduh otomatis sebelum data diganti.',
+      confirmLabel: 'Unduh backup & tarik',
     });
     if (!ok) return;
+    exportBackupJson(ctx);
     const remote = await resolveConflictRemote();
     toast(remote ? `Data cloud ditarik · revisi ${remote.revision}.` : cloudStatus().message, { tone: remote ? 'success' : 'error' });
     refreshSettings();
   });
   document.querySelector('[data-act="cloud-conflict-local"]')?.addEventListener('click', async () => {
+    const statusBefore = cloudStatus();
+    const diff = (statusBefore.conflict?.changedKeys ?? []).slice(0, 8).join(', ');
     const ok = await confirmAction({
       title: 'Timpa cloud dengan data lokal?',
-      message: 'Perubahan dari perangkat lain pada revisi cloud terbaru akan digantikan data perangkat ini. Revisi lama tetap ada di riwayat.',
-      confirmLabel: 'Timpa cloud',
+      message: `Perubahan dari perangkat lain pada revisi cloud terbaru akan digantikan data perangkat ini${diff ? ` (koleksi berbeda: ${diff})` : ''}. Backup JSON lokal akan diunduh otomatis sebelum menimpa. Revisi lama tetap ada di riwayat.`,
+      confirmLabel: 'Unduh backup & timpa',
       tone: 'danger',
     });
     if (!ok) return;
+    exportBackupJson(ctx);
     const status = await resolveConflictLocal();
     toast(status?.state === 'ok' ? `Data lokal dikirim · revisi ${status.revision}` : status?.message || 'Gagal mengirim data lokal', {
       tone: status?.state === 'ok' ? 'success' : 'error',

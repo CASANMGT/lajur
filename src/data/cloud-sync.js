@@ -9,6 +9,7 @@
  */
 
 import { store } from './store.js';
+import { datasetDiffKeys } from '../domain/dataset-guard.js';
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup.js';
 import {
   cloudConfigured, cloudPull, cloudPush, getLocalCloudRevision, isCloudDirty,
@@ -55,17 +56,22 @@ function applyRemote(data) {
 
 function setConflict(remote, reason = 'berubah') {
   const revision = Number(remote?.revision) || 0;
+  let changedKeys = [];
+  try {
+    if (remote?.data && store.db) changedKeys = datasetDiffKeys(remote.data, store.db).slice(0, 20);
+  } catch { /* diff summary is best-effort */ }
   const detail = {
     revision,
     updatedAt: remote?.updatedAt ?? null,
     updatedBy: remote?.updatedBy ?? null,
+    changedKeys,
   };
   setCloudDirty(true);
   publish({
     state: 'conflict',
     revision,
     conflict: detail,
-    message: `Data cloud ${reason}${revision ? ` (revisi ${revision}${detail.updatedBy ? ` oleh ${detail.updatedBy}` : ''})` : ''}. Pilih tarik data cloud atau timpa dengan data lokal.`,
+    message: `Data cloud ${reason}${revision ? ` (revisi ${revision}${detail.updatedBy ? ` oleh ${detail.updatedBy}` : ''})` : ''}${changedKeys.length ? `. Perbedaan lokal vs cloud: ${changedKeys.slice(0, 4).join(', ')}${changedKeys.length > 4 ? ` +${changedKeys.length - 4}` : ''}` : ''}. Pilih tarik data cloud atau timpa dengan data lokal.`,
   });
 }
 
