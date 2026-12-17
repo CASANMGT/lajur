@@ -23,13 +23,14 @@ import { isAdvancedMode } from '../../domain/features.js';
 import { availableMm, deliveryEstimate, lineEstimatedKg, partAvailable, sellableRolls, totalParts } from '../../domain/inventory.js';
 import { scanAwbImage } from '../awb.js';
 import { enableArrivalNotifications, notifyArrival } from '../notify.js';
-import { courierMark, pageHead, statCard, warehouseOf, can, roleHint, warehouseOptions } from './common.js';
+import { courierMark, listToolbar, pageHead, statCard, warehouseOf, can, roleHint, warehouseOptions } from './common.js';
 import { printInvoiceHtml, printTaxInvoiceHtml } from './print.js';
 import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
 import { openDeliveryPrint } from './delivery-print.js';
 import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
+let salesSearch = '';
 let salesTab = 'daftar';
 let pickFilter = 'all';
 
@@ -78,8 +79,10 @@ export function render(ctx) {
 
   const advanced = isAdvancedMode(db);
   const companyInvoices = invoicesForCompany(db, ctx.companyId);
+  const queryText = salesSearch.trim().toLowerCase();
   const invoices = companyInvoices
     .filter((i) => statusFilter === 'all' || (statusFilter === 'outstanding' ? i.status === 'posted' && invoiceOutstanding(i) > 0 : i.status === statusFilter))
+    .filter((i) => !queryText || `${i.id} ${i.customerName} ${i.date} ${i.dueDate} ${fmt.money(i.total)}`.toLowerCase().includes(queryText))
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   const posted = companyInvoices.filter((i) => i.status === 'posted');
   const outstanding = posted.reduce((a, i) => a + invoiceOutstanding(i), 0);
@@ -111,11 +114,13 @@ export function render(ctx) {
       ${statCard({ label: 'Draf', value: String(companyInvoices.filter((i) => i.status === 'draft').length), meta: 'Belum mengeluarkan stok' })}
     </div>
 
-    <div class="row" style="margin-bottom:12px">
-      ${['all', 'outstanding', 'draft', 'posted'].map((s) => `<button class="chip" type="button" data-status="${s}" aria-pressed="${statusFilter === s}">${
+    ${listToolbar({
+      searchAttr: 'data-sales-search', searchValue: salesSearch,
+      placeholder: 'Cari faktur, pelanggan, tanggal…', label: 'Cari faktur penjualan',
+      children: ['all', 'outstanding', 'draft', 'posted'].map((s) => `<button class="chip" type="button" data-status="${s}" aria-pressed="${statusFilter === s}">${
         s === 'all' ? 'Semua' : s === 'outstanding' ? 'Belum lunas' : s === 'draft' ? 'Draf' : 'Terbit'
-      }</button>`).join('')}
-    </div>
+      }</button>`).join(''),
+    })}
 
     ${schedule.length ? `<div class="section-title"><h2>Jadwal surat jalan</h2><span class="small muted">Driver, tanggal, dan status pengiriman</span></div>
     <section class="card" style="margin-bottom:16px">
@@ -1665,6 +1670,10 @@ export function mount(ctx) {
     statusFilter = btn.dataset.status;
     ctx.store.emit();
   }));
+  document.querySelector('[data-sales-search]')?.addEventListener('input', (e) => {
+    salesSearch = e.target.value;
+    ctx.store.emit();
+  });
   if (ctx.route.query?.new || ctx.route.query?.tab === 'buat') {
     const roll = ctx.route.query.roll ?? null;
     history.replaceState(null, '', '#/penjualan');

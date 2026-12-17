@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  process.env.LAJUR_SERVE_PUBLIC === '1' ? '../public' : '..',
+);
 const port = Number(process.env.PORT ?? 8787);
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -61,16 +64,6 @@ const server = http.createServer(async (req, res) => {
   }
   const ext = path.extname(filePath);
   res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' });
-  if (filePath === path.join(root, 'index.html') && process.env.LAJUR_SYNC_KEY) {
-    const config = JSON.stringify({
-      url: '', workspace: process.env.LAJUR_CLOUD_WORKSPACE || 'lavishome',
-      key: process.env.LAJUR_SYNC_KEY, auto: true,
-    }).replace(/</g, '\\u003c');
-    const html = fs.readFileSync(filePath, 'utf8')
-      .replace('<script type="module"', `<script>window.__LAJUR_CLOUD_DEFAULT__=${config};</script>\n  <script type="module"`);
-    res.end(html);
-    return;
-  }
   fs.createReadStream(filePath).pipe(res);
 });
 

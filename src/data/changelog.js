@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.72.0',
+    date: '2026-12-17',
+    name: 'P1-4/P1-5/P1-8: IndexedDB, Bundler & CI',
+    items: [
+      'Dataset & lampiran gambar kini tersimpan di IndexedDB (Blob terpisah) dengan hydrate otomatis saat boot; localStorage tetap jadi cache/fallback.',
+      'Build esbuild: bundle utama ±69 KB, 53 chunk lazy per rute, CSS minify + hash, cache immutable setahun.',
+      'Pencarian di Daftar Penjualan dan Daftar Pembelian; role ARIA menu; 60+ label EN tambahan.',
+      'CI menjalankan unit/build/bundle budget + Playwright E2E + axe (3 test passed).',
+    ],
+  },
+  {
     version: '2.71.0',
     date: '2026-12-17',
     name: 'P1/P2: Data Integrity, Aksesibilitas & Performa',

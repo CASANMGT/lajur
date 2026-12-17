@@ -249,7 +249,8 @@ Tick what should be implemented first; reply with the IDs (e.g. “Approve P0-1,
 - **P1-1**: warehouse selector, dashboard payables/receivables, orders and sample stocks scoped by user's PT.
 - **A11y/mobile/UX**: dialog/image/nav focus traps + `inert`, alert error focus, real cancel button, keyboard row/tab/menu support, focus preservation, focusable tables, contrast/focus ring tokens, 44px touch targets, 16px select, KPI wrapping, mobile filter wrap/topbar compaction/safe areas, mobile empty states, KPI grid counts, invoice mobile status parity, URL-persistent Laporan tabs.
 - **Performance/code health**: `byId` WeakMap cache, migrate gate, single-pass monthlySales, per-toast timers, QR scanner cancellation/throttle/downscale; QR scanner listener cleanup.
-- **Still pending (P2/P1 remainder)**: full route-level code splitting/minify, IndexedDB/attachment blob storage (P1-4), complete ARIA tabpanel/menu roles, full i18n EN dictionary, shared PageHead/ListToolbar component extraction, E2E Playwright/axe CI, remaining view decomposition.
+- **Implemented in v2.72.0**: P1-4 IndexedDB + attachment Blob store/hydration, P1-5 esbuild bundle + route-level dynamic imports (53 chunks, hash + immutable cache + minified CSS), P1-8 CI Playwright E2E + axe + bundle budget; P2 batch: `listToolbar`, Sales & Purchasing search, ARIA menu/menuitem, 60+ EN labels.
+- **Still pending**: 100% EN dictionary coverage, ARIA tabpanel wiring/roving tabindex, extraction of all remaining large view modules, deeper E2E coverage beyond smoke/axe critical.
 
 ## 10. Implemented — P0 Waves 1 (v2.70.0)
 

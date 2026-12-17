@@ -11,62 +11,50 @@ import { ADVANCED_VIEWS, isAdvancedMode } from '../domain/features.js';
 import { icon, toast, closeModal, openImagePreview, esc } from './dom.js';
 import { applyLanguage, observeLanguage, setLanguage, translateText } from './i18n.js';
 import * as login from './views/login.js';
-import * as dashboard from './views/dashboard.js';
-import * as inventory from './views/inventory.js';
-import * as movements from './views/movements.js';
-import * as transfers from './views/transfers.js';
-import * as purchasing from './views/purchasing.js';
-import * as sales from './views/sales.js';
-import * as payments from './views/payments.js';
-import * as projects from './views/projects.js';
-import * as customers from './views/customers.js';
-import * as suppliers from './views/suppliers.js';
-import * as opname from './views/opname.js';
-import * as reports from './views/reports.js';
-import * as master from './views/master.js';
-import * as simulation from './views/simulation.js';
-import * as tasks from './views/tasks.js';
-import * as samples from './views/samples.js';
-import * as settings from './views/settings.js';
-import * as orders from './views/orders.js';
-import * as production from './views/production.js';
-import * as deliveries from './views/deliveries.js';
-import * as catalog from './views/catalog.js';
-import * as guide from './views/guide.js';
-import * as scan from './views/scan.js';
 
-const VIEWS = {
-  ringkasan: dashboard,
-  tugas: tasks,
-  produksi: production,
-  stok: inventory,
-  pergerakan: movements,
-  transfer: transfers,
-  pembelian: purchasing,
-  pengiriman: deliveries,
-  penjualan: sales,
-  pembayaran: payments,
-  pesanan: orders,
-  proyek: projects,
-  pelanggan: customers,
-  pemasok: suppliers,
-  sampel: samples,
-  katalog: catalog,
-  scan,
-  opname,
-  laporan: reports,
-  master,
-  pengaturan: settings,
-  panduan: guide,
-  simulasi: simulation,
+// Route-level code splitting: only the active view's module is loaded.
+const VIEW_LOADERS = {
+  ringkasan: () => import('./views/dashboard.js'),
+  tugas: () => import('./views/tasks.js'),
+  produksi: () => import('./views/production.js'),
+  stok: () => import('./views/inventory.js'),
+  pergerakan: () => import('./views/movements.js'),
+  transfer: () => import('./views/transfers.js'),
+  pembelian: () => import('./views/purchasing.js'),
+  pengiriman: () => import('./views/deliveries.js'),
+  penjualan: () => import('./views/sales.js'),
+  pembayaran: () => import('./views/payments.js'),
+  pesanan: () => import('./views/orders.js'),
+  proyek: () => import('./views/projects.js'),
+  pelanggan: () => import('./views/customers.js'),
+  pemasok: () => import('./views/suppliers.js'),
+  sampel: () => import('./views/samples.js'),
+  katalog: () => import('./views/catalog.js'),
+  scan: () => import('./views/scan.js'),
+  opname: () => import('./views/opname.js'),
+  laporan: () => import('./views/reports.js'),
+  master: () => import('./views/master.js'),
+  pengaturan: () => import('./views/settings.js'),
+  panduan: () => import('./views/guide.js'),
+  simulasi: () => import('./views/simulation.js'),
 };
+const VIEW_NAMES = new Set(Object.keys(VIEW_LOADERS));
+const viewCache = new Map();
+let renderSeq = 0;
+
+function loadView(name) {
+  if (!viewCache.has(name)) {
+    viewCache.set(name, VIEW_LOADERS[name]());
+  }
+  return viewCache.get(name);
+}
 
 export function parseHash(hash = window.location.hash) {
   const raw = hash.replace(/^#\/?/, '') || 'ringkasan';
   const [path, search = ''] = raw.split('?');
   const [name, id = null] = path.split('/').filter(Boolean);
   const query = Object.fromEntries(new URLSearchParams(search));
-  return { name: VIEWS[name] ? name : 'ringkasan', id, query };
+  return { name: VIEW_NAMES.has(name) ? name : 'ringkasan', id, query };
 }
 
 function ctxFor(route, user = sessionUser(store.state.db.users)) {
@@ -98,7 +86,7 @@ function ctxFor(route, user = sessionUser(store.state.db.users)) {
 function focusSelectorFor(el) {
   if (!el || el === document.body) return '';
   if (el.id) return `#${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(el.id) : el.id}`;
-  for (const attr of ['data-action', 'data-tab', 'data-pay-tab', 'data-pay-sub', 'data-stock-tab', 'data-prod-tab', 'data-edit-product', 'data-edit-sku', 'data-edit-user', 'name']) {
+  for (const attr of ['data-action', 'data-tab', 'data-pay-tab', 'data-pay-sub', 'data-stock-tab', 'data-prod-tab', 'data-edit-product', 'data-edit-sku', 'data-edit-user', 'data-sales-search', 'data-po-search', 'name']) {
     const value = el.getAttribute?.(attr);
     if (value) {
       const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
@@ -122,6 +110,13 @@ function enhanceRenderedDom(route) {
   });
   document.querySelectorAll('[role="tab"]').forEach((tab) => {
     if (tab.tagName === 'BUTTON' && !tab.hasAttribute('type')) tab.setAttribute('type', 'button');
+  });
+  document.querySelectorAll('.menu-panel, [data-master-kelola-menu], [data-prod-menu], [data-pay-menu], [data-stock-more]').forEach((panel) => {
+    panel.setAttribute('role', 'menu');
+    panel.querySelectorAll('.menu-item').forEach((item) => item.setAttribute('role', 'menuitem'));
+  });
+  document.querySelectorAll('button[aria-haspopup="true"], .menu-wrap > button[aria-expanded]').forEach((btn) => {
+    btn.setAttribute('aria-haspopup', 'menu');
   });
   if (route?.name) document.documentElement.dataset.route = route.name;
 }
@@ -152,7 +147,8 @@ function maybeRemindBackup(user) {
   } catch { /* storage optional */ }
 }
 
-export function renderApp() {
+export async function renderApp() {
+  const seq = ++renderSeq;
   const app = document.getElementById('app');
   setLanguage(store.ui?.lang ?? 'id');
   const users = store.db.users.filter((u) => u.active !== false);
@@ -161,7 +157,14 @@ export function renderApp() {
 
   // Public QR landing: show stock status even when logged out.
   if (scanRoute.name === 'scan') {
-    scan.renderScan(app, scanRoute, user);
+    try {
+      const scan = await loadView('scan');
+      if (seq !== renderSeq) return;
+      scan.renderScan(app, scanRoute, user);
+    } catch (err) {
+      if (seq !== renderSeq) return;
+      app.innerHTML = `<div class="content">${errorPanel(err)}</div>`;
+    }
     return;
   }
 
@@ -268,13 +271,15 @@ export function renderApp() {
     store.setUi({ warehouseId: companyWh[0]?.id ?? 'all' }, { rerender: false });
   }
   const ctx = ctxFor(route, user);
-  const view = VIEWS[route.name];
-
+  let view = null;
   let content = '';
   try {
+    view = await loadView(route.name);
+    if (seq !== renderSeq) return;
     content = view.render(ctx);
   } catch (err) {
     console.error(err);
+    if (seq !== renderSeq) return;
     content = errorPanel(err);
   }
 
@@ -286,7 +291,7 @@ export function renderApp() {
     applyLanguage(document.body);
     mountShell(ctx);
     enhanceRenderedDom(route);
-    if (!content.startsWith('<div class="error-box"')) view.mount?.(ctx);
+    if (view && !content.startsWith('<div class="error-box"')) view.mount?.(ctx);
     if (focusSelector) {
       const nextFocus = app.querySelector(focusSelector);
       if (nextFocus && nextFocus !== document.activeElement) nextFocus.focus({ preventScroll: true });
@@ -310,6 +315,7 @@ export function go(hash) {
 
 export async function start() {
   store.init();
+  await store.hydrate();
   observeLanguage(() => store.ui?.lang ?? 'id');
   // Server auth is detected once; if the API is absent this stays a local-only
   // device (offline/demo fallback). Cloud sync is never started before login.
@@ -326,11 +332,12 @@ export async function start() {
       maybeRemindBackup(user);
     }
   }
-  store.subscribe(() => renderApp());
+  store.subscribe(() => { renderApp(); });
   window.addEventListener('hashchange', () => {
-    renderApp();
-    document.getElementById('main')?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    renderApp().then(() => {
+      document.getElementById('main')?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
   });
   window.addEventListener('lajur:storage-error', () => {
     toast('Penyimpanan lokal penuh atau diblokir. Perubahan terakhir belum tersimpan di perangkat — segera ekspor backup JSON dan hapus foto/lampiran lama.', {

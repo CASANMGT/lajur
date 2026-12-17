@@ -11,3 +11,5 @@ server/data/
 .vercel
 .neon
 public/
+test-results/
+playwright-report/

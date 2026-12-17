@@ -16,7 +16,7 @@ import {
 import { attachmentMeta } from '../../domain/attachments.js';
 import { settingsOf } from '../../domain/settings.js';
 import { isAdvancedMode } from '../../domain/features.js';
-import { pageHead, statCard, warehouseOf, can, warehouseOptions, roleHint } from './common.js';
+import { listToolbar, pageHead, statCard, warehouseOf, can, warehouseOptions, roleHint } from './common.js';
 import { latestFxRate, latestSupplierPrice } from '../../domain/pricing.js';
 import {
   IPO_STATUS, cancelInternalPO, createInternalPO, internalPOsForCompany, internalPriceOf,
@@ -25,6 +25,7 @@ import {
 import { printPoHtml } from './print.js';
 
 let tab = 'daftar';
+let poSearch = '';
 const TAB_ALIASES = { po: 'daftar', buat: 'daftar', internal: 'daftar', pengiriman: 'daftar', tagihan: 'daftar' };
 
 export function render(ctx) {
@@ -81,8 +82,15 @@ export function render(ctx) {
 function renderPoTab(ctx) {
   const { db } = ctx;
   const showMoney = ctx.role === 'manager';
-  const rows = [...db.purchaseOrders].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const poQuery = poSearch.trim().toLowerCase();
+  const rows = [...db.purchaseOrders]
+    .filter((po) => !poQuery || `${po.id} ${po.supplierName} ${po.date} ${po.expectedDate} ${po.status} ${fmt.money(po.total)}`.toLowerCase().includes(poQuery))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
   return `<section class="card">
+    ${listToolbar({
+      searchAttr: 'data-po-search', searchValue: poSearch,
+      placeholder: 'Cari PO, pemasok, status…', label: 'Cari purchase order',
+    })}
     <div class="table-wrap desktop-table">
       <table class="data">
         <thead><tr><th>PO</th><th>Pemasok</th><th class="hide-sm">Estimasi</th><th style="min-width:150px">Diterima</th>${showMoney ? '<th class="num">Total</th>' : ''}<th>Status</th></tr></thead>
@@ -1056,6 +1064,10 @@ export function mount(ctx) {
     ctx.store.emit();
   }));
   document.querySelector('[data-act="new-po"]')?.addEventListener('click', () => openCreatePo(ctx));
+  document.querySelector('[data-po-search]')?.addEventListener('input', (e) => {
+    poSearch = e.target.value;
+    ctx.store.emit();
+  });
   document.querySelector('[data-act="new-supplier-return"]')?.addEventListener('click', () => openSupplierReturn(ctx));
   document.querySelectorAll('[data-receive-po]').forEach((btn) => btn.addEventListener('click', () => {
     const po = ctx.db.purchaseOrders.find((p) => p.id === btn.dataset.receivePo);

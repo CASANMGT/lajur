@@ -1,0 +1,60 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function loginManager(page) {
+  await page.goto('/');
+  await page.locator('[data-user="u-mgr"]').click();
+  await page.locator('#login-pin').fill('2468');
+  await page.locator('.auth-form button[type="submit"]').click();
+  await expect(page.locator('h1')).toBeVisible();
+}
+
+test.describe('Lavishome smoke + accessibility', () => {
+  test('manager can login, navigate key pages and keep sidebars usable', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await loginManager(page);
+    await expect(page.locator('.version-link')).toContainText('v2.');
+    await expect(page.locator('[data-product-search], [data-cloud-panel], .kpi-strip').first()).toBeVisible();
+
+    await page.goto('/#/master?tab=produk');
+    await expect(page.locator('h1')).toContainText('Produk & Varian');
+    await expect(page.locator('.master-tabs .tab').first()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('[data-product-card]').first()).toBeVisible();
+
+    await page.goto('/#/penjualan');
+    await expect(page.locator('h1')).toContainText('Daftar penjualan');
+    await page.goto('/#/pembayaran');
+    await expect(page.locator('.pay-switch')).toBeVisible();
+    // Laporan is an advanced-mode view; switch mode as manager first.
+    await page.locator('[data-action="toggle-mode"]').click();
+    await page.goto('/#/laporan?tab=keuangan');
+    await expect(page.locator('h1')).toContainText('Laporan');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('mobile viewport has no page-level horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await loginManager(page);
+    for (const hash of ['#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran']) {
+      await page.goto(`/${hash}`);
+      await expect(page.locator('h1')).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `horizontal overflow on ${hash}`).toBeLessThanOrEqual(8);
+    }
+  });
+
+  test('critical accessibility violations are absent on dashboard and master', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/ringkasan');
+    await expect(page.locator('h1')).toBeVisible();
+    for (const hash of ['#/ringkasan', '#/master?tab=produk']) {
+      await page.goto(`/${hash}`);
+      await expect(page.locator('h1')).toBeVisible();
+      const results = await new AxeBuilder({ page }).analyze();
+      const critical = results.violations.filter((v) => v.impact === 'critical');
+      expect(critical, `critical axe violations on ${hash}: ${critical.map((v) => v.id).join(', ')}`).toEqual([]);
+    }
+  });
+});

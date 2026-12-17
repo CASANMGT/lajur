@@ -59,6 +59,14 @@ export function statCard({ label, value, valueHtml = '', meta = '', metaHtml = '
   </div>`;
 }
 
+/** Shared responsive list/search toolbar used across transaction lists. */
+export function listToolbar({ searchAttr, searchValue = '', placeholder = 'Cari…', label = 'Cari data', children = '' }) {
+  return `<div class="pay-filters list-toolbar" role="search">
+    <div class="pay-search-wrap">${icon('search')}<input class="input" type="search" ${searchAttr} value="${esc(searchValue)}" placeholder="${esc(placeholder)}" aria-label="${esc(label)}" /></div>
+    ${children}
+  </div>`;
+}
+
 export function warehouseOptions(db, selected, { includeAll = false, includeInactive = false, companyId = null } = {}) {
   const all = includeAll
     ? `<option value="all" ${selected === 'all' ? 'selected' : ''}>Semua gudang</option>`

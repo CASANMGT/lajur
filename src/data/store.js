@@ -10,6 +10,7 @@ import { purgeSheerData } from '../domain/cleanup.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { SCHEMA_VERSION } from '../version.js';
 import { exportBackup, importBackup as restoreBackup } from './backup.js';
+import { getDataset as idbGetDataset, putDataset as idbPutDataset } from './idb.js';
 
 const PREFIX = 'lajur.v2';
 const keys = {
@@ -56,19 +57,31 @@ const state = {
   listeners: new Set(),
 };
 
+const savedAtKey = (dataset) => `${keys[dataset]}.savedAt`;
+
+function markLocalSaved(dataset) {
+  try { localStorage.setItem(savedAtKey(dataset), String(Date.now())); } catch { /* ignore */ }
+}
+
 function persist(dataset = state.dataset) {
-  if (!storage.available) return false;
-  let ok = true;
-  try {
-    localStorage.setItem(keys[dataset], JSON.stringify(state.db));
-    if (dataset === state.dataset) storage.lastError = null;
-  } catch (err) {
-    storage.lastError = err;
-    ok = false;
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('lajur:storage-error', { detail: { dataset, error: err } }));
+  const snapshot = state.db;
+  let ok = false;
+  if (storage.available) {
+    try {
+      localStorage.setItem(keys[dataset], JSON.stringify(snapshot));
+      markLocalSaved(dataset);
+      if (dataset === state.dataset) storage.lastError = null;
+      ok = true;
+    } catch (err) {
+      storage.lastError = err;
+      ok = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('lajur:storage-error', { detail: { dataset, error: err } }));
+      }
     }
   }
+  // Durable local copy in IndexedDB (with image attachments split into blobs).
+  idbPutDataset(dataset, snapshot).catch(() => {});
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('lajur:persist', { detail: { dataset, ok } }));
   }
@@ -726,6 +739,7 @@ function loadDataset(dataset) {
     if (storage.available) {
       try {
         localStorage.setItem(keys[dataset], JSON.stringify(db));
+        markLocalSaved(dataset);
       } catch (err) {
         storage.lastError = err;
       }
@@ -737,6 +751,7 @@ function loadDataset(dataset) {
       if (db.meta.version !== previous && storage.available) {
         try {
           localStorage.setItem(keys[dataset], JSON.stringify(db));
+          markLocalSaved(dataset);
         } catch (err) {
           storage.lastError = err;
         }
@@ -773,6 +788,26 @@ export const store = {
   },
   get loadedFromSeed() {
     return Boolean(state.loadedFromSeed);
+  },
+
+  /**
+   * Hydrate local dataset from IndexedDB when it is newer than the
+   * localStorage cache (e.g. localStorage was full on the last save).
+   */
+  async hydrate() {
+    if (state.dataset !== 'main') return false;
+    let localTs = 0;
+    try { localTs = Number(localStorage.getItem(savedAtKey('main')) || 0); } catch { /* ignore */ }
+    const remote = await idbGetDataset('main');
+    if (!remote || !remote.value || remote.savedAt <= localTs) return false;
+    state.db = remote.value;
+    state.loadedFromSeed = false;
+    try {
+      localStorage.setItem(keys.main, JSON.stringify(remote.value));
+      localStorage.setItem(savedAtKey('main'), String(remote.savedAt));
+      storage.lastError = null;
+    } catch { /* keep IDB copy as durable source */ }
+    return true;
   },
 
   subscribe(fn) {

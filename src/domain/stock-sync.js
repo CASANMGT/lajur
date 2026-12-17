@@ -28,7 +28,7 @@ export const STOCK_SYNC_META = {
 const slug = (value) => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function stockPlanUrl() {
-  return new URL('../data/stock-13nov2026.json', import.meta.url);
+  return '/src/data/stock-13nov2026.json';
 }
 
 export function stockSyncSummary(db, plan = STOCK_SYNC_META) {

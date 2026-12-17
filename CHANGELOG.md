@@ -2,6 +2,42 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.72.0] – 2026-12-17
+
+**Release name: P1-4/P1-5/P1-8: IndexedDB, Bundler & CI.** Menutup item P1-4, P1-5, P1-8, search/filter UX P2, ARIA menu, i18n batch, serta CI E2E/axe/bundle budget.
+
+### P1-4 IndexedDB + attachment blob
+- `src/data/idb.js`: database `lajur-idb` (`kv`, `blobs`); dataset disimpan di IndexedDB, gambar base64 (`image`, `proofImage`, `photo`, `awbImage`, `logo`) dipisah menjadi **Blob** di object store `blobs` dan dikembalikan otomatis saat load.
+- `store.persist()` menulis localStorage + IndexedDB (async); `store.hydrate()` dipanggil saat boot untuk memakai salinan IndexedDB terbaru bila localStorage gagal/kuota penuh; timestamp `savedAt` per dataset menjaga urutan.
+- localStorage tetap bootstrap/fallback cepat; error quota tetap memunculkan banner/toast.
+
+### P1-5 Bundler, code splitting, minify, hash cache
+- Build memakai **esbuild**: entry `main.[hash].js` ±69 KB, **53 lazy route chunks** (max ±98 KB), CSS tokens/app diminify + hash.
+- Router memakai dynamic `import()` per route dengan cache + render sequence guard; hanya modul view aktif yang dimuat.
+- `public/index.html` memuat bundle & CSS ber-hash; `vercel.json` memberi `Cache-Control: public, max-age=31536000, immutable` untuk `/assets/build/*` dan `/assets/fonts/*`.
+- Static runtime assets (vendor, `print-doc.js`, stock JSON, fonts, fallback CSS) tetap disalin; `tools/build.mjs` gagal jika input hilang atau ada key cloud tertanam.
+- `tools/bundle-budget.mjs` + `npm run budget`: entry ≤140 KB, CSS ≤140 KB, initial JS+CSS ≤320 KB, chunk ≤200 KB; hasil kini entry 69 KB, CSS 65 KB, initial 134 KB, max chunk 98 KB.
+
+### P1-8 CI E2E/axe/bundle budget
+- Playwright + `@axe-core/playwright`; `playwright.config.mjs`, `e2e/smoke.spec.mjs` menjalankan server build statis:
+  - login manajer, navigasi Produk & Varian/Penjualan/Pembayaran/Laporan (mode lanjutan), tanpa page error;
+  - 360×740 mobile tanpa horizontal overflow;
+  - axe critical violations nihil di Dashboard & Produk.
+- GitHub Actions `ci.yml`: `npm ci` → `npm run build` (unit + check + render + build + bundle budget) → install Chromium → `npm run test:e2e`.
+- `@playwright/test` & `@axe-core/playwright` masuk devDependencies; `npm audit --omit=dev` 0.
+
+### P2
+- Komponen `listToolbar` di `common.js`; dipakai pencarian **Penjualan** (faktur/pelanggan/tanggal) dan **Pembelian** (PO/pemasok/status/tanggal) dengan filter langsung + fokus dipertahankan.
+- Role ARIA `menu`/`menuitem` untuk menu panel; 60+ entri kamus EN tambahan untuk label transaksi/toolbar/status umum; CSS/UX search bar responsive.
+- Sisa dekomposisi view besar & i18n 100% tetap backlog P2 berikutnya.
+
+### Verification
+- `npm run build`: **134 tests pass**, module 70/70, render check ok, bundle budget ok.
+- `npm run test:e2e`: **3 passed** (Playwright + axe).
+- Release live diverifikasi setelah deploy.
+
+---
+
 ## [2.71.0] – 2026-12-17
 
 **Release name: P1/P2: Data Integrity, Aksesibilitas & Performa.** Menyelesaikan temuan data fungsional C4–L1, scoping PT, aksesibilitas/mobile, UX, serta sebagian performa & code health.
