@@ -35,6 +35,8 @@ export function render(ctx) {
     ...(prefs.productionEnabled ? [['produksi', 'Produksi & payroll']] : []),
     ['keuangan', 'Keuangan'], ['kontrol', 'Kontrol & audit'],
   ];
+  const requestedTab = ctx.route?.query?.tab;
+  if (requestedTab && tabs.some(([k]) => k === requestedTab)) tab = requestedTab;
   if (!tabs.some(([k]) => k === tab)) tab = 'persediaan';
 
   return `
@@ -46,8 +48,8 @@ export function render(ctx) {
     })}
     <div class="notice notice-info" style="margin-bottom:14px">${icon('alert')}<div><strong>Laporan keuangan bersifat perusahaan.</strong> Laba per gudang memerlukan kebijakan atribusi eksplisit; transfer internal tidak pernah menghasilkan laba. Angka di sini adalah ringkasan manajemen, bukan laporan pajak/akuntansi lengkap.</div></div>
 
-    <div class="tabs" role="tablist">
-      ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
+    <div class="tabs" role="tablist" aria-label="Jenis laporan">
+      ${tabs.map(([k, label]) => `<button class="tab" type="button" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
 
     ${tab === 'persediaan' ? renderStock(ctx, value) : ''}
@@ -347,6 +349,7 @@ function renderControl(ctx) {
 export function mount(ctx) {
   document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
     tab = btn.dataset.tab;
+    history.replaceState(null, '', `#/laporan?tab=${encodeURIComponent(tab)}`);
     ctx.store.emit();
   }));
   document.querySelector('[data-act="export-stock"]')?.addEventListener('click', () => {

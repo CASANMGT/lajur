@@ -28,7 +28,7 @@
   --muted-2: #67747c;
 
   --line: #e4ded2;
-  --line-strong: #cfc6b6;
+  --line-strong: #8f8677;
   --line-dark: #2b4553;
 
   --ok: #3c6b4f;
@@ -82,7 +82,9 @@
 
   --sidebar-w: 252px;
   --topbar-h: 64px;
-  --focus: 0 0 0 3px rgba(77, 122, 120, 0.35);
+  --focus-ring: #2c5f5c;
+  --focus-ring-dark: #9fd0c8;
+  --focus: 0 0 0 3px rgba(44, 95, 92, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -64,10 +64,14 @@ export function render(ctx) {
     <div class="tabs" role="tablist">
       ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
-    ${tab === 'daftar' ? `<div class="kpi-strip" style="margin-bottom:16px">
+    ${tab === 'daftar' ? `<div class="kpi-strip cols-3" style="margin-bottom:16px">
       ${statCard({ label: 'PO berjalan', value: String(db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length), meta: 'Belum diterima lengkap' })}
       ${statCard({ label: 'Menunggu persetujuan', value: String(db.purchaseOrders.filter((p) => p.status === 'draft').length), meta: 'Draf PO' })}
-      ${showFinance ? '' : statCard({ label: 'Penerimaan', value: String(db.goodsReceipts.length), meta: 'Dokumen GR tersimpan' })}
+      ${statCard({
+        label: showFinance ? 'Nilai PO' : 'Penerimaan',
+        value: showFinance ? fmt.money(db.purchaseOrders.reduce((a, p) => a + Number(p.total || 0), 0)) : String(db.goodsReceipts.length),
+        meta: showFinance ? 'Total seluruh PO' : 'Dokumen GR tersimpan',
+      })}
     </div>` : ''}
     ${tab === 'daftar' ? renderPoTab(ctx)
       : tab === 'penerimaan' ? renderReceiptTab(ctx)
@@ -95,7 +99,7 @@ function renderPoTab(ctx) {
             ${showMoney ? `<td class="num">${fmt.money(po.total)}</td>` : ''}
             <td>${badge(PO_STATUS[po.status].label, PO_STATUS[po.status].tone)}</td>
           </tr>`;
-        }).join('')}</tbody>
+        }).join('') || `<tr><td colspan="${showMoney ? 6 : 5}"><div class="empty">${icon('receipt')}<strong>Belum ada PO</strong><p>Klik Buat PO untuk menambah pesanan pembelian.</p></div></td></tr>`}</tbody>
       </table>
     </div>
     <div class="mobile-cards">
@@ -104,7 +108,7 @@ function renderPoTab(ctx) {
         <div class="small strong">${esc(po.supplierName)}</div>
         <div class="xs muted">Estimasi ${esc(po.expectedDate)} · ${esc(po.note || '')}</div>
         <div class="grid3">${showMoney ? `<div class="kv"><span>Total</span><strong>${fmt.money(po.total)}</strong></div>` : ''}<div class="kv"><span>Baris</span><strong>${po.lines.length}</strong></div><div class="kv"><span>Status</span><strong>${esc(PO_STATUS[po.status].label)}</strong></div></div>
-      </a>`).join('')}
+      </a>`).join('') || `<div class="empty">${icon('receipt')}<strong>Belum ada PO</strong><p>Klik Buat PO untuk menambah pesanan pembelian.</p></div>`}
     </div>
   </section>`;
 }

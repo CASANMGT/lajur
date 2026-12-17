@@ -243,6 +243,14 @@ Tick what should be implemented first; reply with the IDs (e.g. “Approve P0-1,
 
 ---
 
+## 10a. Implemented — P1/P2 & Data Integrity (v2.71.0)
+
+- **Data integrity C4–L1**: project part ledgers, per-PT sample stock, internal transfer freeze + movements, payment manager/PT audit, supplier/customer return hardening, PT ownership persistence, stock-sync protection, roll transitions, net reports/month keys, price validation, delivery partial patch, production freeze/QC, sequence IDs.
+- **P1-1**: warehouse selector, dashboard payables/receivables, orders and sample stocks scoped by user's PT.
+- **A11y/mobile/UX**: dialog/image/nav focus traps + `inert`, alert error focus, real cancel button, keyboard row/tab/menu support, focus preservation, focusable tables, contrast/focus ring tokens, 44px touch targets, 16px select, KPI wrapping, mobile filter wrap/topbar compaction/safe areas, mobile empty states, KPI grid counts, invoice mobile status parity, URL-persistent Laporan tabs.
+- **Performance/code health**: `byId` WeakMap cache, migrate gate, single-pass monthlySales, per-toast timers, QR scanner cancellation/throttle/downscale; QR scanner listener cleanup.
+- **Still pending (P2/P1 remainder)**: full route-level code splitting/minify, IndexedDB/attachment blob storage (P1-4), complete ARIA tabpanel/menu roles, full i18n EN dictionary, shared PageHead/ListToolbar component extraction, E2E Playwright/axe CI, remaining view decomposition.
+
 ## 10. Implemented — P0 Waves 1 (v2.70.0)
 
 Owner approved **P0-1, P0-2, P0-3, P0-4**; all four are implemented and live in **v2.70.0**:

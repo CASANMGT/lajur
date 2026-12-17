@@ -140,17 +140,15 @@ export function amountCell(mm, pcs) {
 /* Toasts                                                                     */
 /* -------------------------------------------------------------------------- */
 
-let toastTimer = 0;
-
 export function toast(message, { tone = 'info', title = '' } = {}) {
   const region = document.getElementById('toast-region');
   if (!region) return;
+  while (region.children.length >= 4) region.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = `toast ${tone === 'error' ? 'error' : tone === 'success' ? 'success' : ''}`;
   el.innerHTML = `${icon(tone === 'error' ? 'alert' : 'check')}<div>${title ? `<strong>${esc(title)}</strong>` : ''}<span>${esc(message)}</span></div>`;
   region.append(el);
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
+  window.setTimeout(() => {
     el.style.opacity = '0';
     el.style.transform = 'translateY(6px)';
     el.style.transition = 'opacity 180ms ease, transform 180ms ease';
@@ -167,12 +165,45 @@ let activeModal = null;
 let activeKeyHandler = null;
 let activeOnClose = null;
 
+function setBackgroundInert(inert) {
+  const app = document.getElementById('app');
+  if (!app) return;
+  if (inert) app.setAttribute('inert', '');
+  else app.removeAttribute('inert');
+}
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function focusToggle(modal, e) {
+  const focusables = [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => !el.disabled && el.offsetParent !== null);
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (!modal.contains(active)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+    return;
+  }
+  if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 export function closeModal() {
   const root = document.getElementById('modal-root');
   if (!root) return;
   root.innerHTML = '';
   activeModal = null;
   document.body.style.overflow = '';
+  setBackgroundInert(false);
   if (activeKeyHandler) {
     document.removeEventListener('keydown', activeKeyHandler);
     activeKeyHandler = null;
@@ -214,11 +245,11 @@ export function openModal({
         </div>
         <form novalidate>
           <div class="modal-body">
-            <div data-modal-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
+            <div data-modal-error class="notice notice-danger" role="alert" tabindex="-1" hidden style="margin-bottom:12px"></div>
             ${body}
           </div>
           <div class="modal-foot">
-            <a class="btn btn-ghost" data-modal-close href="javascript:void(0)">${esc(cancelLabel)}</a>
+            <button class="btn btn-ghost" type="button" data-modal-close>${esc(cancelLabel)}</button>
             ${extraFooter}
             <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="submit">${esc(submitLabel)}</button>
           </div>
@@ -234,6 +265,7 @@ export function openModal({
   activeModal = { close };
 
   document.body.style.overflow = 'hidden';
+  setBackgroundInert(true);
 
   root.querySelectorAll('[data-modal-close]').forEach((btn) => btn.addEventListener('click', close));
   wrap.addEventListener('mousedown', (e) => {
@@ -246,20 +278,7 @@ export function openModal({
       close();
       return;
     }
-    if (e.key === 'Tab') {
-      const focusables = [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
-        .filter((el) => !el.disabled && el.offsetParent !== null);
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
+    if (e.key === 'Tab') focusToggle(modal, e);
   };
   document.addEventListener('keydown', onKey);
   activeKeyHandler = onKey;
@@ -285,7 +304,8 @@ export function openModal({
           err.detail ? `<div class="xs">${esc(typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))}</div>` : ''
         }</div>`;
         errorBox.hidden = false;
-        errorBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        errorBox.focus({ preventScroll: true });
+        errorBox.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       } finally {
         submit?.removeAttribute('disabled');
       }
@@ -324,7 +344,7 @@ export function openDrawer({
       </div>
       <form novalidate>
         <div class="drawer-body">
-          <div data-modal-error class="notice notice-danger" hidden style="margin-bottom:12px"></div>
+          <div data-modal-error class="notice notice-danger" role="alert" tabindex="-1" hidden style="margin-bottom:12px"></div>
           ${body}
         </div>
         <div class="drawer-foot">
@@ -342,6 +362,7 @@ export function openDrawer({
   const close = () => closeModal();
   activeModal = { close };
   document.body.style.overflow = 'hidden';
+  setBackgroundInert(true);
   window.requestAnimationFrame(() => {
     scrim?.classList.add('open');
     drawer?.classList.add('open');
@@ -356,20 +377,7 @@ export function openDrawer({
       close();
       return;
     }
-    if (e.key === 'Tab') {
-      const focusables = [...drawer.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
-        .filter((el) => !el.disabled && el.offsetParent !== null);
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
+    if (e.key === 'Tab') focusToggle(drawer, e);
   };
   document.addEventListener('keydown', onKey);
   activeKeyHandler = onKey;
@@ -395,7 +403,8 @@ export function openDrawer({
           err.detail ? `<div class="xs">${esc(typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))}</div>` : ''
         }</div>`;
         errorBox.hidden = false;
-        errorBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        errorBox.focus({ preventScroll: true });
+        errorBox.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       } finally {
         submit?.removeAttribute('disabled');
       }
@@ -426,7 +435,9 @@ export function openImagePreview({ src, alt = '', title = 'Pratinjau gambar' } =
       </div>
     </div>`;
   document.body.style.overflow = 'hidden';
+  setBackgroundInert(true);
   const wrap = root.querySelector('[data-modal-wrap]');
+  const modal = root.querySelector('.modal');
   const close = () => closeModal();
   activeModal = { close };
   root.querySelectorAll('[data-modal-close]').forEach((btn) => btn.addEventListener('click', close));
@@ -435,7 +446,9 @@ export function openImagePreview({ src, alt = '', title = 'Pratinjau gambar' } =
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
+      return;
     }
+    if (e.key === 'Tab' && modal) focusToggle(modal, e);
   };
   document.addEventListener('keydown', onKey);
   activeKeyHandler = onKey;

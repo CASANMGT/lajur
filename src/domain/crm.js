@@ -174,8 +174,23 @@ export function sampleStocksOf(db, collectionId = null) {
   return (db.sampleStocks ?? []).filter((s) => !collectionId || s.collectionId === collectionId);
 }
 
-export function sampleStockForCollection(db, collectionId) {
-  return (db.sampleStocks ?? []).find((s) => s.collectionId === collectionId) ?? null;
+export function sampleStockKey(collectionId, companyId = 'co-jkt', warehouseId = 'wh-jkt') {
+  return `${collectionId}|${companyId || 'co-jkt'}|${warehouseId || 'wh-jkt'}`;
+}
+
+export function sampleStockCompany(db, stock) {
+  if (!stock) return '';
+  return stock.companyId
+    ?? byId(db.warehouses, stock.warehouseId)?.companyId
+    ?? (/bali/i.test(String(stock.location ?? '')) ? 'co-bali' : 'co-jkt');
+}
+
+export function sampleStockForCollection(db, collectionId, { companyId = null, warehouseId = null } = {}) {
+  return (db.sampleStocks ?? []).find((s) => (
+    s.collectionId === collectionId
+    && (!companyId || sampleStockCompany(db, s) === companyId)
+    && (!warehouseId || (s.warehouseId ?? 'wh-jkt') === warehouseId)
+  )) ?? null;
 }
 
 /** Bali can request sample stock held by another PT, free or paid. */
@@ -219,18 +234,23 @@ export function decideSampleRequest(db, { id, approve = true, note = '', user })
   const request = (db.sampleRequests ?? []).find((r) => r.id === id);
   assert(request, 'SAMPLE_REQUEST_NOT_FOUND', 'Permintaan sample tidak ditemukan.');
   assert(request.status === 'requested', 'INVALID_STATUS', 'Permintaan ini sudah diputuskan.');
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer PT sumber yang dapat memutuskan permintaan sample.');
+  assert(!user?.companyId || user.companyId === request.fromCompanyId, 'FORBIDDEN', 'Permintaan sample hanya dapat diputuskan oleh PT sumber.');
   const stock = getSampleStock(db, request.stockId);
   assert(stock, 'SAMPLE_STOCK_NOT_FOUND', 'Stok sample sumber tidak ditemukan.');
+  assert(sampleStockCompany(db, stock) === request.fromCompanyId, 'SAMPLE_STOCK_OWNERSHIP', 'Stok sample bukan milik PT sumber.');
   if (approve) {
     assert(stock.qty >= request.qty, 'INSUFFICIENT_SAMPLE', 'Stok sample sumber sudah berkurang.');
     stock.qty -= request.qty;
     let target = (db.sampleStocks ?? []).find((s) => (
       s.collectionId === request.collectionId
-      && (s.warehouseId === request.toWarehouseId || (s.companyId ?? 'co-jkt') === request.toCompanyId)
+      && sampleStockCompany(db, s) === request.toCompanyId
+      && (s.warehouseId ?? 'wh-jkt') === request.toWarehouseId
       && s.active !== false
     ));
     if (target) {
       target.qty += request.qty;
+      target.companyId = request.toCompanyId;
     } else {
       const collection = byId(db.collections, request.collectionId);
       target = {
@@ -245,6 +265,7 @@ export function decideSampleRequest(db, { id, approve = true, note = '', user })
         sampleDeposit: collection?.sampleDeposit ?? 0,
         active: true,
         procurements: [],
+        history: [],
         notes: `Transfer sample dari ${request.fromCompanyId}.`,
       };
       db.sampleStocks.push(target);
@@ -271,13 +292,17 @@ export function procureSampleStock(db, {
 }) {
   const collection = byId(db.collections, collectionId);
   assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
-  if (warehouseId) assert(byId(db.warehouses, warehouseId), 'WAREHOUSE_NOT_FOUND', 'Gudang sample tidak ditemukan.');
+  const targetWarehouseId = warehouseId || 'wh-jkt';
+  const warehouse = byId(db.warehouses, targetWarehouseId);
+  if (targetWarehouseId) assert(warehouse, 'WAREHOUSE_NOT_FOUND', 'Gudang sample tidak ditemukan.');
+  const companyId = warehouse?.companyId ?? 'co-jkt';
+  if (user?.companyId && user.role !== 'manager') assert(user.companyId === companyId, 'FORBIDDEN', 'Gudang sample bukan milik PT Anda.');
   const count = Math.round(Number(qty));
   assert(count > 0, 'INVALID_QTY', 'Jumlah buku sample dari pabrik harus lebih dari 0 pcs.');
   const cost = Math.max(0, Math.round(Number(unitCost) || 0));
   if (supplierId) assert(byId(db.suppliers, supplierId), 'SUPPLIER_NOT_FOUND', 'Pemasok tidak ditemukan.');
   db.sampleStocks = db.sampleStocks ?? [];
-  let stock = sampleStockForCollection(db, collectionId);
+  let stock = sampleStockForCollection(db, collectionId, { companyId, warehouseId: targetWarehouseId });
   if (!stock) {
     stock = {
       id: nextId(db, 'sampleStock', 'SS', 4),
@@ -288,15 +313,17 @@ export function procureSampleStock(db, {
       samplePrice: collection.samplePrice ?? 0,
       sampleDeposit: collection.sampleDeposit ?? 0,
       unitCost: 0,
-      warehouseId: warehouseId || 'wh-jkt',
-      companyId: byId(db.warehouses, warehouseId || 'wh-jkt')?.companyId ?? 'co-jkt',
-      location: String(location ?? '').trim() || byId(db.warehouses, warehouseId)?.name || 'Gudang Pusat Jakarta',
+      warehouseId: targetWarehouseId,
+      companyId,
+      location: String(location ?? '').trim() || warehouse?.name || 'Gudang Pusat Jakarta',
       procurements: [],
       updatedAt: isoNow(),
       history: [],
     };
     db.sampleStocks.push(stock);
   }
+  stock.companyId = companyId;
+  stock.warehouseId = targetWarehouseId;
   const previousQty = Number(stock.qty) || 0;
   const previousCost = Number(stock.unitCost) || 0;
   stock.qty = previousQty + count;
@@ -343,15 +370,17 @@ export function updateSampleStock(db, {
   const nextDeposit = Math.max(0, Math.round(Number(sampleDeposit ?? stock.sampleDeposit) || 0));
   const nextMin = Math.max(0, Math.round(Number(minQty ?? stock.minQty) || 0));
   if (warehouseId) assert(byId(db.warehouses, warehouseId), 'WAREHOUSE_NOT_FOUND', 'Gudang sample tidak ditemukan.');
+  const nextWarehouseId = warehouseId || stock.warehouseId || 'wh-jkt';
+  const nextCompanyId = byId(db.warehouses, nextWarehouseId)?.companyId ?? stock.companyId ?? 'co-jkt';
   Object.assign(stock, {
     qty: nextQty,
     samplePrice: nextPrice,
     sampleDeposit: nextDeposit,
     minQty: nextMin,
+    warehouseId: nextWarehouseId,
+    companyId: nextCompanyId,
     photo: removePhoto ? '' : (photo ? String(photo) : (stock.photo ?? '')),
-    warehouseId: warehouseId || stock.warehouseId || 'wh-jkt',
-    companyId: byId(db.warehouses, warehouseId || stock.warehouseId || 'wh-jkt')?.companyId ?? stock.companyId ?? 'co-jkt',
-    location: String(location ?? '').trim() || byId(db.warehouses, warehouseId || stock.warehouseId)?.name || stock.location,
+    location: String(location ?? '').trim() || byId(db.warehouses, nextWarehouseId)?.name || stock.location,
     updatedAt: isoNow(),
   });
   if (collection) {
@@ -446,6 +475,8 @@ export function createSample(db, {
     stock = getSampleStock(db, fromStockId);
     assert(stock, 'SAMPLE_STOCK_NOT_FOUND', 'Stok sample tidak ditemukan.');
     assert(stock.qty > 0, 'SAMPLE_STOCK_EMPTY', 'Stok sample sudah habis.');
+    assert(!user?.companyId || sampleStockCompany(db, stock) === user.companyId, 'SAMPLE_STOCK_OWNERSHIP',
+      'Stok sample ini milik PT lain. Ajukan transfer sample ke PT asal.');
     collectionId = stock.collectionId;
     const collectionSku = db.skus.find((s) => s.collectionId === stock.collectionId && s.active !== false);
     resolvedSkuId = stock.skuId ?? collectionSku?.id ?? null;
@@ -573,8 +604,8 @@ export function createSampleBook(db, {
   const built = items.map((item) => {
     const stock = item.stockId
       ? getSampleStock(db, item.stockId)
-      : sampleStockForCollection(db, item.collectionId);
-    assert(stock, 'SAMPLE_STOCK_NOT_FOUND', 'Stok sample koleksi tidak ditemukan.');
+      : sampleStockForCollection(db, item.collectionId, { companyId: user?.companyId ?? null, warehouseId: item.warehouseId ?? null });
+    assert(stock, 'SAMPLE_STOCK_NOT_FOUND', 'Stok sample koleksi tidak ditemukan di PT/gudang Anda.');
     assert(stock.qty > 0, 'SAMPLE_STOCK_EMPTY', `Stok sample ${stock.id} habis.`);
     const sample = createSample(db, {
       customerId,

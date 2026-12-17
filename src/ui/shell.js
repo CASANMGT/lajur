@@ -261,8 +261,9 @@ export function renderShell(ctx, contentHtml) {
               ${icon('pin')}
               <label class="sr-only" for="warehouse-select">Gudang aktif</label>
               <select id="warehouse-select" data-action="warehouse-select">
-                ${activeWarehouses(db).map((w) => `<option value="${w.id}" ${ui.warehouseId === w.id ? 'selected' : ''}>${esc(w.code)} · ${esc(w.name.replace('Gudang ', ''))} · ${esc((db.companies ?? []).find((c) => c.id === w.companyId)?.code ?? '')}</option>`).join('')}
-                <option value="all" ${ui.warehouseId === 'all' ? 'selected' : ''}>Semua gudang</option>
+                ${activeWarehouses(db)
+                  .filter((w) => !ctx.companyId || (w.companyId ?? 'co-jkt') === ctx.companyId)
+                  .map((w) => `<option value="${w.id}" ${ui.warehouseId === w.id ? 'selected' : ''}>${esc(w.code)} · ${esc(w.name.replace('Gudang ', ''))} · ${esc((db.companies ?? []).find((c) => c.id === w.companyId)?.code ?? '')}</option>`).join('')}
               </select>
             </div>
             ${role === 'manager' ? `<button class="btn ${advanced ? 'btn-copper' : 'btn-ghost'} btn-sm hide-sm" type="button" data-action="toggle-mode" title="Ganti mode operasi">${icon('layers')} Mode ${esc(modeLabel(db))}</button>` : ''}
@@ -545,14 +546,22 @@ export function mountShell(ctx) {
   const scrim = document.getElementById('nav-scrim');
   const toggle = document.querySelector('[data-action="toggle-nav"]');
 
-  const setNav = (open) => {
+  const setNav = (open, { restoreFocus = true } = {}) => {
     if (!sidebar) return;
     sidebar.classList.toggle('open', open);
     if (scrim) scrim.hidden = !open;
-    if (toggle) toggle.setAttribute('aria-expanded', String(open));
+    const main = document.getElementById('main');
+    if (main) {
+      if (open) main.setAttribute('inert', '');
+      else main.removeAttribute('inert');
+    }
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Tutup navigasi' : 'Buka navigasi');
+    }
     document.body.style.overflow = open ? 'hidden' : '';
     if (open) sidebar.querySelector('a, button')?.focus();
-    else toggle?.focus();
+    else if (restoreFocus) toggle?.focus();
   };
 
   toggle?.addEventListener('click', () => setNav(!sidebar.classList.contains('open')));
@@ -567,10 +576,21 @@ export function mountShell(ctx) {
     if (open) openNavGroups.add(key);
     else openNavGroups.delete(key);
   }));
-  sidebar?.querySelectorAll('.nav-link').forEach((link) => link.addEventListener('click', () => setNav(false)));
+  sidebar?.querySelectorAll('.nav-link').forEach((link) => link.addEventListener('click', () => setNav(false, { restoreFocus: false })));
   if (window.__lajurNavKey) document.removeEventListener('keydown', window.__lajurNavKey);
   window.__lajurNavKey = (e) => {
-    if (e.key === 'Escape' && sidebar?.classList.contains('open')) setNav(false);
+    if (!sidebar?.classList.contains('open')) return;
+    if (e.key === 'Escape') { setNav(false); return; }
+    if (e.key === 'Tab') {
+      const focusables = [...sidebar.querySelectorAll('a, button')].filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (!sidebar.contains(active)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    }
   };
   document.addEventListener('keydown', window.__lajurNavKey);
 

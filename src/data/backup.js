@@ -55,6 +55,16 @@ export function validateBackup(payload) {
   }
   if (errors.length) return { valid: false, errors };
 
+  for (const key of COLLECTIONS) {
+    if (!Array.isArray(db[key]) || !db[key].length) continue;
+    const seen = new Set();
+    for (const row of db[key]) {
+      const id = row?.[key === 'sequences' ? 'id' : 'id'];
+      if (!id) continue;
+      if (seen.has(id)) errors.push(`ID duplikat di ${key}: ${id}.`);
+      seen.add(id);
+    }
+  }
   const ids = (list, idKey = 'id') => new Set(list.map((x) => x[idKey]));
   const warehouses = ids(db.warehouses);
   const collections = ids(db.collections);
@@ -93,6 +103,13 @@ export function validateBackup(payload) {
   for (const p of db.partStock) {
     need(parts, p.partId, 'Spare part', 'Stok part');
     need(warehouses, p.warehouseId, 'Gudang', 'Stok part');
+    if (!Number.isFinite(Number(p.qty)) || Number(p.qty) < 0) errors.push(`Stok part ${p.partId}: qty tidak valid.`);
+    if (!Number.isFinite(Number(p.reserved ?? 0)) || Number(p.reserved ?? 0) < 0) errors.push(`Stok part ${p.partId}: reserved tidak valid.`);
+    if (Number(p.reserved ?? 0) > Number(p.qty ?? 0)) errors.push(`Stok part ${p.partId}: reservasi melebihi qty.`);
+    const ledgerSum = (p.reservations ?? []).reduce((acc, r) => acc + Number(r.qty ?? 0), 0);
+    if (p.reservations && Math.abs(ledgerSum - Number(p.reserved ?? 0)) > 0.001) {
+      errors.push(`Stok part ${p.partId}: total ledger reservasi tidak sama dengan reserved.`);
+    }
   }
   for (const inv of db.invoices) {
     need(customers, inv.customerId, 'Pelanggan', `Faktur ${inv.id}`);

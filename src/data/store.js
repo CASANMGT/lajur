@@ -220,12 +220,13 @@ export function migrate(db) {
     if (!supplier.updatedByName) supplier.updatedByName = 'Sistem';
   }
 
+  const customerCompany = (customerId) => db.customers.find((c) => c.id === customerId)?.companyId ?? 'co-jkt';
   for (const invoice of db.invoices ?? []) {
-    invoice.companyId = invoice.companyId ?? 'co-jkt';
+    invoice.companyId = invoice.companyId ?? customerCompany(invoice.customerId);
     invoice.internalCompanyId = invoice.internalCompanyId ?? null;
   }
-  for (const project of db.projects ?? []) project.companyId = project.companyId ?? 'co-jkt';
-  for (const order of db.orders ?? []) order.companyId = order.companyId ?? 'co-jkt';
+  for (const project of db.projects ?? []) project.companyId = project.companyId ?? customerCompany(project.customerId);
+  for (const order of db.orders ?? []) order.companyId = order.companyId ?? customerCompany(order.customerId);
   for (const stock of db.sampleStocks ?? []) {
     stock.companyId = stock.companyId ?? (stock.warehouseId === 'wh-bali' ? 'co-bali' : 'co-jkt');
   }
@@ -396,25 +397,30 @@ export function migrate(db) {
       if (!collectionId) continue;
       const collection = (db.collections ?? []).find((c) => c.id === collectionId);
       if (!collection) continue;
-      if (!grouped.has(collectionId)) {
-        grouped.set(collectionId, {
+      const warehouseId = stock.warehouseId
+        ?? (/bali/i.test(String(stock.location ?? '')) ? 'wh-bali' : 'wh-jkt');
+      const warehouse = (db.warehouses ?? []).find((w) => w.id === warehouseId);
+      const companyId = stock.companyId ?? warehouse?.companyId ?? (warehouseId === 'wh-bali' ? 'co-bali' : 'co-jkt');
+      const stockKey = `${collectionId}::${companyId}::${warehouseId}`;
+      if (!grouped.has(stockKey)) {
+        grouped.set(stockKey, {
           id: stock.id ?? `SS-${String((Number(db.sequences.sampleStock) || 0) + grouped.size + 1).padStart(4, '0')}`,
           collectionId,
           skuId: null,
+          companyId,
           qty: 0,
           minQty: collection.sampleMin ?? stock.minQty ?? 1,
           samplePrice: collection.samplePrice ?? stock.samplePrice ?? 0,
           sampleDeposit: collection.sampleDeposit ?? stock.sampleDeposit ?? 0,
           unitCost: Number(stock.unitCost) || 0,
-          warehouseId: stock.warehouseId
-            ?? (/bali/i.test(String(stock.location ?? '')) ? 'wh-bali' : 'wh-jkt'),
-          location: stock.location ?? 'Showroom Jakarta',
+          warehouseId,
+          location: stock.location ?? warehouse?.name ?? 'Showroom Jakarta',
           procurements: [],
           updatedAt: stock.updatedAt ?? new Date().toISOString(),
           history: [],
         });
       }
-      const row = grouped.get(collectionId);
+      const row = grouped.get(stockKey);
       row.qty += Number(stock.qty) || 0;
       row.minQty = collection.sampleMin ?? row.minQty;
       row.samplePrice = collection.samplePrice ?? row.samplePrice;
@@ -431,10 +437,11 @@ export function migrate(db) {
       let index = Number(db.sequences.sampleStock) || 0;
       for (const collection of fabricCollections) {
         index += 1;
-        grouped.set(collection.id, {
+        grouped.set(`${collection.id}::co-jkt::wh-jkt`, {
           id: `SS-${String(index).padStart(4, '0')}`,
           collectionId: collection.id,
           skuId: null,
+          companyId: 'co-jkt',
           qty: collection.sampleMin ?? 1,
           minQty: collection.sampleMin ?? 1,
           samplePrice: collection.samplePrice ?? 0,
@@ -725,12 +732,14 @@ function loadDataset(dataset) {
     }
   } else {
     const previous = db.meta?.version;
-    db = migrate(db);
-    if (db.meta.version !== previous && storage.available) {
-      try {
-        localStorage.setItem(keys[dataset], JSON.stringify(db));
-      } catch (err) {
-        storage.lastError = err;
+    if (Number(previous) !== SCHEMA_VERSION) {
+      db = migrate(db);
+      if (db.meta.version !== previous && storage.available) {
+        try {
+          localStorage.setItem(keys[dataset], JSON.stringify(db));
+        } catch (err) {
+          storage.lastError = err;
+        }
       }
     }
   }

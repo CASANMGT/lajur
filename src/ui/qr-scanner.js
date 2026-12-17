@@ -43,8 +43,8 @@ export function openQrScanner({ title = 'Scan QR', description = 'Arahkan kamera
     wide: true,
     autoFocus: false,
     body: `<div class="stack">
-      <video data-qr-video autoplay muted playsinline style="width:100%;max-height:320px;border-radius:10px;background:#172b3a;object-fit:cover"></video>
-      <p class="small" data-qr-status>Meminta izin kamera…</p>
+      <video data-qr-video autoplay muted playsinline aria-label="Pratinjau kamera scan QR" style="width:100%;max-height:320px;border-radius:10px;background:#172b3a;object-fit:cover"></video>
+      <p class="small" data-qr-status role="status" aria-live="polite">Meminta izin kamera…</p>
       ${field('Atau ketik roll ID', `<div class="row"><input class="input" name="manual" placeholder="RL-0029" /><button class="btn" type="button" data-scan-manual>${icon('scan')} Cari</button></div>`)}
       ${field('Atau upload foto QR', `<input class="input" type="file" name="qrFile" accept="image/*" />`, { hint: 'Berguna bila kamera tidak tersedia.' })}
       <div class="notice notice-info">${icon('alert')}<div>QR tag berisi URL <span class="mono">#/scan/ROLL-ID</span>.</div></div>
@@ -95,10 +95,18 @@ export function openQrScanner({ title = 'Scan QR', description = 'Arahkan kamera
       }
       let stream;
       let raf = 0;
+      let cancelled = false;
+      let lastScanAt = 0;
       let detector = null;
       let jsQR = null;
       let canvas = null;
       let context = null;
+      const cleanup = () => {
+        cancelAnimationFrame(raf);
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+        if (video) video.srcObject = null;
+      };
       (async () => {
         try {
           if (typeof window.BarcodeDetector === 'function') {
@@ -108,38 +116,51 @@ export function openQrScanner({ title = 'Scan QR', description = 'Arahkan kamera
             canvas = document.createElement('canvas');
             context = canvas.getContext('2d', { willReadFrequently: true });
           }
-          stream = await navigator.mediaDevices.getUserMedia({
+          if (cancelled) return;
+          const media = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
           });
+          if (cancelled) {
+            media.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          stream = media;
           video.srcObject = stream;
           await video.play();
+          if (cancelled) { cleanup(); return; }
           status.textContent = 'Arahkan kamera ke QR tag roll…';
-          const tick = async () => {
+          const tick = async (timestamp = 0) => {
+            if (cancelled) return;
             try {
-              if (detector) {
-                const codes = await detector.detect(video);
-                if (codes.length) { handle(codes[0].rawValue); return; }
-              } else if (jsQR && video.videoWidth) {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                context.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-                const code = jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' });
-                if (code?.data) { handle(code.data); return; }
+              if (timestamp - lastScanAt >= 160) {
+                lastScanAt = timestamp;
+                if (detector) {
+                  const codes = await detector.detect(video);
+                  if (!cancelled && codes.length) { handle(codes[0].rawValue); return; }
+                } else if (jsQR && video.videoWidth) {
+                  const maxWidth = 640;
+                  const scale = Math.min(1, maxWidth / video.videoWidth);
+                  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+                  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+                  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+                  const code = jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' });
+                  if (!cancelled && code?.data) { handle(code.data); return; }
+                }
               }
             } catch { /* keep scanning */ }
-            raf = requestAnimationFrame(tick);
+            if (!cancelled) raf = requestAnimationFrame(tick);
           };
-          tick();
+          raf = requestAnimationFrame(tick);
         } catch (err) {
+          if (cancelled) return;
           status.textContent = `Kamera tidak dapat dibuka: ${err.message}. Gunakan input manual atau upload foto QR.`;
           status.className = 'small warn';
         }
       })();
       stopCamera = () => {
-        cancelAnimationFrame(raf);
-        if (stream) stream.getTracks().forEach((track) => track.stop());
-        if (video) video.srcObject = null;
+        cancelled = true;
+        cleanup();
       };
     },
     onClose() { stopCamera(); },

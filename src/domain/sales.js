@@ -146,6 +146,7 @@ function buildFabricLine(db, input, reservationRef = null) {
       `Tersedia hanya ${availableMm(roll) / MM_PER_M} m pada ${roll.id}.`);
   }
   const unitPrice = input.unitPrice != null ? money(input.unitPrice) : sku.sellPrice;
+  assert(Number.isFinite(Number(unitPrice)) && Number(unitPrice) > 0, 'INVALID_AMOUNT', 'Harga jual kain harus lebih dari 0.');
   return {
     id: nextId(db, 'invoiceLine', 'IL', 5),
     kind: 'fabric',
@@ -172,6 +173,7 @@ function buildPartLine(db, input) {
   assert(Number.isInteger(raw) && raw > 0, 'INVALID_QTY', 'Jumlah spare part harus bilangan bulat lebih dari 0.');
   const qtyPcs = raw;
   const unitPrice = input.unitPrice != null ? money(input.unitPrice) : part.sellPrice;
+  assert(Number.isFinite(Number(unitPrice)) && Number(unitPrice) > 0, 'INVALID_AMOUNT', 'Harga jual spare part harus lebih dari 0.');
   return {
     id: nextId(db, 'invoiceLine', 'IL', 5),
     kind: 'part',
@@ -299,6 +301,7 @@ function postInternalInvoice(db, inv, { user }) {
   const destinationCompany = (db.companies ?? []).find((c) => c.id === inv.internalCompanyId);
   assert(destinationCompany, 'COMPANY_NOT_FOUND', 'PT tujuan tidak ditemukan.');
   assert(destination, 'WAREHOUSE_NOT_FOUND', `Gudang ${destinationCompany.name} belum tersedia.`);
+  assertWarehouseOpen(db, destination.id, 'Penjualan internal');
 
   for (const line of inv.lines) {
     if (line.kind === 'service') continue;
@@ -315,6 +318,8 @@ function postInternalInvoice(db, inv, { user }) {
           `Roll ${roll.id}: tersedia ${availableMm(roll) / MM_PER_M} m, diminta ${line.qtyMm / MM_PER_M} m.`);
       }
     } else {
+      assertWarehouseOpen(db, line.warehouseId, 'Penjualan internal');
+      assertWarehouseOpen(db, destination.id, 'Penjualan internal');
       const row = partStockRow(db, line.partId, line.warehouseId);
       assert(row && row.qty - (row.reserved || 0) >= line.qtyPcs, 'INSUFFICIENT_PART',
         `Stok ${line.description} tidak cukup di gudang asal.`);
@@ -348,6 +353,20 @@ function postInternalInvoice(db, inv, { user }) {
         recordMovement(db, {
           type: 'internal_sale',
           ref: inv.id,
+          warehouseId: roll.warehouseId,
+          skuId: roll.skuId,
+          rollId: roll.id,
+          qtyMm: line.qtyMm,
+          beforeMm: before,
+          afterMm: roll.currentMm,
+          unitCost: roll.costPerM,
+          value: line.unitCost * (line.qtyMm / MM_PER_M),
+          user,
+          note: `${inv.id} keluar ke ${destinationCompany.name}`,
+        });
+        recordMovement(db, {
+          type: 'internal_sale',
+          ref: inv.id,
           warehouseId: destination.id,
           skuId: roll.skuId,
           rollId: moved.id,
@@ -362,6 +381,7 @@ function postInternalInvoice(db, inv, { user }) {
         });
       } else {
         const before = roll.currentMm;
+        const sourceWarehouseId = roll.warehouseId;
         roll.warehouseId = destination.id;
         roll.bin = '';
         roll.transit = null;
@@ -371,11 +391,25 @@ function postInternalInvoice(db, inv, { user }) {
         recordMovement(db, {
           type: 'internal_sale',
           ref: inv.id,
-          warehouseId: destination.id,
+          warehouseId: sourceWarehouseId,
           skuId: roll.skuId,
           rollId: roll.id,
           qtyMm: line.qtyMm,
           beforeMm: before,
+          afterMm: 0,
+          unitCost: roll.costPerM,
+          value: line.unitCost * (line.qtyMm / MM_PER_M),
+          user,
+          note: `${inv.id} keluar ke ${destinationCompany.name}`,
+        });
+        recordMovement(db, {
+          type: 'internal_sale',
+          ref: inv.id,
+          warehouseId: destination.id,
+          skuId: roll.skuId,
+          rollId: roll.id,
+          qtyMm: line.qtyMm,
+          beforeMm: 0,
           afterMm: before,
           unitCost: roll.costPerM,
           value: line.unitCost * (line.qtyMm / MM_PER_M),
@@ -385,10 +419,22 @@ function postInternalInvoice(db, inv, { user }) {
       }
     } else {
       const source = partStockRow(db, line.partId, line.warehouseId);
+      const sourceWarehouseId = line.warehouseId;
       source.qty -= line.qtyPcs;
       const target = partStockRow(db, line.partId, destination.id);
       if (target) target.qty += line.qtyPcs;
       else db.partStock.push({ partId: line.partId, warehouseId: destination.id, qty: line.qtyPcs, reserved: 0 });
+      const value = line.unitCost * line.qtyPcs;
+      recordMovement(db, {
+        type: 'internal_sale', ref: inv.id, warehouseId: sourceWarehouseId, partId: line.partId,
+        qtyPcs: -line.qtyPcs, unitCost: line.unitCost, value, user,
+        note: `${inv.id} keluar ke ${destinationCompany.name}`,
+      });
+      recordMovement(db, {
+        type: 'internal_sale', ref: inv.id, warehouseId: destination.id, partId: line.partId,
+        qtyPcs: line.qtyPcs, unitCost: line.unitCost, value, user,
+        note: `${inv.id} · ${destinationCompany.name}`,
+      });
     }
   }
 
@@ -569,11 +615,18 @@ export function recordPayment(db, {
 }
 
 export function updatePayment(db, { id, patch = {}, user }) {
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer yang dapat mengubah pembayaran.');
   const payment = (db.payments ?? []).find((p) => p.id === id)
     ?? (db.invoices ?? []).flatMap((inv) => inv.payments ?? []).find((p) => p.id === id);
   assert(payment, 'PAYMENT_NOT_FOUND', 'Pembayaran tidak ditemukan.');
   const inv = requireInvoice(db, payment.invoiceId);
   assert(inv.status === 'posted', 'INVALID_STATUS', 'Pembayaran hanya untuk faktur terbit.');
+  assert(!user?.companyId || !inv.companyId || user.companyId === inv.companyId, 'FORBIDDEN_PT',
+    'Pembayaran ini milik PT lain.');
+  const before = {
+    amount: payment.amount, kind: payment.kind, method: payment.method, bank: payment.bank,
+    reference: payment.reference, date: payment.date, note: payment.note, hasProof: Boolean(payment.proofImage),
+  };
   const paidOthers = invoicePaid(inv) - Number(payment.amount || 0);
   const max = Math.max(0, inv.total - (inv.depositApplied ?? 0) - (inv.credited ?? 0) - paidOthers);
   const nextKind = ['deposit', 'installment', 'full'].includes(patch.kind) ? patch.kind : payment.kind;
@@ -597,17 +650,30 @@ export function updatePayment(db, { id, patch = {}, user }) {
   if (linked && linked !== payment) Object.assign(linked, fields);
   const global = (db.payments ?? []).find((p) => p.id === id);
   if (global && global !== payment) Object.assign(global, fields);
-  audit(db, user, 'ubah_pembayaran', 'payment', id, `${amount}`);
+  const after = {
+    amount: payment.amount, kind: payment.kind, method: payment.method, bank: payment.bank,
+    reference: payment.reference, date: payment.date, note: payment.note, hasProof: Boolean(payment.proofImage),
+  };
+  audit(db, user, 'ubah_pembayaran', 'payment', id, JSON.stringify({ invoiceId: inv.id, before, after }));
   return payment;
 }
 
 export function deletePayment(db, { id, user }) {
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer yang dapat menghapus pembayaran.');
   const inv = (db.invoices ?? []).find((invoice) => (invoice.payments ?? []).some((p) => p.id === id));
   assert(inv, 'PAYMENT_NOT_FOUND', 'Pembayaran tidak ditemukan.');
   assert(inv.status === 'posted', 'INVALID_STATUS', 'Pembayaran hanya untuk faktur terbit.');
+  assert(!user?.companyId || !inv.companyId || user.companyId === inv.companyId, 'FORBIDDEN_PT',
+    'Pembayaran ini milik PT lain.');
+  const payment = (inv.payments ?? []).find((p) => p.id === id) ?? (db.payments ?? []).find((p) => p.id === id);
+  const snapshot = payment ? {
+    invoiceId: inv.id, customerId: payment.customerId, date: payment.date, kind: payment.kind,
+    amount: payment.amount, method: payment.method, bank: payment.bank, reference: payment.reference,
+    note: payment.note, hasProof: Boolean(payment.proofImage), by: payment.by,
+  } : { invoiceId: inv.id };
   inv.payments = (inv.payments ?? []).filter((p) => p.id !== id);
   db.payments = (db.payments ?? []).filter((p) => p.id !== id);
-  audit(db, user, 'hapus_pembayaran', 'payment', id, inv.id);
+  audit(db, user, 'hapus_pembayaran', 'payment', id, JSON.stringify(snapshot));
   return inv;
 }
 
@@ -643,35 +709,65 @@ export function returnedQty(db, invoiceId, lineId) {
     .reduce((acc, l) => acc + (l.qtyMm ?? l.qtyPcs ?? 0), 0);
 }
 
+function committedReturnedQty(db, invoiceId, lineId, excludeReturnId = null) {
+  return db.returns
+    .filter((r) => r.type === 'customer' && r.invoiceId === invoiceId
+      && ['draft', 'inspected', 'posted'].includes(r.status) && r.id !== excludeReturnId)
+    .flatMap((r) => r.lines)
+    .filter((l) => l.lineId === lineId)
+    .reduce((acc, l) => acc + (l.qtyMm ?? l.qtyPcs ?? 0), 0);
+}
+
 export function createCustomerReturn(db, { invoiceId, lines, reason, user, date = todayJakarta(), inspect = true }) {
   const inv = requireInvoice(db, invoiceId);
   assert(inv.status === 'posted', 'INVALID_STATUS', 'Retur hanya terhadap faktur terbit.');
   assert(Array.isArray(lines) && lines.length > 0, 'EMPTY_LINES', 'Pilih minimal satu baris retur.');
   assert(reason && reason.trim().length >= 3, 'REASON_REQUIRED', 'Alasan retur wajib diisi.');
 
-  const built = lines.map((input) => {
+  const grouped = new Map();
+  for (const input of lines) {
     const line = inv.lines.find((l) => l.id === input.lineId);
     assert(line, 'LINE_NOT_FOUND', 'Baris faktur tidak ditemukan.');
-    const already = returnedQty(db, invoiceId, line.id);
-    const sold = line.kind === 'fabric' ? line.qtyMm : line.qtyPcs;
+    assert(line.kind !== 'service', 'SERVICE_NOT_RETURNABLE', 'Baris jasa tidak dapat diretur sebagai barang.');
     const qty = line.kind === 'fabric' ? Math.round(Number(input.qtyMm)) : Math.round(Number(input.qtyPcs));
     assert(qty > 0, 'INVALID_QTY', 'Jumlah retur harus lebih dari 0.');
+    const current = grouped.get(line.id) ?? { qty: 0, input };
+    current.qty += qty;
+    current.input = input;
+    grouped.set(line.id, current);
+  }
+
+  const discountFactor = Number(inv.subtotal) > 0 ? Number(inv.total) / Number(inv.subtotal) : 1;
+  const pendingCredit = (db.returns ?? [])
+    .filter((r) => r.type === 'customer' && r.invoiceId === invoiceId && ['draft', 'inspected'].includes(r.status))
+    .reduce((acc, r) => acc + Number(r.credit || 0), 0);
+  const built = [...grouped.entries()].map(([lineId, entry]) => {
+    const line = inv.lines.find((l) => l.id === lineId);
+    const already = committedReturnedQty(db, invoiceId, line.id);
+    const sold = line.kind === 'fabric' ? line.qtyMm : line.qtyPcs;
+    const qty = entry.qty;
     assert(already + qty <= sold, 'EXCESS_RETURN', `Retur melebihi jumlah terjual pada ${line.description}.`);
+    const rawCredit = line.kind === 'fabric' ? (qty / MM_PER_M) * line.unitPrice : qty * line.unitPrice;
     return {
       lineId: line.id,
       kind: line.kind,
       skuId: line.skuId ?? null,
       partId: line.partId ?? null,
       rollId: line.rollId ?? null,
+      warehouseId: line.warehouseId ?? null,
       description: line.description,
       unit: line.unit,
       qtyMm: line.kind === 'fabric' ? qty : null,
       qtyPcs: line.kind === 'part' ? qty : null,
       unitPrice: line.unitPrice,
-      condition: input.condition ?? 'good',
-      credit: money(line.kind === 'fabric' ? (qty / MM_PER_M) * line.unitPrice : qty * line.unitPrice),
+      condition: entry.input.condition ?? 'good',
+      credit: money(rawCredit * discountFactor),
     };
   });
+  const totalCredit = built.reduce((acc, l) => acc + l.credit, 0);
+  const availableValue = Math.max(0, Number(inv.total || 0) - Number(inv.credited || 0) - pendingCredit);
+  assert(totalCredit <= availableValue + 0.5, 'EXCESS_RETURN',
+    `Total kredit retur melebihi nilai faktur yang masih dapat diretur (${availableValue}).`);
 
   const ret = {
     id: nextId(db, 'return', 'RET', 4),
@@ -682,8 +778,8 @@ export function createCustomerReturn(db, { invoiceId, lines, reason, user, date 
     reason: reason.trim(),
     status: inspect ? 'inspected' : 'draft',
     lines: built,
-    credit: built.reduce((acc, l) => acc + l.credit, 0),
-    warehouseId: inv.lines[0]?.warehouseId ?? null,
+    credit: totalCredit,
+    warehouseId: built.find((l) => l.warehouseId)?.warehouseId ?? null,
     createdAt: isoNow(),
     postedAt: null,
     postedBy: null,
@@ -699,13 +795,31 @@ export function postCustomerReturn(db, { id, user, disposition = 'quarantine' })
   assert(ret.type === 'customer', 'INVALID_TYPE', 'Bukan retur pelanggan.');
   assert(['draft', 'inspected'].includes(ret.status), 'INVALID_STATUS', 'Retur sudah diposting.');
   const inv = requireInvoice(db, ret.invoiceId);
+  assert(ret.lines.every((l) => l.kind !== 'service'), 'SERVICE_NOT_RETURNABLE', 'Baris jasa tidak dapat diretur.');
+  assert(Number(inv.credited || 0) + Number(ret.credit || 0) <= Number(inv.total || 0) + 0.5,
+    'EXCESS_RETURN', 'Kredit retur melebihi nilai faktur.');
+
+  const grouped = new Map();
+  for (const line of ret.lines) {
+    const bucket = grouped.get(line.lineId) ?? { qty: 0, line };
+    bucket.qty += Number(line.qtyMm ?? line.qtyPcs ?? 0);
+    grouped.set(line.lineId, bucket);
+  }
+  for (const { qty, line } of grouped.values()) {
+    const sourceLine = inv.lines.find((l) => l.id === line.lineId);
+    assert(sourceLine, 'LINE_NOT_FOUND', 'Baris faktur tidak ditemukan.');
+    const sold = sourceLine.kind === 'fabric' ? sourceLine.qtyMm : sourceLine.qtyPcs;
+    const already = returnedQty(db, ret.invoiceId, line.lineId);
+    assert(already + qty <= sold, 'EXCESS_RETURN', `Retur melebihi jumlah terjual pada ${line.description}.`);
+  }
 
   for (const line of ret.lines) {
     if (line.kind === 'fabric') {
       const source = db.rolls.find((r) => r.id === line.rollId);
       const skuId = line.skuId ?? source?.skuId;
       assert(skuId, 'SKU_NOT_FOUND', 'SKU retur tidak ditemukan.');
-      const wh = ret.warehouseId ?? db.warehouses[0].id;
+      const wh = line.warehouseId ?? ret.warehouseId;
+      assert(wh && byId(db.warehouses, wh), 'WAREHOUSE_NOT_FOUND', 'Gudang retur tidak diketemukan.');
       assertWarehouseOpen(db, wh, 'Retur');
       const roll = createRoll(db, {
         skuId,
@@ -736,14 +850,16 @@ export function postCustomerReturn(db, { id, user, disposition = 'quarantine' })
         note: `Retur pelanggan (${disposition})`,
       });
     } else if (disposition === 'good' && line.condition !== 'damaged') {
-      assertWarehouseOpen(db, ret.warehouseId, 'Retur');
-      const row = partStockRow(db, line.partId, ret.warehouseId);
+      const wh = line.warehouseId ?? ret.warehouseId;
+      assert(wh && byId(db.warehouses, wh), 'WAREHOUSE_NOT_FOUND', 'Gudang retur tidak diketemukan.');
+      assertWarehouseOpen(db, wh, 'Retur');
+      const row = partStockRow(db, line.partId, wh);
       if (row) row.qty += line.qtyPcs;
-      else db.partStock.push({ partId: line.partId, warehouseId: ret.warehouseId, qty: line.qtyPcs, reserved: 0 });
+      else db.partStock.push({ partId: line.partId, warehouseId: wh, qty: line.qtyPcs, reserved: 0 });
       recordMovement(db, {
         type: 'return_in',
         ref: ret.id,
-        warehouseId: ret.warehouseId,
+        warehouseId: wh,
         partId: line.partId,
         qtyPcs: line.qtyPcs,
         user,

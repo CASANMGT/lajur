@@ -21,14 +21,18 @@ export function render(ctx) {
   if (ctx.route.id) return renderDetail(ctx);
   const { db, role } = ctx;
   const enabled = settingsOf(db).salesOrderEnabled !== false;
-  const orders = db.orders
+  const companyOrders = db.orders.filter((o) => (
+    !ctx.companyId
+    || (o.companyId ?? byId(db.customers, o.customerId)?.companyId ?? 'co-jkt') === ctx.companyId
+  ));
+  const orders = companyOrders
     .filter((o) => filter === 'all' || o.status === filter)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const stats = {
-    draft: db.orders.filter((o) => o.status === 'draft').length,
-    confirmed: db.orders.filter((o) => o.status === 'confirmed').length,
-    converted: db.orders.filter((o) => o.status === 'converted').length,
-    value: db.orders.filter((o) => ['draft', 'confirmed'].includes(o.status)).reduce((a, o) => a + o.total, 0),
+    draft: companyOrders.filter((o) => o.status === 'draft').length,
+    confirmed: companyOrders.filter((o) => o.status === 'confirmed').length,
+    converted: companyOrders.filter((o) => o.status === 'converted').length,
+    value: companyOrders.filter((o) => ['draft', 'confirmed'].includes(o.status)).reduce((a, o) => a + o.total, 0),
   };
 
   return `

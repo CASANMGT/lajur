@@ -2,6 +2,38 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.71.0] – 2026-12-17
+
+**Release name: P1/P2: Data Integrity, Aksesibilitas & Performa.** Menyelesaikan temuan data fungsional C4–L1, scoping PT, aksesibilitas/mobile, UX, serta sebagian performa & code health.
+
+### Data integrity & fungsional (C4–L1)
+- **C4** Reservasi part proyek memakai ledger `reservePart`/`releasePartReservation`; `consumePartReservation` hanya mengurangi milik `ref` sendiri; `projectShortage` menghitung reservasi proyek sendiri.
+- **C5** Sample stock dipisah per `(collectionId, companyId, warehouseId)`; migrasi tidak lagi menggabungkan stok antar PT; procurement/transfer/give dicek kepemilikan PT; approval permintaan sample hanya manajer PT sumber.
+- **H2** Faktur internal mengecek freeze gudang tujuan & sumber; mencatat movement keluar/masuk untuk kain (cut/whole) dan spare part.
+- **H5** Edit/hapus pembayaran hanya manajer + cek PT; audit menyimpan snapshot before/after lengkap.
+- **H6** Retur supplier memvalidasi part terhadap baris receipt, memakai `unitCost` receipt, cek gudang roll, set `currentMm=0` saat void, mempertahankan `paid`/`paidForeign` dan mencatat `creditBalance` untuk kelebihan kredit.
+- **H7** Retur customer: duplikat `lineId` digabung, retur pending dihitung, kredit diprorata diskon, baris jasa ditolak, gudang per baris dipakai, over-credit dicegah.
+- **H8** `companyId` tersimpan di order/warehouse baru; edit user tanpa `companyId` mempertahankan PT lama; migrasi menginfer PT order/invoice/proyek dari customer; LAST_MANAGER dicek saat pindah PT.
+- **H10** Stock sync hanya mengarsipkan roll gudang target yang tidak reserved/committed, menghormati freeze, reset sample hanya PT/gudang target, history SKU hasil impor memakai ID final.
+- **M2** Transisi roll: split karantina diizinkan untuk piece karantina, karantina melepas reservasi, consume/sell menolak state tidak valid.
+- **M3** `salesSummary` net setelah diskon per kategori; `productPerformance` mengurangi retur & diskon; `returnsReport` hanya retur customer (+ field supplier); `monthlySales` memakai bulan Jakarta (tidak bergeser di tanggal 1).
+- **M4** `saveSku`/`savePart` menolak harga negatif, mempertahankan harga saat edit parsial, dan menegakkan konfirmasi harga basi ≥90 hari; harga jual faktur wajib > 0.
+- **M5** Validasi backup menambah cek ID duplikat dan invariant stok part (qty/reserved/ledger).
+- **M6** `updateDelivery` tidak lagi me-reset field yang tidak dikirim; history/audit menyimpan snapshot before/after.
+- **M7** Produksi menolak cut saat gudang freeze; kapasitas sewing/QC dihitung terpisah; status order `qc` tidak lagi terbalik.
+- **L1** ID audit & movement memakai sequence monoton (tidak bentrok setelah truncate/purge).
+
+### Keamanan, aksesibilitas, mobile, UX & performa
+- Tambahan keamanan: label publik scan diredaksi; metadata/guard dataset; default PIN tetap bisa diganti dengan aturan PIN kuat.
+- **Aksesibilitas/mobile**: skip link, focus trap + `inert` pada modal/drawer/image preview, error box `role="alert"` + fokus, tombol batal modal `<button>`, trap & label drawer navigasi mobile, panah tab, Escape menu, baris `data-href` bisa Enter/Space, fokus dipertahankan saat re-render, `.table-wrap` focusable, focus ring opaque, border kontrol lebih kontras, target sentuh 44px, font-size 16px gudang, safe area, KPI wrap (tanpa ellipsis), filter mobile wrap, drawer/table.
+- **UX**: empty state mobile Penjualan/Pembayaran, empty state Pembelian, status faktur mobile konsisten, grid KPI Pembelian/Picking, tab Laporan URL-persistent (`?tab=`), scoping PT pada gudang/dashboard utang/order/sample.
+- **Performa/code health**: `byId` cache WeakMap, migrasi hanya jika versi schema berbeda, `monthlySales` satu pass, toast timer per-item (maks 4), QR scanner cancellation + throttle 160ms + resize 640px, cache/cleanup listener.
+
+### Verification
+- `node --test`: **134 passed**; module check 70/70; render check passes; `npm audit --omit=dev` 0 vulnerabilities.
+
+---
+
 ## [2.70.0] – 2026-12-17
 
 **Release name: P0: Auth Server, Sync Aman & Hardening.** Implements the approved P0-1..P0-4 security and data-safety proposals.

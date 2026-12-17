@@ -10,7 +10,9 @@
 import {
   DomainError, MM_PER_M, assert, audit, byId, isoNow, money, nextId, todayJakarta,
 } from './core.js';
-import { availableMm, consumeReservation, recordMovement, requireRoll, reserveRoll, releaseAllReservations } from './inventory.js';
+import {
+  assertWarehouseOpen, availableMm, consumeReservation, recordMovement, requireRoll, reserveRoll, releaseAllReservations,
+} from './inventory.js';
 
 export const STAGE = {
   cutting: { label: 'Potong', tone: 'info', seq: 1 },
@@ -112,6 +114,14 @@ export function cutOrder(db, { id, user }) {
   const order = requireOrder(db, id);
   assert(['draft', 'released'].includes(order.status), 'INVALID_STATUS', 'Produksi sudah dipotong.');
   assert(!order.lines.some((l) => l.cut), 'ALREADY_CUT', 'Kain sudah dipotong.');
+  assertWarehouseOpen(db, order.warehouseId, 'Produksi');
+  for (const line of order.lines) {
+    const roll = requireRoll(db, line.rollId);
+    assertWarehouseOpen(db, roll.warehouseId, 'Produksi');
+    assert(roll.warehouseId === order.warehouseId, 'WRONG_WAREHOUSE', `Roll ${roll.id} tidak berada di gudang produksi.`);
+    assert(roll.currentMm >= line.qtyMm && (roll.reservedMm || 0) <= roll.currentMm, 'INSUFFICIENT_AVAILABLE',
+      `Roll ${roll.id} tidak memiliki panjang cukup untuk dipotong.`);
+  }
   const wc = workCenter(db, 'cutting');
   const today = todayJakarta();
   for (const line of order.lines) {
@@ -244,7 +254,7 @@ function refreshOrderStatus(db, orderId) {
   const rejected = pieces.filter((p) => p.stage === 'rejected').length;
   const waitingQc = pieces.filter((p) => p.stage === 'sewing').length;
   if (done + rejected === pieces.length) order.status = 'done';
-  else if (waitingQc === 0) order.status = 'qc';
+  else if (waitingQc > 0) order.status = 'qc';
   else order.status = 'in_progress';
   return order;
 }
@@ -296,7 +306,7 @@ export function capacityLoad(db) {
     const capacity = wc?.capacityPerDay ?? 20;
     const load = db.productionPieces.filter((p) => {
       if (stage === 'cutting') return p.stage === 'cutting';
-      if (stage === 'sewing') return p.stage === 'sewing';
+      if (stage === 'sewing') return p.stage === 'cutting';
       return p.stage === 'sewing';
     }).length;
     return {

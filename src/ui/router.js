@@ -95,6 +95,37 @@ function ctxFor(route, user = sessionUser(store.state.db.users)) {
   };
 }
 
+function focusSelectorFor(el) {
+  if (!el || el === document.body) return '';
+  if (el.id) return `#${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(el.id) : el.id}`;
+  for (const attr of ['data-action', 'data-tab', 'data-pay-tab', 'data-pay-sub', 'data-stock-tab', 'data-prod-tab', 'data-edit-product', 'data-edit-sku', 'data-edit-user', 'name']) {
+    const value = el.getAttribute?.(attr);
+    if (value) {
+      const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
+      return `[${attr}="${escaped}"]`;
+    }
+  }
+  if (el.matches?.('button')) return `button[aria-label="${(el.getAttribute('aria-label') || '').replace(/"/g, '\\"')}"]`;
+  return '';
+}
+
+function enhanceRenderedDom(route) {
+  document.querySelectorAll('tr[data-href]').forEach((tr) => {
+    if (!tr.hasAttribute('tabindex')) tr.setAttribute('tabindex', '0');
+    if (!tr.hasAttribute('role')) tr.setAttribute('role', 'link');
+  });
+  document.querySelectorAll('.table-wrap').forEach((wrap) => {
+    if (wrap.hasAttribute('tabindex')) return;
+    wrap.setAttribute('tabindex', '0');
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', 'Tabel data — dapat digeser');
+  });
+  document.querySelectorAll('[role="tab"]').forEach((tab) => {
+    if (tab.tagName === 'BUTTON' && !tab.hasAttribute('type')) tab.setAttribute('type', 'button');
+  });
+  if (route?.name) document.documentElement.dataset.route = route.name;
+}
+
 function errorPanel(err) {
   return `
     <div class="error-box" role="alert">
@@ -232,8 +263,9 @@ export function renderApp() {
     }
   }
   const activeWh = store.db.warehouses.filter((w) => w.active !== false);
-  if (store.ui.warehouseId !== 'all' && !activeWh.some((w) => w.id === store.ui.warehouseId)) {
-    store.setUi({ warehouseId: activeWh[0]?.id ?? 'all' }, { rerender: false });
+  const companyWh = activeWh.filter((w) => (w.companyId ?? 'co-jkt') === (user.companyId ?? 'co-jkt'));
+  if (!companyWh.some((w) => w.id === store.ui.warehouseId)) {
+    store.setUi({ warehouseId: companyWh[0]?.id ?? 'all' }, { rerender: false });
   }
   const ctx = ctxFor(route, user);
   const view = VIEWS[route.name];
@@ -246,11 +278,19 @@ export function renderApp() {
     content = errorPanel(err);
   }
 
+  const activeBefore = document.activeElement;
+  const focusSelector = activeBefore && app.contains(activeBefore) ? focusSelectorFor(activeBefore) : '';
+
   try {
     app.innerHTML = renderShell(ctx, content);
     applyLanguage(document.body);
     mountShell(ctx);
+    enhanceRenderedDom(route);
     if (!content.startsWith('<div class="error-box"')) view.mount?.(ctx);
+    if (focusSelector) {
+      const nextFocus = app.querySelector(focusSelector);
+      if (nextFocus && nextFocus !== document.activeElement) nextFocus.focus({ preventScroll: true });
+    }
     document.title = `${translateText(ROUTE_META[route.name]?.title ?? 'Lavishome')} - Lavishome`;
   } catch (err) {
     console.error(err);
@@ -306,22 +346,63 @@ export async function start() {
   });
   document.addEventListener('click', (e) => {
     const zoom = e.target.closest?.('[data-zoom]');
-    if (!zoom) return;
-    e.preventDefault();
-    openImagePreview({
-      src: zoom.dataset.zoom,
-      alt: zoom.getAttribute('alt') || '',
-      title: zoom.dataset.zoomTitle || 'Pratinjau gambar',
-    });
+    if (zoom) {
+      e.preventDefault();
+      openImagePreview({
+        src: zoom.dataset.zoom,
+        alt: zoom.getAttribute('alt') || '',
+        title: zoom.dataset.zoomTitle || 'Pratinjau gambar',
+      });
+      return;
+    }
+    if (e.target.closest?.('a, button, input, select, textarea, label, [role="menu"]')) return;
+    const row = e.target.closest?.('tr[data-href]');
+    if (row?.dataset.href) window.location.hash = row.dataset.href.replace(/^#/, '');
   });
   document.addEventListener('keydown', (e) => {
-    if (!['Enter', ' '].includes(e.key) || !e.target.matches?.('[data-zoom]')) return;
-    e.preventDefault();
-    openImagePreview({
-      src: e.target.dataset.zoom,
-      alt: e.target.getAttribute('alt') || '',
-      title: e.target.dataset.zoomTitle || 'Pratinjau gambar',
-    });
+    const target = e.target;
+    if (e.key === 'Escape') {
+      const openMenu = document.querySelector('[data-master-kelola-menu]:not([hidden]), [data-prod-menu]:not([hidden]), [data-pay-menu]:not([hidden]), [data-stock-more]:not([hidden])');
+      if (openMenu) {
+        openMenu.hidden = true;
+        const trigger = openMenu.closest('.menu-wrap')?.querySelector('button[aria-haspopup="true"], button[aria-expanded="true"]');
+        trigger?.setAttribute('aria-expanded', 'false');
+        trigger?.focus();
+        e.preventDefault();
+      }
+      return;
+    }
+    if (target?.matches?.('[role="tab"]') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      const list = target.closest('[role="tablist"]');
+      const tabs = [...(list?.querySelectorAll('[role="tab"]') ?? [])].filter((tab) => !tab.disabled);
+      if (!tabs.length) return;
+      const idx = tabs.indexOf(target);
+      let next = idx;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = tabs.length - 1;
+      e.preventDefault();
+      tabs[next].focus();
+      tabs[next].click();
+      return;
+    }
+    if (['Enter', ' '].includes(e.key) && target?.matches?.('[data-zoom]')) {
+      e.preventDefault();
+      openImagePreview({
+        src: target.dataset.zoom,
+        alt: target.getAttribute('alt') || '',
+        title: target.dataset.zoomTitle || 'Pratinjau gambar',
+      });
+      return;
+    }
+    if (['Enter', ' '].includes(e.key)) {
+      const row = target?.closest?.('tr[data-href]');
+      if (row && !target.closest('a, button, input, select, textarea, label')) {
+        e.preventDefault();
+        window.location.hash = row.dataset.href.replace(/^#/, '');
+      }
+    }
   });
   window.setInterval(() => {
     if (!sessionUser(store.db.users) && !document.querySelector('.auth-screen')) renderApp();

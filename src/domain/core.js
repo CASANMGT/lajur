@@ -201,8 +201,24 @@ export function uid(prefix = 'id') {
 /* Collections / helpers                                                      */
 /* -------------------------------------------------------------------------- */
 
+const byIdCache = new WeakMap();
+
 export function byId(list, id) {
-  return list.find((x) => x.id === id) ?? null;
+  if (!Array.isArray(list)) return null;
+  let cache = byIdCache.get(list);
+  if (!cache || cache.length !== list.length) {
+    const map = new Map();
+    for (const item of list) {
+      if (item && item.id !== undefined) map.set(item.id, item);
+    }
+    cache = { map, length: list.length };
+    byIdCache.set(list, cache);
+  }
+  const hit = cache.map.get(id);
+  if (hit !== undefined) return hit;
+  const found = list.find((x) => x && x.id === id) ?? null;
+  if (found) cache.map.set(id, found);
+  return found;
 }
 
 export function requireRef(list, id, label) {
@@ -232,8 +248,11 @@ export function clone(value) {
 }
 
 export function audit(db, user, action, entity, entityId, detail = '') {
+  db.sequences = db.sequences ?? {};
+  const nextAudit = Math.max(Number(db.sequences.audit) || 0, db.audit.length) + 1;
+  db.sequences.audit = nextAudit;
   const entry = {
-    id: `AUD-${db.audit.length + 1}`,
+    id: `AUD-${String(nextAudit).padStart(4, '0')}`,
     at: isoNow(),
     date: todayJakarta(),
     userId: user?.id ?? 'system',

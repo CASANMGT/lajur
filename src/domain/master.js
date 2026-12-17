@@ -4,7 +4,7 @@
  */
 
 import { DomainError, assert, audit, byId, isoNow, nextId, todayJakarta, uid } from './core.js';
-import { recordSellPriceChange } from './pricing.js';
+import { recordSellPriceChange, sellPriceAgeDays } from './pricing.js';
 
 export const WAREHOUSE_IN_USE = [
   'available', 'quarantine',
@@ -47,7 +47,7 @@ export function assertWarehouseEmpty(db, warehouseId) {
   return true;
 }
 
-export function saveWarehouse(db, { id = null, code, name, address = '', phone = '', binPrefix, active = true, user }) {
+export function saveWarehouse(db, { id = null, code, name, address = '', phone = '', binPrefix, active = true, companyId = null, user }) {
   const cleanCode = String(code ?? '').trim().toUpperCase();
   const cleanBin = String(binPrefix ?? '').trim().toUpperCase();
   const cleanName = String(name ?? '').trim();
@@ -64,6 +64,8 @@ export function saveWarehouse(db, { id = null, code, name, address = '', phone =
     const existing = byId(db.warehouses, id);
     assert(existing, 'WAREHOUSE_NOT_FOUND', 'Gudang tidak ditemukan.');
     if (existing.active !== false && active === false) assertWarehouseEmpty(db, id);
+    const nextCompanyId = companyId ?? existing.companyId ?? user?.companyId ?? 'co-jkt';
+    assert(byId(db.companies ?? [], nextCompanyId), 'COMPANY_NOT_FOUND', 'PT gudang tidak ditemukan.');
     Object.assign(existing, {
       code: cleanCode,
       name: cleanName,
@@ -71,12 +73,15 @@ export function saveWarehouse(db, { id = null, code, name, address = '', phone =
       phone,
       binPrefix: cleanBin,
       active,
+      companyId: nextCompanyId,
       updatedAt: isoNow(),
     });
     audit(db, user, active ? 'ubah_gudang' : 'nonaktifkan_gudang', 'warehouse', id, cleanCode);
     return existing;
   }
 
+  const nextCompanyId = companyId ?? user?.companyId ?? 'co-jkt';
+  assert(byId(db.companies ?? [], nextCompanyId), 'COMPANY_NOT_FOUND', 'PT gudang tidak ditemukan.');
   const warehouse = {
     id: `wh-${uid('').slice(1, 9)}`,
     code: cleanCode,
@@ -85,6 +90,7 @@ export function saveWarehouse(db, { id = null, code, name, address = '', phone =
     phone,
     binPrefix: cleanBin,
     active,
+    companyId: nextCompanyId,
     createdAt: isoNow(),
   };
   db.warehouses.push(warehouse);
@@ -407,14 +413,18 @@ export function saveProduct(db, {
 
 const ROLES = new Set(['manager', 'operator', 'sales']);
 
-export function saveUser(db, { id = null, name, role, active = true, companyId = 'co-jkt', jobTitle = '', user }) {
+export function saveUser(db, { id = null, name, role, active = true, companyId = null, jobTitle = '', user }) {
   const clean = String(name ?? '').trim();
   assert(clean.length >= 2, 'INVALID_NAME', 'Nama pengguna minimal 2 karakter.');
   assert(ROLES.has(role), 'INVALID_ROLE', 'Peran pengguna tidak dikenal.');
   if (id) {
     const existing = byId(db.users, id);
     if (existing) {
-      if (existing.role === 'manager' && (role !== 'manager' || active === false)) {
+      const nextCompanyId = companyId ?? existing.companyId ?? user?.companyId ?? 'co-jkt';
+      assert(byId(db.companies ?? [], nextCompanyId), 'COMPANY_NOT_FOUND', 'PT pengguna tidak ditemukan.');
+      const removesManager = existing.role === 'manager' && existing.active !== false
+        && (role !== 'manager' || active === false || nextCompanyId !== (existing.companyId ?? 'co-jkt'));
+      if (removesManager) {
         const company = existing.companyId ?? 'co-jkt';
         const managers = db.users.filter((u) => (
           u.role === 'manager'
@@ -424,17 +434,21 @@ export function saveUser(db, { id = null, name, role, active = true, companyId =
         ));
         assert(managers.length > 0, 'LAST_MANAGER', 'Minimal satu manajer aktif harus tersisa di PT ini.');
       }
-      Object.assign(existing, { name: clean, role, active, companyId, jobTitle: String(jobTitle ?? '').trim(), updatedAt: isoNow() });
+      Object.assign(existing, {
+        name: clean, role, active, companyId: nextCompanyId, jobTitle: String(jobTitle ?? '').trim(), updatedAt: isoNow(),
+      });
       audit(db, user, active ? 'ubah_pengguna' : 'nonaktifkan_pengguna', 'user', id, `${clean} · ${role}`);
       return existing;
     }
   }
+  const nextCompanyId = companyId ?? user?.companyId ?? 'co-jkt';
+  assert(byId(db.companies ?? [], nextCompanyId), 'COMPANY_NOT_FOUND', 'PT pengguna tidak ditemukan.');
   const created = {
     id: id ?? `u-${uid('').slice(1, 9)}`,
     name: clean,
     role,
     active,
-    companyId,
+    companyId: nextCompanyId,
     jobTitle: String(jobTitle ?? '').trim(),
     createdAt: isoNow(),
   };
@@ -453,8 +467,9 @@ export function auditTrail(db, entity, entityId, limit = 12) {
 
 export function saveSku(db, {
   id = null, productId = null, collectionId = null, code, colourCode, colourName = '', swatch = null,
-  widthCm = 280, buyPrice = 0, sellPrice = 0, active = true, image = '', notes = '', user,
+  widthCm = 280, buyPrice = null, sellPrice = null, active = true, image = '', notes = '', user,
 }) {
+  const existingSku = id ? byId(db.skus, id) : null;
   let product = productId ? byId(db.products ?? [], productId) : null;
   if (productId) assert(product, 'PRODUCT_NOT_FOUND', 'Produk induk tidak ditemukan.');
   if (!product && collectionId) {
@@ -470,6 +485,15 @@ export function saveSku(db, {
   assert(cleanColour.length >= 1, 'INVALID_CODE', 'Kode warna wajib diisi.');
   assert(!db.skus.some((s) => s.id !== id && s.code.toLowerCase() === cleanCode.toLowerCase()), 'DUPLICATE_CODE', `Kode ${cleanCode} sudah dipakai.`);
 
+  const rawBuy = buyPrice === null || buyPrice === undefined
+    ? (existingSku ? Number(existingSku.buyPrice) || 0 : 0) : Number(buyPrice);
+  const rawSell = sellPrice === null || sellPrice === undefined
+    ? (existingSku ? Number(existingSku.sellPrice) || 0 : 0) : Number(sellPrice);
+  assert(Number.isFinite(rawBuy) && rawBuy >= 0, 'INVALID_PRICE', 'Harga beli tidak boleh negatif.');
+  assert(Number.isFinite(rawSell) && rawSell >= 0, 'INVALID_PRICE', 'Harga jual tidak boleh negatif.');
+  const nextSellPrice = existingSku
+    ? Math.round(rawSell)
+    : (Math.round(rawSell || 0) || Math.round(Number(collection.motivePrice) || 0));
   const patch = {
     productId: product.id,
     collectionId: collection.id,
@@ -481,8 +505,8 @@ export function saveSku(db, {
     colourName: String(colourName ?? '').trim() || null,
     swatch: swatch || null,
     widthCm: Number(widthCm) || 0,
-    buyPrice: Math.round(Number(buyPrice) || 0),
-    sellPrice: Math.round(Number(sellPrice) || 0) || Math.round(Number(collection.motivePrice) || 0),
+    buyPrice: Math.round(rawBuy || 0),
+    sellPrice: nextSellPrice,
     active,
     dormant: !active,
     image: image || '',
@@ -494,6 +518,11 @@ export function saveSku(db, {
     const sku = byId(db.skus, id);
     assert(sku, 'SKU_NOT_FOUND', 'Produk tidak ditemukan.');
     const oldPrice = Number(sku.sellPrice) || 0;
+    if (oldPrice > 0 && nextSellPrice !== oldPrice) {
+      const staleDays = sellPriceAgeDays(db, { itemType: 'sku', itemId: sku.id });
+      assert(staleDays < 90, 'PRICE_STALE_CONFIRM',
+        `Harga terakhir diubah ${staleDays} hari lalu. Gunakan tombol Harga jual untuk konfirmasi harga lama.`);
+    }
     Object.assign(sku, patch);
     if (patch.sellPrice !== oldPrice) {
       sku.sellPriceUpdatedAt = todayJakarta();
@@ -519,9 +548,11 @@ export function saveSku(db, {
 }
 
 export function savePart(db, {
-  id = null, sku, name, categoryId, brand = '', unit = 'pcs', buyPrice = 0, sellPrice = 0,
+  id = null, sku, name, categoryId, brand = '', unit = 'pcs', buyPrice = null, sellPrice = null,
   active = true, image = '', notes = '', parentPartId = null, user,
-}) {  const cleanSku = String(sku ?? '').trim().toUpperCase();
+}) {
+  const existingPart = id ? byId(db.parts, id) : null;
+  const cleanSku = String(sku ?? '').trim().toUpperCase();
   const cleanName = String(name ?? '').trim();
   assert(cleanSku.length >= 2, 'INVALID_SKU', 'SKU part minimal 2 karakter.');
   assert(cleanName.length >= 2, 'INVALID_NAME', 'Nama part minimal 2 karakter.');
@@ -544,14 +575,21 @@ export function savePart(db, {
     }
   }
 
+  const rawBuy = buyPrice === null || buyPrice === undefined
+    ? (existingPart ? Number(existingPart.buyPrice) || 0 : 0) : Number(buyPrice);
+  const rawSell = sellPrice === null || sellPrice === undefined
+    ? (existingPart ? Number(existingPart.sellPrice) || 0 : 0) : Number(sellPrice);
+  assert(Number.isFinite(rawBuy) && rawBuy >= 0, 'INVALID_PRICE', 'Harga beli tidak boleh negatif.');
+  assert(Number.isFinite(rawSell) && rawSell >= 0, 'INVALID_PRICE', 'Harga jual tidak boleh negatif.');
+  const nextSellPrice = Math.round(rawSell || 0);
   const patch = {
     sku: cleanSku,
     name: cleanName,
     categoryId,
     brand: String(brand ?? '').trim(),
     unit: unit || 'pcs',
-    buyPrice: Math.round(Number(buyPrice) || 0),
-    sellPrice: Math.round(Number(sellPrice) || 0),
+    buyPrice: Math.round(rawBuy || 0),
+    sellPrice: nextSellPrice,
     active,
     image: image || '',
     notes: String(notes ?? '').trim(),
@@ -563,6 +601,11 @@ export function savePart(db, {
     const part = byId(db.parts, id);
     assert(part, 'PART_NOT_FOUND', 'Spare part tidak ditemukan.');
     const oldPrice = Number(part.sellPrice) || 0;
+    if (oldPrice > 0 && nextSellPrice !== oldPrice) {
+      const staleDays = sellPriceAgeDays(db, { itemType: 'part', itemId: part.id });
+      assert(staleDays < 90, 'PRICE_STALE_CONFIRM',
+        `Harga terakhir diubah ${staleDays} hari lalu. Gunakan tombol Harga jual untuk konfirmasi harga lama.`);
+    }
     Object.assign(part, patch);
     if (patch.sellPrice !== oldPrice) {
       part.sellPriceUpdatedAt = todayJakarta();

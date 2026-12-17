@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.71.0',
+    date: '2026-12-17',
+    name: 'P1/P2: Data Integrity, Aksesibilitas & Performa',
+    items: [
+      'Reservasi part proyek, sample stock per PT, faktur internal beku, retur supplier/customer, kepemilikan PT, stock sync aman, laporan net/retur, harga tervalidasi, delivery patch, produksi, dan ID audit/movement diperbaiki.',
+      'Scoping PT pada pilihan gudang, dashboard utang, order, dan sample; sample book dipisah per PT/gudang.',
+      'Aksesibilitas & mobile: fokus modal/drawer, error alert, keyboard baris/tab/menu, focus ring kontras, target 44px, filter wrap, topbar mobile, safe area.',
+      'Performa: cache byId, migrasi hanya saat schema lama, toast timer independen, QR scanner lebih hemat & aman.',
+    ],
+  },
+  {
     version: '2.70.0',
     date: '2026-12-17',
     name: 'P0: Auth Server, Sync Aman & Hardening',

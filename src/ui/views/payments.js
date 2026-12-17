@@ -402,7 +402,7 @@ function renderIncoming(ctx) {
           <div class="xs muted">Jatuh tempo ${esc(fmt.date(invoice.dueDate))} · tempo ${esc(termLabel)}</div>
           <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(invoice.total)}</strong></div><div class="kv"><span>Diterima</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
           <div class="row" style="margin-top:6px;gap:6px">${outstanding > 0 && canPay ? `<button class="btn btn-sm" type="button" data-pay-invoice="${esc(invoice.id)}">Terima</button>` : `<a class="btn btn-sm" href="#/penjualan/${esc(invoice.id)}">Detail</a>`}<button class="btn btn-sm" type="button" data-statement-customer="${esc(invoice.customerId)}">PDF</button></div>
-        </div>`).join('')}
+        </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div>`}
       </div>
       ${totalsHtml(visibleRows, 'Faktur', rows.length)}
     </section>`;
@@ -527,7 +527,7 @@ function renderOutgoing(ctx) {
           <div class="xs muted">Jatuh tempo ${esc(fmt.date(billDueDate(bill) || ''))} · tempo ${esc(termLabel)}${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div>
           <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(bill.amount)}</strong></div><div class="kv"><span>Dibayar</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
           <div class="row" style="margin-top:6px;gap:6px">${outstanding > 0 && canPay ? `<button class="btn btn-sm" type="button" data-pay="${esc(bill.id)}">Bayar</button>` : ''}<button class="btn btn-sm" type="button" data-statement-supplier="${esc(bill.supplierId)}">PDF</button></div>
-        </div>`).join('')}
+        </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div>`}
       </div>
       ${totalsHtml(visibleRows, 'Tagihan', rows.length)}
     </section>`;

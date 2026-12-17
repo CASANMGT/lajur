@@ -103,6 +103,7 @@ export function createSalesOrder(db, { customerId, projectId = null, date = toda
 
   const order = {
     id,
+    companyId: customer.companyId ?? user?.companyId ?? 'co-jkt',
     customerId,
     customerName: customer.name,
     projectId,

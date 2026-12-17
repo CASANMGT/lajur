@@ -69,9 +69,13 @@ textarea {
 }
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-  border-radius: var(--r-sm);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.sidebar :focus-visible {
+  outline-color: var(--focus-ring-dark);
 }
 
 ::selection {
@@ -238,7 +242,7 @@ textarea {
   display: inline-grid;
   place-items: center;
   border-radius: var(--r-full);
-  background: var(--copper);
+  background: var(--copper-700, #7f4f33);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -352,6 +356,7 @@ textarea {
   gap: var(--s-3);
   min-height: var(--topbar-h);
   padding: 8px clamp(16px, 3vw, 32px);
+  padding-top: calc(8px + env(safe-area-inset-top));
   background: color-mix(in srgb, var(--ivory) 88%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -361,6 +366,7 @@ textarea {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
 }
 
 .topbar-title strong {
@@ -383,6 +389,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--s-2);
+  min-width: 0;
 }
 
 .hamburger {
@@ -400,7 +407,7 @@ textarea {
 .content {
   width: 100%;
   max-width: 1440px;
-  padding: clamp(20px, 3vw, 36px) clamp(16px, 3vw, 32px) 72px;
+  padding: clamp(20px, 3vw, 36px) max(clamp(16px, 3vw, 32px), env(safe-area-inset-right)) 72px max(clamp(16px, 3vw, 32px), env(safe-area-inset-left));
 }
 
 .page-head {
@@ -781,12 +788,12 @@ textarea {
 .stat .label {
   display: block;
   font-size: 12px;
+  line-height: 1.25;
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .stat .value {
@@ -797,18 +804,16 @@ textarea {
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--navy-800);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .stat .value small { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .stat .meta {
   font-size: 11.5px;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .stat.accent .stat-icon,
 .stat.ok .stat-icon { background: rgba(47, 125, 90, 0.12); color: #2f7d5a; }
@@ -1278,7 +1283,8 @@ table.data .cell-main span { display: block; font-size: 11px; color: var(--muted
   font-size: 12.5px;
   max-width: 160px;
 }
-.warehouse-pick select:focus-visible { box-shadow: none; }
+.warehouse-pick:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.warehouse-pick select:focus-visible { outline: none; box-shadow: none; }
 
 .role-select {
   min-height: 38px;
@@ -1296,9 +1302,11 @@ table.data .cell-main span { display: block; font-size: 11px; color: var(--muted
   border-bottom: 1px solid var(--line);
   margin-bottom: var(--s-4);
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
 }
-.tabs::-webkit-scrollbar { display: none; }
+.tabs::-webkit-scrollbar { height: 6px; }
+.tabs::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
 .tab {
   min-height: 42px;
   padding: 0 12px;
@@ -2749,4 +2757,57 @@ table.prod-variant-table .cell-main .txt span { max-width: 220px; overflow: hidd
 .pay-due-cell .badge { margin-top: 3px; }
 @media (max-width: 760px) {
   .pay-aging-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --------------------------------------------------------------------------
+   P1/P2 accessibility, mobile & UX hardening
+   -------------------------------------------------------------------------- */
+.table-wrap { overscroll-behavior-x: contain; }
+.table-wrap:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.pay-history-link { padding: 8px 0; min-height: 44px; }
+.pay-aging-row .bucket span { font-size: 11px; }
+.menu-item { min-height: 36px; }
+.master-tabs { max-width: 100%; }
+.page-actions { flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .topbar-title span { display: none; }
+  .topbar-actions { gap: 6px; }
+}
+
+@media (max-width: 900px) {
+  .topbar-title { display: none; }
+  .cloud-chip { display: none; }
+}
+
+@media (max-width: 820px) {
+  .warehouse-pick select, .role-select, .pay-filters select, .pay-filters input { font-size: 16px; }
+  .lang-switch { min-height: 44px; min-width: 52px; }
+  .pager-btn { min-width: 44px; min-height: 44px; }
+  .menu-item { min-height: 44px; }
+  .prod-more-btn, .pay-more-btn, .icon-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+  .master-tabs .tab, .pay-switch button { min-height: 44px; }
+  .cust-actions .icon-btn { width: 44px; height: 44px; }
+}
+
+@media (max-width: 700px) {
+  .btn-sm { min-height: 44px; }
+  .chip { min-height: 44px; }
+  .pay-filters { flex-wrap: wrap; overflow-x: visible; padding: 10px 12px; }
+  .pay-filters > * { flex: 1 1 140px; min-width: 0; }
+  .pay-filters .pay-search-wrap { flex-basis: 100% !important; min-width: 0; }
+  .pay-filters .select, .pay-filters > .input { width: 100%; }
+  .pay-filters .select, .pay-filters .btn, .pay-filters .input { min-height: 44px; height: auto; }
+  .pay-switch button { min-height: 44px; }
+  .toast-region { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 420px) {
+  .topbar { padding: 6px 10px; gap: 6px; }
+  .topbar-title { display: none; }
+  .warehouse-pick { padding: 0 6px; gap: 4px; }
+  .warehouse-pick select { max-width: 72px; }
+  .topbar-actions { gap: 4px; }
+  .account-btn .hide-sm, .topbar-actions .hide-sm { display: none; }
+  .hamburger { flex: none; }
 }

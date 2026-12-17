@@ -3,20 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { buildSeed } from '../src/domain/seed.js';
-import { movementLog } from '../src/domain/reports.js';
+import { movementLog, monthlySales, returnsReport, salesSummary } from '../src/domain/reports.js';
+import { audit } from '../src/domain/core.js';
 import { NAV, canAccess, renderShell } from '../src/ui/shell.js';
 import {
   availableMm, createRoll, deliveryEstimate, lineEstimatedKg, partQty, quarantineRoll, receiveAdhocStock,
-  reserveRoll, stockSummary,
+  recordMovement, reserveRoll, stockSummary,
 } from '../src/domain/inventory.js';
 import {
-  createCollection, deleteCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse, setCollectionArchived,
+  createCollection, deleteCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveUser,
+  saveWarehouse, setCollectionArchived,
 } from '../src/domain/master.js';
 import { importVariants } from '../src/domain/variant-import.js';
-import { addBusinessDays, createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
+import { addBusinessDays, createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postCustomerReturn, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
 import { buildPaymentReminderMessage, normalizeWhatsapp, paymentReminders, whatsappReminderUrl } from '../src/domain/notifications.js';
 import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } from '../src/domain/internal-po.js';
-import { createDelivery } from '../src/domain/deliveries.js';
+import { createDelivery, updateDelivery } from '../src/domain/deliveries.js';
 import { printDeliveryHtml, printLabelHtml } from '../src/ui/views/print.js';
 import { createTransfer, approveTransfer, dispatchLine, receiveLine, submitTransfer, transferTotals, transitRollsFor } from '../src/domain/transfers.js';
 import {
@@ -33,7 +35,7 @@ import * as paymentsView from '../src/ui/views/payments.js';
 import * as deliveriesView from '../src/ui/views/deliveries.js';
 import { isEnglish, setLanguage, translateText } from '../src/ui/i18n.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
-import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
+import { createProject, handoverProject, issueProject, projectShortage, reserveProject } from '../src/domain/projects.js';
 import {
   applyDepositToInvoice, createDeposit, createSample, createSampleBook, createCustomer, createSampleRequest,
   customersForCompany, decideSampleRequest, giveSampleBook, isCustomerActive, logActivity, procureSampleStock, refundDeposit,
@@ -969,7 +971,14 @@ test('acting on a roll with zero length is rejected', () => {
 
 test('stock sync archives old rolls and imports plan rolls and samples', () => {
   const db = buildSeed();
-  const oldAvailable = db.rolls.filter((roll) => ['available', 'quarantine'].includes(roll.status)).length;
+  const oldAvailable = db.rolls.filter((roll) => roll.warehouseId === 'wh-jkt'
+    && ['available', 'quarantine'].includes(roll.status)
+    && !(Number(roll.reservedMm || 0) > 0)
+    && !((roll.reservations ?? []).some((r) => Number(r.qtyMm || 0) > 0))).length;
+  const oldOtherWarehouse = db.rolls.filter((roll) => roll.warehouseId === 'wh-bali' && ['available', 'quarantine'].includes(roll.status)).length;
+  const protectedJkt = db.rolls.filter((roll) => roll.warehouseId === 'wh-jkt'
+    && ['available', 'quarantine'].includes(roll.status)
+    && (Number(roll.reservedMm || 0) > 0 || (roll.reservations ?? []).some((r) => Number(r.qtyMm || 0) > 0))).length;
   const plan = {
     key: 'test-sync',
     source: 'test.xlsx',
@@ -990,7 +999,8 @@ test('stock sync archives old rolls and imports plan rolls and samples', () => {
   assert.equal(summary.samples, 1);
   assert.equal(summary.archivedRolls, oldAvailable);
   assert.equal(db.rolls.filter((roll) => roll.importedKey === 'test-sync').length, 3);
-  assert.equal(db.rolls.filter((roll) => ['available', 'quarantine'].includes(roll.status)).length, 3);
+  assert.equal(db.rolls.filter((roll) => roll.warehouseId === 'wh-jkt' && ['available', 'quarantine'].includes(roll.status) && !roll.importedKey).length, protectedJkt);
+  assert.equal(db.rolls.filter((roll) => roll.warehouseId === 'wh-bali' && ['available', 'quarantine'].includes(roll.status)).length, oldOtherWarehouse);
   assert.equal(db.skus.find((sku) => sku.code === 'TEST-A1').active, true);
   assert.equal(db.sampleStocks.find((stock) => stock.collectionId === 'col-imp-test').qty, 1);
   assert.equal(db.meta.stockSync.key, 'test-sync');
@@ -2204,6 +2214,142 @@ test('P0 data-integrity fixes: due dates, freeze, transfer allocation, order con
     });
     assert.equal(po.lines[0].listPrice, sku.sellPrice);
     assert.equal(po.lines[0].unitPrice, internalPriceOf(db, sku.sellPrice));
+  }
+});
+
+test('P1 data-integrity: project part reservations, sample stock per PT, internal freeze, returns, ownership, reports, IDs', () => {
+  // C4: project reserves and issues its own part stock via ledger.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const row = db.partStock.find((p) => p.partId === 'part-bracket' && p.warehouseId === 'wh-jkt' && p.qty > 0);
+    assert.ok(row);
+    const project = createProject(db, {
+      customerId: db.customers.find((c) => c.companyId === 'co-jkt' && c.status !== 'inactive').id,
+      name: 'Full part project',
+      requirements: [{ kind: 'part', partId: row.partId, qtyPcs: row.qty, warehouseId: row.warehouseId }],
+      user: SALES,
+    });
+    reserveProject(db, { id: project.id, user: SALES });
+    assert.equal(projectShortage(db, project).length, 0);
+    assert.ok((row.reservations ?? []).some((r) => r.ref === project.id && r.qty === row.qty));
+    issueProject(db, { id: project.id, user: SALES });
+    assert.equal(project.status, 'issued');
+    assert.equal(row.qty, 0);
+    assert.equal(row.reserved, 0);
+  }
+
+  // C5: sample stocks stay separated by PT/warehouse across reload migration.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const jkt = db.sampleStocks.find((s) => s.collectionId === 'col-luna' && s.warehouseId === 'wh-jkt');
+    assert.ok(jkt);
+    jkt.companyId = 'co-jkt';
+    db.sampleStocks.push({
+      id: 'SS-BALI-TEST', collectionId: 'col-luna', companyId: 'co-bali', warehouseId: 'wh-bali',
+      qty: 2, minQty: 1, samplePrice: 0, sampleDeposit: 0, unitCost: 0, procurements: [], history: [],
+    });
+    migrate(db);
+    assert.equal(db.sampleStocks.filter((s) => s.collectionId === 'col-luna').length, 2);
+    assert.ok(db.sampleStocks.some((s) => s.collectionId === 'col-luna' && s.companyId === 'co-bali' && s.warehouseId === 'wh-bali' && s.qty === 2));
+  }
+
+  // H2: internal purchase cannot land into a frozen destination warehouse.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const ipo = db.internalPOs.find((p) => p.status === 'requested');
+    assert.ok(ipo);
+    startOpname(db, { warehouseId: 'wh-bali', user: BALI });
+    assert.throws(() => shipInternalPO(db, { id: ipo.id, user: MGR }), (err) => err.code === 'WAREHOUSE_FROZEN');
+  }
+
+  // H6: supplier return part not in receipt is rejected.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const receipt = db.goodsReceipts.find((r) => !(r.lines ?? []).some((l) => l.kind === 'part'));
+    if (receipt) {
+      const part = db.parts[0];
+      assert.throws(() => createSupplierReturn(db, {
+        receiptId: receipt.id, partLines: [{ partId: part.id, qtyPcs: 1 }], reason: 'part not received', user: MGR,
+      }), (err) => err.code === 'NOT_IN_RECEIPT');
+    }
+  }
+
+  // H7: duplicate return lines and pending over-return are rejected; service lines rejected.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const inv = db.invoices.find((i) => i.status === 'posted' && i.lines.some((l) => l.kind === 'fabric'));
+    const line = inv.lines.find((l) => l.kind === 'fabric');
+    const over = line.qtyMm + 1000;
+    assert.throws(() => createCustomerReturn(db, {
+      invoiceId: inv.id, lines: [{ lineId: line.id, qtyMm: over }, { lineId: line.id, qtyMm: 1000 }],
+      reason: 'duplicate', user: SALES,
+    }), (err) => err.code === 'EXCESS_RETURN');
+    createCustomerReturn(db, { invoiceId: inv.id, lines: [{ lineId: line.id, qtyMm: line.qtyMm }], reason: 'first full', user: SALES });
+    assert.throws(() => createCustomerReturn(db, {
+      invoiceId: inv.id, lines: [{ lineId: line.id, qtyMm: line.qtyMm }], reason: 'second full', user: SALES,
+    }), (err) => err.code === 'EXCESS_RETURN');
+  }
+
+  // H8: ownership persists on orders, warehouses and user edits.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const baliCustomer = db.customers.find((c) => c.companyId === 'co-bali' && c.status !== 'inactive');
+    const stockRow = db.partStock.find((p) => p.qty > 0 && (p.reserved || 0) === 0);
+    const order = createSalesOrder(db, {
+      customerId: baliCustomer.id,
+      lines: [{ kind: 'part', partId: stockRow.partId, qtyPcs: 1, unitPrice: 100000, warehouseId: stockRow.warehouseId }],
+      user: BALI,
+    });
+    assert.equal(order.companyId, 'co-bali');
+    const wh = saveWarehouse(db, { code: 'DPS9', name: 'Gudang Denpasar 9', binPrefix: 'Z9', user: BALI });
+    assert.equal(wh.companyId, 'co-bali');
+    const nicolas = db.users.find((u) => u.id === 'u-bali');
+    saveUser(db, { id: nicolas.id, name: nicolas.name, role: 'manager', active: true, jobTitle: 'Owner Bali', user: MGR });
+    assert.equal(db.users.find((u) => u.id === 'u-bali').companyId, 'co-bali');
+  }
+
+  // M3: monthlySales uses Jakarta month keys on the 1st.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const series = monthlySales(db, 2, '2026-01-01');
+    assert.deepEqual(series.map((s) => s.key), ['2025-12', '2026-01']);
+  }
+
+  // M4: master price validation and stale-price confirmation.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const sku = db.skus.find((s) => s.id === 'sku-luna-01');
+    assert.throws(() => saveSku(db, {
+      id: sku.id, collectionId: 'col-luna', code: sku.code, colourCode: sku.colourCode,
+      colourName: sku.colourName, sellPrice: 123456, user: MGR,
+    }), (err) => err.code === 'PRICE_STALE_CONFIRM');
+    assert.throws(() => saveSku(db, {
+      collectionId: 'col-luna', code: 'Luna-Neg', colourCode: '99', buyPrice: -1, sellPrice: 1000, user: MGR,
+    }), (err) => err.code === 'INVALID_PRICE');
+  }
+
+  // M6: partial delivery update preserves untouched courier/cost fields.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    const inv = db.invoices.find((i) => i.status === 'posted' && !i.deliveryId);
+    assert.ok(inv);
+    const delivery = createDelivery(db, {
+      invoiceId: inv.id, pic: 'Fauzi', courier: 'jne', weightKg: 12, pieces: 3, shippingCost: 45000, user: MGR,
+    });
+    updateDelivery(db, { id: delivery.id, pic: 'Henry', user: MGR });
+    assert.equal(delivery.pic, 'Henry');
+    assert.equal(delivery.courier, 'jne');
+    assert.equal(delivery.shippingCost, 45000);
+    assert.equal(delivery.pieces, 3);
+  }
+
+  // L1: audit sequence IDs stay unique after truncation boundary.
+  {
+    const db = buildSeed({ dataset: 'main' });
+    db.audit = Array.from({ length: 2000 }, (_, i) => ({ id: `AUD-${String(i + 1).padStart(4, '0')}` }));
+    const first = audit(db, MGR, 'test', 'x', '1');
+    const second = audit(db, MGR, 'test', 'x', '2');
+    assert.notEqual(first.id, second.id);
   }
 });
 

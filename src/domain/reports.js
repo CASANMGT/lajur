@@ -127,14 +127,20 @@ export function salesSummary(db, invoices = postedInvoices(db)) {
   let pieces = 0;
   for (const inv of invoices) {
     revenue += inv.total;
+    const subtotal = Number(inv.subtotal);
+    const discountFactor = subtotal > 0 ? Number(inv.total) / subtotal : 1;
     for (const line of inv.lines) {
       const qty = line.kind === 'fabric' ? line.qtyMm / MM_PER_M : line.qtyPcs;
       cost += qty * line.unitCost;
-      if (line.kind === 'fabric') { fabricRevenue += line.amount; metres += qty; }
-      else if (line.kind === 'part') { partRevenue += line.amount; pieces += qty; }
-      else serviceRevenue += line.amount;
+      const netLine = Number(line.amount || 0) * discountFactor;
+      if (line.kind === 'fabric') { fabricRevenue += netLine; metres += qty; }
+      else if (line.kind === 'part') { partRevenue += netLine; pieces += qty; }
+      else serviceRevenue += netLine;
     }
   }
+  fabricRevenue = Math.round(fabricRevenue);
+  partRevenue = Math.round(partRevenue);
+  serviceRevenue = Math.round(serviceRevenue);
   const cogs = Math.round(cost);
   return {
     invoices: invoices.length,
@@ -151,16 +157,22 @@ export function salesSummary(db, invoices = postedInvoices(db)) {
 }
 
 export function monthlySales(db, months = 6, today = todayJakarta()) {
-  const base = new Date(`${today}T00:00:00+07:00`);
+  const [yearStr, monthStr] = String(today).split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
   const out = [];
+  const allInvoices = postedInvoices(db);
+  const monthFmt = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
   for (let i = months - 1; i >= 0; i -= 1) {
-    const d = new Date(base);
-    d.setUTCMonth(d.getUTCMonth() - i, 1);
-    const key = d.toISOString().slice(0, 7);
-    const invoices = postedInvoices(db).filter((inv) => inv.date.slice(0, 7) === key);
+    const total = year * 12 + (month - 1) - i;
+    const y = Math.floor(total / 12);
+    const m = ((total % 12) + 12) % 12;
+    const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+    const invoices = allInvoices.filter((inv) => inv.date.slice(0, 7) === key);
+    const anchor = new Date(Date.UTC(y, m, 15));
     out.push({
       key,
-      label: new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'Asia/Jakarta' }).format(d),
+      label: monthFmt.format(anchor),
       revenue: invoices.reduce((a, inv) => a + inv.total, 0),
       invoices: invoices.length,
     });
@@ -170,18 +182,35 @@ export function monthlySales(db, months = 6, today = todayJakarta()) {
 
 export function productPerformance(db) {
   const rows = [];
+  const allInvoices = postedInvoices(db);
+  const returnByLine = new Map();
+  for (const ret of (db.returns ?? []).filter((r) => r.type === 'customer' && r.status === 'posted')) {
+    for (const line of ret.lines ?? []) {
+      const bucket = returnByLine.get(line.lineId) ?? { qtyMm: 0, qtyPcs: 0, credit: 0 };
+      bucket.qtyMm += Number(line.qtyMm || 0);
+      bucket.qtyPcs += Number(line.qtyPcs || 0);
+      bucket.credit += Number(line.credit || 0);
+      returnByLine.set(line.lineId, bucket);
+    }
+  }
   for (const sku of db.skus) {
     let revenue = 0;
     let cost = 0;
     let metres = 0;
-    for (const inv of postedInvoices(db)) {
+    for (const inv of allInvoices) {
+      const subtotal = Number(inv.subtotal);
+      const discountFactor = subtotal > 0 ? Number(inv.total) / subtotal : 1;
       for (const line of inv.lines.filter((l) => l.skuId === sku.id)) {
-        revenue += line.amount;
-        metres += line.qtyMm;
-        cost += (line.qtyMm / MM_PER_M) * line.unitCost;
+        const returned = returnByLine.get(line.id) ?? { qtyMm: 0, credit: 0 };
+        const netMm = Math.max(0, Number(line.qtyMm || 0) - returned.qtyMm);
+        revenue += Math.max(0, Number(line.amount || 0) * discountFactor - returned.credit);
+        metres += netMm;
+        cost += (netMm / MM_PER_M) * Number(line.unitCost || 0);
       }
     }
-    if (metres || revenue) rows.push({ sku, revenue, cost: Math.round(cost), margin: Math.round(revenue - cost), metres: Math.round(metres) });
+    if (metres || revenue) rows.push({
+      sku, revenue: Math.round(revenue), cost: Math.round(cost), margin: Math.round(revenue - cost), metres: Math.round(metres),
+    });
   }
   return rows.sort((a, b) => b.revenue - a.revenue);
 }
@@ -190,7 +219,7 @@ export function productPerformance(db) {
 /* Exceptions / dashboard                                                     */
 /* -------------------------------------------------------------------------- */
 
-export function exceptionFeed(db, today = todayJakarta()) {
+export function exceptionFeed(db, today = todayJakarta(), companyId = null) {
   const items = [];
   for (const t of db.transfers.filter((x) => x.status === 'submitted')) {
     items.push({
@@ -206,7 +235,7 @@ export function exceptionFeed(db, today = todayJakarta()) {
       href: `#/transfer/${t.id}`, amount: null,
     });
   }
-  const ar = receivablesAging(db, today);
+  const ar = receivablesAging(db, today, companyId);
   for (const item of ar.items.filter((x) => x.daysLate > 0).slice(0, 3)) {
     items.push({
       tone: 'danger', icon: 'receivable', title: `Piutang lewat jatuh tempo ${item.daysLate} hari`,
@@ -256,7 +285,7 @@ export function dashboardMetrics(db, { warehouseId = null, companyId = null } = 
     ? stockByWarehouse(db).find((w) => w.warehouse.id === warehouseId)
     : null;
   const ar = receivablesAging(db, todayJakarta(), companyId);
-  const ap = payablesAging(db);
+  const ap = payablesAging(db, todayJakarta(), companyId);
   const thisMonth = todayJakarta().slice(0, 7);
   const inCompany = (invoice) => !companyId
     || (invoice.companyId ?? 'co-jkt') === companyId
@@ -282,7 +311,7 @@ export function dashboardMetrics(db, { warehouseId = null, companyId = null } = 
     monthMargin: sales.margin,
     allSales,
     depositsOpen,
-    exceptions: exceptionFeed(db),
+    exceptions: exceptionFeed(db, todayJakarta(), companyId),
   };
 }
 
@@ -313,10 +342,13 @@ export function sampleReport(db) {
 }
 
 export function returnsReport(db) {
-  const posted = db.returns.filter((r) => r.status === 'posted');
+  const posted = db.returns.filter((r) => r.type === 'customer' && r.status === 'posted');
+  const supplierPosted = db.returns.filter((r) => r.type === 'supplier' && r.status === 'posted');
   return {
     count: posted.length,
     credit: posted.reduce((a, r) => a + (r.credit ?? 0), 0),
+    supplierCount: supplierPosted.length,
+    supplierCredit: supplierPosted.reduce((a, r) => a + (r.credit ?? 0), 0),
     rows: posted,
   };
 }

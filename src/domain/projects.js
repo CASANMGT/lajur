@@ -12,7 +12,8 @@ import {
   DomainError, MM_PER_M, assert, audit, byId, isoNow, nextId, todayJakarta,
 } from './core.js';
 import {
-  availableMm, partStockRow, recordMovement, releaseAllReservations, requireRoll, reserveRoll,
+  availableMm, partReservedFor, partStockRow, recordMovement, releaseAllReservations, releasePartReservation,
+  requireRoll, reservePart, reserveRoll,
 } from './inventory.js';
 import { createInvoice, postInvoice } from './sales.js';
 
@@ -136,9 +137,9 @@ export function projectShortage(db, project) {
   return project.requirements
     .map((req) => {
       if (req.kind === 'part') {
-        const available = req.warehouseId
-          ? (partStockRow(db, req.partId, req.warehouseId)?.qty ?? 0) - (partStockRow(db, req.partId, req.warehouseId)?.reserved ?? 0)
-          : 0;
+        const row = req.warehouseId ? partStockRow(db, req.partId, req.warehouseId) : null;
+        const own = project.status === 'reserved' ? partReservedFor(row, project.id) : 0;
+        const available = row ? Math.max(0, Number(row.qty || 0) - Number(row.reserved || 0) + own) : 0;
         return {
           req,
           required: req.qtyPcs,
@@ -177,8 +178,16 @@ export function projectMaterialCost(db, project) {
 function reserveRequirement(db, project, req, user) {
   if (req.kind === 'part') {
     const row = partStockRow(db, req.partId, req.warehouseId);
-    assert(row && row.qty - (row.reserved || 0) >= req.qtyPcs, 'INSUFFICIENT_PART', 'Stok spare part tidak cukup untuk reservasi proyek.');
-    row.reserved = (row.reserved || 0) + req.qtyPcs;
+    const own = partReservedFor(row, project.id);
+    assert(row && row.qty - (row.reserved || 0) + own >= req.qtyPcs, 'INSUFFICIENT_PART', 'Stok spare part tidak cukup untuk reservasi proyek.');
+    reservePart(db, {
+      partId: req.partId,
+      warehouseId: req.warehouseId,
+      qty: req.qtyPcs,
+      ref: project.id,
+      user,
+      note: `Reservasi proyek ${project.name}`,
+    });
     return;
   }
   const perRoll = new Map();
@@ -203,10 +212,15 @@ export function reserveProject(db, { id, user }) {
   return p;
 }
 
-function releaseProjectPartReservations(db, project) {
+function releaseProjectPartReservations(db, project, user = null) {
   for (const req of project.requirements.filter((r) => r.kind === 'part')) {
-    const row = partStockRow(db, req.partId, req.warehouseId);
-    if (row) row.reserved = Math.max(0, (row.reserved || 0) - req.qtyPcs);
+    releasePartReservation(db, {
+      partId: req.partId,
+      warehouseId: req.warehouseId,
+      ref: project.id,
+      user: user ?? { name: 'Sistem' },
+      note: `Reservasi part proyek ${project.name} dilepas`,
+    });
   }
 }
 
@@ -215,7 +229,7 @@ export function cancelProject(db, { id, user, note = '' }) {
   assert(['draft', 'reserved'].includes(p.status), 'INVALID_STATUS', 'Proyek yang sudah difakturkan tidak dapat dibatalkan.');
   if (p.status === 'reserved') {
     releaseAllReservations(db, p.id, user, `Batal ${p.name}`);
-    releaseProjectPartReservations(db, p);
+    releaseProjectPartReservations(db, p, user);
   }
   p.status = 'cancelled';
   p.history.push({ at: isoNow(), by: user?.name ?? 'Sistem', action: 'Dibatalkan', note });
@@ -274,7 +288,7 @@ export function issueProject(db, { id, user, discount = 0, dueDays = 14, notes =
   });
   postInvoice(db, { id: inv.id, user, reservationRef: p.id });
   releaseAllReservations(db, p.id, user, 'Reservasi dikonsumsi proyek');
-  releaseProjectPartReservations(db, p);
+  releaseProjectPartReservations(db, p, user);
   p.status = 'issued';
   p.invoiceId = inv.id;
   p.issuedAt = isoNow();

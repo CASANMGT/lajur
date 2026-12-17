@@ -531,10 +531,13 @@ export function paySupplierInvoice(db, { id, amount, amountForeign = null, date 
   return payment;
 }
 
-export function payablesAging(db, today = todayJakarta()) {
+export function payablesAging(db, today = todayJakarta(), companyId = null) {
   const buckets = { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, over90: 0 };
   const items = [];
   for (const bill of db.supplierInvoices) {
+    const receipt = (db.goodsReceipts ?? []).find((r) => r.id === bill.receiptId);
+    const billCompany = bill.companyId ?? (receipt ? byId(db.warehouses, receipt.warehouseId)?.companyId ?? 'co-jkt' : 'co-jkt');
+    if (companyId && billCompany !== companyId) continue;
     const outstanding = bill.amount - bill.paid;
     if (outstanding <= 0) continue;
     const due = bill.dueDate ?? bill.date ?? bill.createdAt?.slice(0, 10) ?? today;
@@ -566,17 +569,27 @@ export function createSupplierReturn(db, { receiptId, rollIds = [], rollLines = 
 
   let credit = 0;
   const lines = [];
+  const previouslyReturned = (kind, id) => (db.returns ?? [])
+    .filter((r) => r.type === 'supplier' && r.status === 'posted' && r.receiptId === receipt.id)
+    .flatMap((r) => r.lines ?? [])
+    .filter((l) => l.kind === kind && (kind === 'fabric' ? l.rollId === id : l.partId === id))
+    .reduce((acc, l) => acc + (kind === 'fabric' ? Number(l.qtyMm || 0) : Number(l.qtyPcs || 0)), 0);
   for (const request of rollRequests) {
     const roll = requireRoll(db, request.rollId);
     assert(roll.receiptRef === receipt.ref, 'NOT_IN_RECEIPT', `Roll ${roll.id} bukan bagian dari ${receipt.ref}.`);
+    assert(roll.warehouseId === receipt.warehouseId, 'WRONG_WAREHOUSE', `Roll ${roll.id} sudah berpindah gudang dari penerimaan.`);
     assert(['available', 'quarantine'].includes(roll.status) && !roll.transit, 'ROLL_NOT_RETURNABLE', `Roll ${roll.id} tidak dapat diretur.`);
     assert((roll.reservedMm || 0) === 0, 'ROLL_RESERVED', `Roll ${roll.id} terpesan.`);
     const qtyMm = request.qtyMm === null ? roll.currentMm : request.qtyMm;
     assert(qtyMm > 0 && qtyMm <= roll.currentMm, 'INVALID_QTY',
       `Qty retur ${roll.id} harus lebih dari 0 dan maksimal ${(roll.currentMm / MM_PER_M).toLocaleString('id-ID')} m.`);
     const beforeMm = roll.currentMm;
-    if (qtyMm >= beforeMm) roll.status = 'void';
-    else roll.currentMm = beforeMm - qtyMm;
+    if (qtyMm >= beforeMm) {
+      roll.status = 'void';
+      roll.currentMm = 0;
+    } else {
+      roll.currentMm = beforeMm - qtyMm;
+    }
     roll.notes = `${roll.notes} · Retur pemasok ${reason}`.trim();
     const value = Math.round((qtyMm / MM_PER_M) * roll.costPerM);
     credit += value;
@@ -590,14 +603,22 @@ export function createSupplierReturn(db, { receiptId, rollIds = [], rollLines = 
     const part = byId(db.parts, pl.partId);
     assert(part, 'PART_NOT_FOUND', 'Spare part tidak ditemukan.');
     const qty = Math.round(Number(pl.qtyPcs));
+    assert(qty > 0, 'INVALID_QTY', 'Jumlah retur part harus lebih dari 0.');
+    const receiptPartLines = (receipt.lines ?? []).filter((l) => l.kind === 'part' && l.partId === pl.partId);
+    assert(receiptPartLines.length > 0, 'NOT_IN_RECEIPT', `Spare part ${part.name} tidak ada pada penerimaan ${receipt.id}.`);
+    const receivedQty = receiptPartLines.reduce((acc, l) => acc + Number(l.qtyPcs || 0), 0);
+    const returnableQty = receivedQty - previouslyReturned('part', pl.partId);
+    assert(qty <= returnableQty, 'EXCESS_RETURN', `Retur ${part.name} melebihi jumlah yang diterima (${returnableQty} pcs).`);
     const row = db.partStock.find((p) => p.partId === pl.partId && p.warehouseId === receipt.warehouseId);
-    assert(row && row.qty >= qty && qty > 0, 'INSUFFICIENT_PART', 'Stok spare part tidak cukup untuk retur.');
+    assert(row && row.qty >= qty, 'INSUFFICIENT_PART', 'Stok spare part tidak cukup untuk retur.');
+    const unitCost = Number(receiptPartLines[0].unitCost ?? part.buyPrice ?? 0);
     row.qty -= qty;
-    credit += qty * part.buyPrice;
-    lines.push({ kind: 'part', partId: part.id, description: part.name, qtyPcs: qty, credit: qty * part.buyPrice });
+    const value = qty * unitCost;
+    credit += value;
+    lines.push({ kind: 'part', partId: part.id, description: part.name, qtyPcs: qty, unitCost, credit: value });
     recordMovement(db, {
       type: 'supplier_return', ref: `SRET-${receipt.id}`, warehouseId: receipt.warehouseId, partId: part.id,
-      qtyPcs: qty, unitCost: part.buyPrice, user, note: reason,
+      qtyPcs: qty, unitCost, value, user, note: reason,
     });
   }
 
@@ -616,12 +637,21 @@ export function createSupplierReturn(db, { receiptId, rollIds = [], rollLines = 
   };
   db.returns.unshift(ret);
 
-  // Reduce the linked supplier bill, never below zero.
+  // Reduce the linked supplier bill while preserving actual payments; excess
+  // credit is tracked as a supplier credit balance instead of erasing cash.
   const bill = receipt.supplierInvoiceId ? db.supplierInvoices.find((b) => b.id === receipt.supplierInvoiceId) : null;
   if (bill) {
-    bill.amount = Math.max(0, bill.amount - credit);
-    if (bill.paid > bill.amount) bill.paid = bill.amount;
-    bill.status = bill.paid >= bill.amount ? 'paid' : bill.paid > 0 ? 'partial' : 'open';
+    const oldAmount = Number(bill.amount || 0);
+    const applied = Math.min(credit, oldAmount);
+    const excess = Math.max(0, credit - applied);
+    bill.amount = oldAmount - applied;
+    const rate = Number(bill.fxRate || 1) || 1;
+    if (bill.amountForeign !== undefined && bill.amountForeign !== null) {
+      bill.amountForeign = Math.max(0, Math.round((Number(bill.amountForeign) - applied / rate) * 100) / 100);
+    }
+    if (excess > 0) bill.creditBalance = Math.round((Number(bill.creditBalance || 0) + excess) * 100) / 100;
+    bill.status = Number(bill.paid || 0) >= Number(bill.amount || 0) ? 'paid' : Number(bill.paid || 0) > 0 ? 'partial' : 'open';
+    ret.billCredit = { applied, excess, paidPreserved: Number(bill.paid || 0) };
   }
   audit(db, user, 'retur_pemasok', 'supplierReturn', ret.id, `${credit}`);
   return ret;

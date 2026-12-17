@@ -307,15 +307,21 @@ export function createDelivery(db, {
 }
 
 export function updateDelivery(db, {
-  id, pic, picUserId = null, date, address, courier = 'internal', transportId = null, fleetAssetId = null,
-  driverId = null, driver = '', driverPhone = '', vehicleType = '', plateNumber = '', trackingRef = '',
-  trackingUrl = null, awbImage = '', recipientCustomerId = null, eta = '', recipientName = '', recipientPhone = '',
-  service = null, weightKg = 0, pieces = 0, shippingCost = 0, insurance = 0, codAmount = 0,
-  instructions = '', notes, user,
+  id, pic = null, picUserId = null, date = null, address = null, courier = null, transportId = null, fleetAssetId = null,
+  driverId = null, driver = null, driverPhone = null, vehicleType = null, plateNumber = null, trackingRef = null,
+  trackingUrl = null, awbImage = null, recipientCustomerId = null, eta = null, recipientName = null, recipientPhone = null,
+  service = null, weightKg = null, pieces = null, shippingCost = null, insurance = null, codAmount = null,
+  instructions = null, notes = null, user,
 }) {
   const delivery = requireDelivery(db, id);
   assert(['draft', 'dispatched', 'delivered'].includes(delivery.status), 'INVALID_STATUS',
     'Surat jalan yang sudah dikonfirmasi tidak dapat diubah.');
+  const before = {
+    pic: delivery.pic, courier: delivery.courier, service: delivery.service, recipientName: delivery.recipientName,
+    address: delivery.address, driver: delivery.driver, plateNumber: delivery.plateNumber,
+    trackingRef: delivery.trackingRef, weightKg: delivery.weightKg, pieces: delivery.pieces,
+    shippingCost: delivery.shippingCost, insurance: delivery.insurance, codAmount: delivery.codAmount,
+  };
   const requestedPicUserId = String(picUserId ?? delivery.picUserId ?? '').trim();
   const picUser = requestedPicUserId ? byId(db.users ?? [], requestedPicUserId) : null;
   if (requestedPicUserId) assert(picUser, 'USER_NOT_FOUND', 'Akun PIC tidak ditemukan.');
@@ -345,7 +351,7 @@ export function updateDelivery(db, {
     picUserId: picUser?.id ?? null,
     picRole: picUser?.role ?? '',
     date: date || delivery.date,
-    address: String(address ?? delivery.address).trim(),
+    address: String(address ?? delivery.address ?? '').trim(),
     courier: nextCourier,
     transportId: transport?.id ?? null,
     transportName: transport?.name ?? '',
@@ -374,12 +380,18 @@ export function updateDelivery(db, {
     codAmount: Math.max(0, Number(codAmount ?? delivery.codAmount) || 0),
     instructions: String(instructions ?? delivery.instructions ?? '').trim(),
     notes: internal
-      ? String(notes ?? delivery.notes).trim()
-      : [String(notes ?? delivery.notes).trim(), 'Driver ditentukan oleh ekspedisi pihak ketiga.'].filter(Boolean).join(' · '),
+      ? String(notes ?? delivery.notes ?? '').trim()
+      : [String(notes ?? delivery.notes ?? '').trim(), 'Driver ditentukan oleh ekspedisi pihak ketiga.'].filter(Boolean).join(' · '),
     updatedAt: isoNow(),
   });
-  pushHistory(delivery, 'Surat jalan diubah', user, `PIC ${cleanPic}`);
-  audit(db, user, 'ubah_surat_jalan', 'delivery', delivery.id, `PIC ${cleanPic}`);
+  const after = {
+    pic: delivery.pic, courier: delivery.courier, service: delivery.service, recipientName: delivery.recipientName,
+    address: delivery.address, driver: delivery.driver, plateNumber: delivery.plateNumber,
+    trackingRef: delivery.trackingRef, weightKg: delivery.weightKg, pieces: delivery.pieces,
+    shippingCost: delivery.shippingCost, insurance: delivery.insurance, codAmount: delivery.codAmount,
+  };
+  pushHistory(delivery, 'Surat jalan diubah', user, JSON.stringify({ before, after }));
+  audit(db, user, 'ubah_surat_jalan', 'delivery', delivery.id, JSON.stringify({ before, after }));
   return delivery;
 }
 

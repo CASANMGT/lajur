@@ -153,16 +153,16 @@ export function render(ctx) {
       </div>
       <div class="mobile-cards">
         ${invoices.map((inv) => `<a class="roll-card" href="#/penjualan/${inv.id}" style="color:inherit;text-decoration:none">
-          <div class="top"><span class="id">${esc(inv.id)}</span>${badge(invoiceStatusLabel(inv), invoiceOutstanding(inv) ? 'warn' : 'ok')}</div>
+          <div class="top"><span class="id">${esc(inv.id)}</span>${badge(invoiceStatusLabel(inv), inv.status === 'void' ? 'danger' : invoiceOutstanding(inv) ? (daysBetween(inv.dueDate, todayJakarta()) > 0 ? 'danger' : 'warn') : 'ok')}</div>
           <div class="small strong">${esc(inv.customerName)}</div>
           <div class="xs muted">${esc(inv.date)} · jatuh tempo ${esc(inv.dueDate)}</div>
           ${advanced && deliveryForInvoice(db, inv.id) ? `<div class="xs muted">${esc(deliveryForInvoice(db, inv.id).id)} · ${esc(DELIVERY_STATUS[deliveryForInvoice(db, inv.id).status]?.label ?? '')}</div>` : ''}
           <div class="grid3">
             <div class="kv"><span>Total</span><strong>${fmt.money(inv.total)}</strong></div>
-            <div class="kv"><span>Sisa</span><strong>${fmt.money(invoiceOutstanding(inv))}</strong></div>
+            <div class="kv"><span>Sisa</span><strong>${invoiceOutstanding(inv) ? fmt.money(invoiceOutstanding(inv)) : 'Lunas'}</strong></div>
             <div class="kv"><span>Baris</span><strong>${inv.lines.length}</strong></div>
           </div>
-        </a>`).join('')}
+        </a>`).join('') || `<div class="empty">${icon('receipt')}<strong>Belum ada faktur</strong><p>Buat faktur pertama dari roll atau spare part.</p></div>`}
       </div>
     </section>`;
 }
@@ -190,7 +190,7 @@ function renderPickingTab(ctx) {
       ${can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
   })}
   ${salesTabsHtml('picking')}
-  <div class="kpi-strip" style="margin-bottom:16px">
+  <div class="kpi-strip cols-2" style="margin-bottom:16px">
     ${statCard({ label: 'Belum diambil', value: String(waiting), meta: `${all.length} faktur terbit berisi barang`, tone: waiting ? 'warn' : '', iconName: 'package' })}
     ${statCard({ label: 'Sudah diambil', value: String(done), meta: 'Siap dikirim / sudah dikirim', iconName: 'checkCircle' })}
   </div>

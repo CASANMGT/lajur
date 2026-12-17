@@ -8,9 +8,9 @@
  */
 
 import { DomainError, assert, audit, byId, isoNow, nextId } from './core.js';
-import { createRoll, recordMovement } from './inventory.js';
+import { assertWarehouseOpen, createRoll, recordMovement } from './inventory.js';
 import { saveSku } from './master.js';
-import { sampleStockForCollection } from './crm.js';
+import { sampleStockCompany, sampleStockForCollection } from './crm.js';
 
 export const STOCK_SYNC_KEY = 'excel-2026-11-13';
 export const STOCK_SYNC_META = {
@@ -59,11 +59,14 @@ export function syncImportedStock(db, {
   archive = true,
 } = {}) {
   assert(plan?.key && Array.isArray(plan.collections) && Array.isArray(plan.skus), 'INVALID_STOCK_PLAN', 'Rencana stok tidak valid.');
+  assert(user?.role === 'manager', 'FORBIDDEN', 'Hanya manajer yang dapat menjalankan sinkron stok.');
   if (db.meta?.stockSync?.key === plan.key) {
     throw new DomainError('STOCK_ALREADY_SYNCED', `Stok ${plan.date} sudah pernah disinkronkan.`);
   }
   const warehouse = byId(db.warehouses, warehouseId);
   assert(warehouse, 'WAREHOUSE_NOT_FOUND', 'Gudang tujuan sinkron tidak ditemukan.');
+  assertWarehouseOpen(db, warehouseId, 'Sinkron stok');
+  const companyId = warehouse.companyId ?? (warehouseId === 'wh-bali' ? 'co-bali' : 'co-jkt');
 
   let category = (db.categories ?? []).find((c) => String(c.name).toLowerCase() === String(plan.categoryName ?? 'Kain').toLowerCase());
   if (!category) {
@@ -100,6 +103,13 @@ export function syncImportedStock(db, {
   if (archive) {
     for (const roll of db.rolls ?? []) {
       if (!['available', 'quarantine'].includes(roll.status)) continue;
+      if (roll.warehouseId !== warehouseId) continue;
+      const reserved = Number(roll.reservedMm || 0);
+      const ledger = (roll.reservations ?? []).filter((r) => Number(r.qtyMm || 0) > 0);
+      if (reserved > 0 || ledger.length > 0) continue;
+      const committed = (db.productionOrders ?? []).some((o) => !['done', 'cancelled'].includes(o.status)
+        && (o.lines ?? []).some((l) => l.rollId === roll.id && !l.cut));
+      if (committed) continue;
       roll.status = 'void';
       roll.notes = [roll.notes, `Diarsipkan: diganti stok ${plan.date}`].filter(Boolean).join(' · ');
       archivedRolls.push(roll);
@@ -125,6 +135,7 @@ export function syncImportedStock(db, {
     }
     for (const stock of db.sampleStocks ?? []) {
       if (!stock.qty) continue;
+      if (sampleStockCompany(db, stock) !== companyId || (stock.warehouseId ?? 'wh-jkt') !== warehouseId) continue;
       stock.qty = 0;
       stock.updatedAt = isoNow();
       stock.history = stock.history ?? [];
@@ -155,7 +166,13 @@ export function syncImportedStock(db, {
         notes: `Impor stok ${plan.date} · baris ${item.row}`,
         user,
       });
-      if (item.id && !db.skus.some((other) => other.id === item.id && other !== sku)) sku.id = item.id;
+      if (item.id && !db.skus.some((other) => other.id === item.id && other !== sku)) {
+        const generatedId = sku.id;
+        sku.id = item.id;
+        for (const history of db.sellPriceHistory ?? []) {
+          if (history.itemId === generatedId) history.itemId = item.id;
+        }
+      }
       createdSkus += 1;
     } else {
       sku.active = true;
@@ -207,19 +224,20 @@ export function syncImportedStock(db, {
   for (const sample of plan.samples ?? []) {
     const collection = collections.get(sample.collectionKey);
     if (!collection) continue;
-    let stock = sampleStockForCollection(db, collection.id);
+    let stock = sampleStockForCollection(db, collection.id, { companyId, warehouseId });
     if (!stock) {
       stock = {
         id: `SS-IMP-${slug(sample.collectionKey).toLowerCase()}`,
         collectionId: collection.id,
         skuId: null,
+        companyId,
         qty: 0,
         minQty: 0,
         samplePrice: 0,
         sampleDeposit: 0,
         unitCost: 0,
         warehouseId,
-        location: 'Showroom Jakarta',
+        location: warehouse.name || 'Showroom Jakarta',
         photo: '',
         procurements: [],
         history: [],
@@ -230,7 +248,8 @@ export function syncImportedStock(db, {
     }
     stock.qty = (Number(stock.qty) || 0) + Number(sample.qty || 0);
     stock.warehouseId = warehouseId;
-    stock.location = stock.location || 'Showroom Jakarta';
+    stock.companyId = companyId;
+    stock.location = stock.location || warehouse.name || 'Showroom Jakarta';
     stock.updatedAt = isoNow();
     stock.procurements = stock.procurements ?? [];
     stock.procurements.unshift({

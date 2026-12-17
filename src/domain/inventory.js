@@ -313,8 +313,11 @@ export function movementTypeLabel(type) {
 }
 
 export function recordMovement(db, data) {
+  db.sequences = db.sequences ?? {};
+  const nextMovement = Math.max(Number(db.sequences.movement) || 0, db.movements.length) + 1;
+  db.sequences.movement = nextMovement;
   const mv = {
-    id: `MV-${String(db.movements.length + 1).padStart(5, '0')}`,
+    id: `MV-${String(nextMovement).padStart(5, '0')}`,
     at: isoNow(),
     date: data.date ?? todayJakarta(),
     type: data.type,
@@ -561,9 +564,14 @@ export function splitRoll(db, { rollId, qtyMm, user, ref = '', reason = '', piec
   const qty = Math.round(Number(qtyMm));
   assert(Number.isFinite(qty) && qty > 0, 'INVALID_LENGTH', 'Panjang potong harus lebih dari 0 m.');
   if (!roll.transit && roll.warehouseId) assertWarehouseOpen(db, roll.warehouseId, 'Pemotongan roll');
-  assert(isSellable(roll) || (roll.status === 'quarantine' && pieceStatus === 'quarantine'), 'ROLL_NOT_AVAILABLE', `Roll ${roll.id} tidak dapat dipotong (${ROLL_STATUS[roll.status]?.label ?? roll.status}).`);
+  const quarantinedCut = roll.status === 'quarantine' && pieceStatus === 'quarantine';
+  assert(isSellable(roll) || quarantinedCut, 'ROLL_NOT_AVAILABLE', `Roll ${roll.id} tidak dapat dipotong (${ROLL_STATUS[roll.status]?.label ?? roll.status}).`);
   assert(roll.currentMm >= qty, 'CUT_EXCEEDS_ROLL', `Potongan ${qty / MM_PER_M} m melebihi panjang roll ${roll.currentMm / MM_PER_M} m.`);
-  assert(availableMm(roll) >= qty, 'CUT_RESERVED', `Potongan melebihi stok tersedia. ${(roll.reservedMm || 0) / MM_PER_M} m pada roll ini terpesan.`);
+  if (quarantinedCut) {
+    assert((roll.reservedMm || 0) === 0, 'CUT_RESERVED', `Roll karantina ${roll.id} masih memiliki reservasi aktif.`);
+  } else {
+    assert(availableMm(roll) >= qty, 'CUT_RESERVED', `Potongan melebihi stok tersedia. ${(roll.reservedMm || 0) / MM_PER_M} m pada roll ini terpesan.`);
+  }
 
   const before = roll.currentMm;
   roll.currentMm = before - qty;
@@ -610,6 +618,8 @@ export function splitRoll(db, { rollId, qtyMm, user, ref = '', reason = '', piec
 /** Sell an untouched (or complete remaining) roll without splitting it. */
 export function sellWholeRoll(db, { rollId, user, ref, invoiceId, note = '' }) {
   const roll = requireRoll(db, rollId);
+  assert(!roll.transit, 'ROLL_IN_TRANSIT', 'Roll dalam perjalanan tidak dapat dijual.');
+  if (roll.warehouseId) assertWarehouseOpen(db, roll.warehouseId, 'Penjualan');
   assert(isSellable(roll), 'ROLL_NOT_AVAILABLE', `Roll ${roll.id} tidak tersedia untuk dijual.`);
   assert((roll.reservedMm || 0) === 0, 'ROLL_RESERVED', `Roll ${roll.id} memiliki ${roll.reservedMm / MM_PER_M} m terpesan dan tidak bisa dijual utuh.`);
   assert(roll.currentMm > 0, 'ROLL_EMPTY', 'Roll sudah habis.');
@@ -639,28 +649,41 @@ export function sellWholeRoll(db, { rollId, user, ref, invoiceId, note = '' }) {
 
 export function markRollConsumed(db, { rollId, user, ref, note = '' }) {
   const roll = requireRoll(db, rollId);
+  assert(!roll.transit, 'ROLL_IN_TRANSIT', 'Roll dalam perjalanan tidak dapat ditandai terpakai.');
+  assert(['available', 'quarantine'].includes(roll.status), 'INVALID_STATUS', `Roll ${roll.id} berstatus ${roll.status} dan tidak dapat ditandai terpakai.`);
+  assert((roll.reservedMm || 0) === 0, 'ROLL_RESERVED', `Roll ${roll.id} masih terpesan.`);
+  const before = roll.currentMm;
   roll.status = 'consumed';
+  roll.currentMm = 0;
   recordMovement(db, {
     type: 'consume',
     ref,
     warehouseId: roll.warehouseId,
     skuId: roll.skuId,
     rollId: roll.id,
-    qtyMm: roll.currentMm,
-    beforeMm: roll.currentMm,
+    qtyMm: before,
+    beforeMm: before,
     afterMm: 0,
     unitCost: roll.costPerM,
     user,
     note,
   });
+  audit(db, user, 'tandai_terpakai', 'roll', roll.id, `${before / MM_PER_M} m`);
   return roll;
 }
 
 export function quarantineRoll(db, { rollId, user, reason, ref }) {
   const roll = requireRoll(db, rollId);
   assert(!roll.transit, 'ROLL_IN_TRANSIT', 'Roll dalam perjalanan tidak dapat dikarantina.');
+  assert(['available', 'quarantine'].includes(roll.status), 'INVALID_STATUS',
+    `Roll ${roll.id} berstatus ${roll.status} dan tidak dapat dikarantina.`);
   if (roll.warehouseId) assertWarehouseOpen(db, roll.warehouseId, 'Karantina');
   const before = roll.status;
+  // Quarantine must not strand reservations: release active refs first.
+  const refs = [...new Set((roll.reservations ?? []).filter((r) => r.qtyMm > 0).map((r) => r.ref).filter(Boolean))];
+  for (const activeRef of refs) releaseReservation(db, { rollId: roll.id, ref: activeRef, user, note: `Karantina ${roll.id}` });
+  roll.reservedMm = 0;
+  roll.reservations = [];
   roll.status = 'quarantine';
   roll.condition = 'damaged';
   recordMovement(db, {
@@ -925,16 +948,19 @@ export function reservePart(db, { partId, warehouseId, qty, ref, user, note = ''
 }
 
 export function consumePartReservation(row, ref, qty) {
-  if (!row || !ref) return;
+  if (!row || !ref) return 0;
   let remaining = Math.round(Number(qty));
+  let consumed = 0;
   for (const res of row.reservations ?? []) {
     if (res.ref !== ref || remaining <= 0) continue;
     const take = Math.min(res.qty, remaining);
     res.qty -= take;
     remaining -= take;
+    consumed += take;
   }
   row.reservations = (row.reservations ?? []).filter((r) => r.qty > 0);
-  row.reserved = Math.max(0, (row.reserved || 0) - Math.round(Number(qty)));
+  row.reserved = Math.max(0, (row.reserved || 0) - consumed);
+  return consumed;
 }
 
 export function releasePartReservation(db, { partId, warehouseId, ref, user, note = '' }) {
@@ -974,14 +1000,17 @@ export function releaseAllReservations(db, ref, user, note = '') {
 export function consumeReservation(roll, ref, qtyMm) {
   const active = (roll.reservations || []).filter((r) => r.ref === ref);
   let remaining = qtyMm;
+  let consumed = 0;
   for (const res of active) {
     if (remaining <= 0) break;
     const take = Math.min(res.qtyMm, remaining);
     res.qtyMm -= take;
     remaining -= take;
+    consumed += take;
   }
   roll.reservations = (roll.reservations || []).filter((r) => r.qtyMm > 0);
-  roll.reservedMm = Math.max(0, (roll.reservedMm || 0) - Math.min(qtyMm, roll.reservedMm || 0));
+  roll.reservedMm = Math.max(0, (roll.reservedMm || 0) - consumed);
+  return consumed;
 }
 
 export function binPrefixFor(db, warehouseId) {

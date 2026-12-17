@@ -17,20 +17,27 @@ let filter = { history: 'all', stock: 'all' };
 
 export function renderTab(ctx) {
   const { db, role } = ctx;
-  const samples = db.samples
+  const customerIds = new Set((db.customers ?? [])
+    .filter((c) => !ctx.companyId || (c.companyId ?? 'co-jkt') === ctx.companyId)
+    .map((c) => c.id));
+  const companySamples = db.samples.filter((s) => !ctx.companyId || customerIds.has(s.customerId));
+  const samples = companySamples
     .filter((s) => filter.history === 'all'
       || (filter.history === 'converted' && s.linkedInvoiceId)
       || (filter.history === 'unconverted' && !s.linkedInvoiceId))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const active = db.samples.filter((s) => s.status === 'active').length;
-  const converted = db.samples.filter((s) => s.status === 'converted').length;
-  const rate = db.samples.length ? Math.round((converted / db.samples.length) * 100) : 0;
-  const deposits = db.deposits.filter((d) => d.kind === 'sample' || d.kind === 'indent');
+  const active = companySamples.filter((s) => s.status === 'active').length;
+  const converted = companySamples.filter((s) => s.status === 'converted').length;
+  const rate = companySamples.length ? Math.round((converted / companySamples.length) * 100) : 0;
+  const deposits = db.deposits.filter((d) => (d.kind === 'sample' || d.kind === 'indent')
+    && (!ctx.companyId || customerIds.has(d.customerId)));
   const openDeposit = deposits.reduce((a, d) => a + depositBalance(d), 0);
   const collectionStats = sampleCollectionStats(db);
-  const customerStats = sampleCustomerStats(db).filter((s) => s.total > 0)
+  const customerStats = sampleCustomerStats(db).filter((s) => s.total > 0 && (!ctx.companyId || customerIds.has(s.customerId)))
     .sort((a, b) => b.total - a.total || String(b.lastDate).localeCompare(String(a.lastDate)));
-  const stocks = (db.sampleStocks ?? []).filter((s) => s.active !== false);
+  const stocks = (db.sampleStocks ?? []).filter((s) => s.active !== false && (
+    !ctx.companyId || (s.companyId ?? byId(db.warehouses, s.warehouseId)?.companyId ?? 'co-jkt') === ctx.companyId
+  ));
   const filteredStocks = stocks.filter((s) => filter.stock === 'all'
     || (filter.stock === 'available' && s.qty > 0)
     || (filter.stock === 'unavailable' && s.qty <= 0));
