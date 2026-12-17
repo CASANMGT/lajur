@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '2.61.0',
+    date: '2026-12-17',
+    name: 'Filter Pembayaran Lebih Rapi',
+    items: [
+      'Baris filter Pembayaran dibuat bersih seperti referensi: cari, Semua status, kalender + Semua tanggal, urutan, Ekspor.',
+      'Date picker disembunyikan sampai periode Harian/Mingguan/Bulanan/Kuartalan dipilih; rentang periode muncul otomatis.',
+      'Filter tersimpan & tombol Simpan/Hapus Filter dilipat di balik tombol ikon filter agar tidak memenuhi baris filter.',
+      'Ukuran kontrol diseragamkan dan kotak pencarian dibuat lebih lebar.',
+    ],
+  },
+  {
     version: '2.60.0',
     date: '2026-12-17',
     name: 'UI Pembayaran Masuk & Keluar Baru',

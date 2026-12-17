@@ -57,7 +57,7 @@ function periodRange(period, dateStr) {
 
 function periodOptions(active) {
   return [
-    ['all', 'Semua Tanggal'],
+    ['all', 'Semua tanggal'],
     ['day', 'Harian'],
     ['week', 'Mingguan'],
     ['month', 'Bulanan'],
@@ -259,7 +259,7 @@ function pageHeadFor(ctx) {
 
 function statusOptions(active) {
   return [
-    ['all', 'Semua Status'],
+    ['all', 'Semua status'],
     ['unpaid', 'Belum Dibayar'],
     ['partial', 'Dibayar Sebagian'],
     ['overdue', 'Jatuh Tempo'],
@@ -270,19 +270,21 @@ function statusOptions(active) {
 function searchControls(which, placeholder) {
   const s = state[which];
   const saved = readSavedFilters()[which] ?? [];
+  const dateHidden = s.period === 'all';
   return `<div class="pay-filters">
     <div class="pay-search-wrap">${icon('search')}<input class="input" type="search" data-pay-search="${which}" value="${esc(s.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" /></div>
     <select class="select" data-pay-status="${which}" aria-label="Filter status" style="min-width:150px">${statusOptions(s.status)}</select>
-    <select class="select" data-pay-period="${which}" aria-label="Filter periode" style="min-width:140px">${periodOptions(s.period)}</select>
-    <input class="input" type="date" data-pay-date="${which}" value="${esc(s.date)}" aria-label="Tanggal filter" ${s.period === 'all' ? 'disabled' : ''} style="width:140px" />
-    <select class="select" data-pay-sort="${which}" aria-label="Urutkan" style="min-width:130px">${sortOptions(s.sort)}</select>
+    <div class="pay-select-wrap">${icon('calendar')}<select class="select" data-pay-period="${which}" aria-label="Filter periode" style="min-width:150px">${periodOptions(s.period)}</select></div>
+    <input class="input" type="date" data-pay-date="${which}" value="${esc(s.date)}" aria-label="Tanggal filter" ${dateHidden ? 'disabled hidden' : ''} style="width:140px" />
+    <select class="select" data-pay-sort="${which}" aria-label="Urutkan" style="min-width:125px">${sortOptions(s.sort)}</select>
     <button class="btn" type="button" data-export-pay="${which}">${icon('download')} Ekspor</button>
+    <button class="btn btn-ghost pay-filter-toggle" type="button" data-pay-filter-toggle aria-label="Filter tersimpan" aria-expanded="false" title="Filter tersimpan & rentang">${icon('filter')}</button>
+    <span class="xs muted" data-pay-range="${which}" style="display:${dateHidden ? 'none' : 'inline'}"></span>
   </div>
-  <div class="pay-filter-extra">
-    <select class="select" data-pay-saved="${which}" aria-label="Filter tersimpan" style="min-width:170px"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
-    <button class="btn btn-sm" type="button" data-save-filter="${which}">${icon('filter')} Simpan Filter</button>
+  <div class="pay-filter-extra" data-pay-filter-extra hidden>
+    <select class="select" data-pay-saved="${which}" aria-label="Filter tersimpan" style="min-width:190px"><option value="">Filter tersimpan…</option>${saved.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select>
+    <button class="btn btn-sm" type="button" data-save-filter="${which}">${icon('plus')} Simpan Filter</button>
     <button class="btn btn-sm btn-ghost" type="button" data-delete-filter="${which}">Hapus Filter</button>
-    <span class="xs muted" data-pay-range="${which}"></span>
   </div>`;
 }
 
@@ -723,6 +725,7 @@ function applyRowFilters(which, root = document) {
     rangeEl.textContent = range.from
       ? `Periode: ${range.from === range.to ? fmt.date(range.from) : `${fmt.date(range.from)} – ${fmt.date(range.to)}`}`
       : '';
+    rangeEl.style.display = range.from ? 'inline' : 'none';
   }
 }
 
@@ -1128,11 +1131,20 @@ export function mount(ctx) {
       if (dateInput) {
         if (!dateInput.value) dateInput.value = todayJakarta();
         dateInput.disabled = select.value === 'all';
+        dateInput.hidden = select.value === 'all';
         state[which].date = dateInput.value;
       }
       applyRowFilters(which);
     });
   });
+  document.querySelectorAll('[data-pay-filter-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+    const extra = btn.closest('.card')?.querySelector('[data-pay-filter-extra]')
+      ?? btn.parentElement?.parentElement?.querySelector('[data-pay-filter-extra]');
+    if (!extra) return;
+    const open = extra.hidden;
+    extra.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  }));
   document.querySelectorAll('[data-pay-date]').forEach((input) => {
     input.addEventListener('change', () => {
       const which = input.dataset.payDate;

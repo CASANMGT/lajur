@@ -2,6 +2,25 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.61.0] – 2026-12-17
+
+**Release name: Filter Pembayaran Lebih Rapi.** Refines the Pembayaran filter bar to match the clean reference layout.
+
+### Changed
+
+- **Filter bar** now shows only the clean primary row by default: search with icon, **Semua status**, **Kalender + Semua tanggal** (period select), sort, **Ekspor**, and a compact saved-filter toggle.
+- **Date picker** is hidden until a period other than **Semua tanggal** is chosen; selecting Harian/Mingguan/Bulanan/Kuartalan reveals the date input and period range hint.
+- **Saved filters** panel (Filter tersimpan, Simpan Filter, Hapus Filter) is collapsed behind the filter icon toggle so it no longer clutters the main filter row.
+- Period select uses a calendar icon (`.pay-select-wrap`); status and period labels match the reference (`Semua status`, `Semua tanggal`); search box gets more width (flex 1 1 280px) and all filter controls share 38px minimum height.
+- Applies to both **Pembayaran Masuk** and **Pembayaran Keluar** tabs.
+
+### Verification
+
+- `node --test`: **128 passed**; module check **69/69**; render check passes.
+- Browser QA: clean initial row, hidden date input/extra panel, period selection shows date + range + updates count, saved-filter toggle opens panel.
+
+---
+
 ## [2.60.0] – 2026-12-17
 
 **Release name: UI Pembayaran Masuk & Keluar Baru.** Redesigns Pembayaran to match the transaction in/out reference layout.
