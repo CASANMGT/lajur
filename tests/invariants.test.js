@@ -27,6 +27,8 @@ import * as inventoryView from '../src/ui/views/inventory.js';
 import * as settingsView from '../src/ui/views/settings.js';
 import * as salesView from '../src/ui/views/sales.js';
 import * as purchasingView from '../src/ui/views/purchasing.js';
+import * as paymentsView from '../src/ui/views/payments.js';
+import * as deliveriesView from '../src/ui/views/deliveries.js';
 import { isEnglish, setLanguage, translateText } from '../src/ui/i18n.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
@@ -1211,7 +1213,7 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
   const business = NAV[3].items[0];
   assert.equal(business.label, 'Business Transactions');
   assert.deepEqual(business.children.map((i) => i.label), [
-    'Pembelian', 'Penjualan', 'Pembayaran', 'Pengiriman', 'Proyek',
+    'Pembelian', 'Penjualan', 'Pembayaran', 'Pengiriman',
   ]);
   const system = NAV[4].items[0];
   assert.equal(system.label, 'Report & System');
@@ -1225,12 +1227,13 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
   });
   NAV.forEach((g) => walk(g.items));
   for (const legacy of ['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname',
-    'penjualan', 'pembayaran', 'pengiriman', 'proyek', 'pelanggan', 'pemasok',
+    'penjualan', 'pembayaran', 'pengiriman', 'pelanggan', 'pemasok',
     'laporan', 'master', 'pengaturan', 'panduan', 'simulasi']) {
     assert.ok(managerIds.has(legacy), `route ${legacy} missing from menu`);
   }
   assert.equal(managerIds.has('sampel'), false);
   assert.equal(managerIds.has('pesanan'), false);
+  assert.equal(managerIds.has('proyek'), false);
   assert.equal(canAccess('operator', 'pergerakan'), true);
   assert.equal(canAccess('sales', 'pergerakan'), true);
   assert.equal(canAccess('operator', 'master'), false);
@@ -1791,7 +1794,7 @@ test('Penjualan has Daftar, Picking, Retur and Buku Sample tabs with Buat faktur
   assert.doesNotMatch(settings, /pesanan penjualan/i);
 });
 
-test('Pembelian keeps only Daftar, Penerimaan, Retur and Tagihan tabs; Buat PO is a header button', () => {
+test('Pembelian keeps only Daftar, Penerimaan and Retur tabs; Buat PO is a header button', () => {
   const db = buildSeed({ dataset: 'main' });
   db.settings = { ...(db.settings ?? {}), uiMode: 'advanced' };
   const manager = db.users.find((u) => u.role === 'manager');
@@ -1801,17 +1804,17 @@ test('Pembelian keeps only Daftar, Penerimaan, Retur and Tagihan tabs; Buat PO i
   };
   const list = purchasingView.render(ctx);
   const tabs = [...list.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['daftar', 'penerimaan', 'retur', 'tagihan']);
-  for (const label of ['Daftar Pembelian', 'Penerimaan Barang', 'Retur Pembelian', 'Tagihan &amp; Pembayaran']) {
+  assert.deepEqual(tabs, ['daftar', 'penerimaan', 'retur']);
+  for (const label of ['Daftar Pembelian', 'Penerimaan Barang', 'Retur Pembelian']) {
     assert.ok(list.includes(label), `tab ${label} missing`);
   }
-  for (const removed of ['Buat Pembelian', 'Pembelian Internal', 'Pengiriman Impor']) {
+  for (const removed of ['Buat Pembelian', 'Pembelian Internal', 'Pengiriman Impor', 'Tagihan &amp; Pembayaran']) {
     assert.ok(!list.includes(removed), `removed tab ${removed} still present`);
   }
   assert.match(list, /data-act="new-po"/);
   assert.doesNotMatch(list, /data-po-inline-form/);
 
-  for (const legacy of ['po', 'buat', 'internal', 'pengiriman']) {
+  for (const legacy of ['po', 'buat', 'internal', 'pengiriman', 'tagihan']) {
     const legacyHtml = purchasingView.render({ ...ctx, route: { name: 'pembelian', id: null, query: { tab: legacy } } });
     assert.match(legacyHtml, /Daftar pembelian/);
     assert.doesNotMatch(legacyHtml, /data-po-inline-form/);
@@ -1827,6 +1830,68 @@ test('Pembelian keeps only Daftar, Penerimaan, Retur and Tagihan tabs; Buat PO i
   assert.match(returnTab, /Retur pembelian/);
   assert.match(returnTab, /data-act="new-supplier-return"/);
   assert.match(returnTab, /data-act="new-po"/);
+});
+
+test('Pembayaran has Piutang, Hutang, Masuk and Keluar tabs with supplier bills and payment history', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'pembayaran', id: null, query: {} },
+  };
+  const piutang = paymentsView.render(ctx);
+  const tabs = [...piutang.matchAll(/data-pay-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['piutang', 'hutang', 'masuk', 'keluar']);
+  for (const label of ['Piutang Usaha', 'Hutang Usaha', 'Pembayaran Masuk', 'Pembayaran Keluar']) {
+    assert.ok(piutang.includes(label), `tab ${label} missing`);
+  }
+  assert.match(piutang, /Piutang usaha/);
+
+  const hutang = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'hutang' } } });
+  assert.match(hutang, /Hutang usaha/);
+  assert.match(hutang, /data-pay="SINV-/);
+  const masuk = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'masuk' } } });
+  assert.match(masuk, /Pembayaran masuk/);
+  assert.match(masuk, /Riwayat pembayaran masuk/);
+  assert.match(masuk, /data-edit-payment=/);
+  const keluar = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'keluar' } } });
+  assert.match(keluar, /Pembayaran keluar/);
+  assert.match(keluar, /Riwayat pembayaran keluar/);
+});
+
+test('Pengiriman has Daftar and Riwayat tabs with Buat Pengiriman header button', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'pengiriman', id: null, query: {} },
+  };
+  const list = deliveriesView.render(ctx);
+  const tabs = [...list.matchAll(/data-delivery-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['daftar', 'riwayat']);
+  assert.match(list, /Daftar Pengiriman/);
+  assert.match(list, /Riwayat Pengiriman/);
+  assert.match(list, /data-act="new-delivery"/);
+  assert.match(list, /Buat Pengiriman/);
+  const history = deliveriesView.render({ ...ctx, route: { name: 'pengiriman', id: null, query: { tab: 'riwayat' } } });
+  assert.match(history, /Riwayat pengiriman/);
+  assert.match(history, /Riwayat status (?:&amp;|&) bukti pengiriman/);
+  assert.match(history, /data-print-delivery=/);
+});
+
+test('Settings Data tab archives internal and import documents', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'pengaturan', id: null, query: { tab: 'data' } },
+  };
+  const html = settingsView.render(ctx);
+  assert.match(html, /data-archive="internal-import"/);
+  assert.match(html, /Arsip internal (?:&amp;|&) impor/);
+  assert.match(html, /PO internal/);
+  assert.match(html, /PO impor/);
+  assert.match(html, /Pengiriman impor/);
 });
 
 test('supplier return credits the linked bill, reduces stock and customer return restores stock', () => {

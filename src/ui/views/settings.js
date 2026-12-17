@@ -107,7 +107,7 @@ function renderPreferences(ctx) {
       <p class="small muted" style="margin-top:4px">Berlaku untuk dataset ini. Mode menentukan fitur yang ditampilkan; opsi lanjutan hanya muncul pada mode Lanjutan.</p>
       <form data-pref-form class="stack" style="margin-top:14px">
         <div class="form-grid">
-          ${field('Mode tampilan', `<select class="select" name="uiMode"><option value="simple" ${!advanced ? 'selected' : ''}>Sederhana — operasi dasar</option><option value="advanced" ${advanced ? 'selected' : ''}>Lanjutan — analitik, master, dokumen</option></select>`, { full: true, hint: 'Sederhana: stok, tugas, transfer, pembelian, faktur, pelanggan, proyek, sample, opname. Lanjutan menambah laporan, master, simulasi, WIP, faktur pajak, surat jalan, dan impor.' })}
+          ${field('Mode tampilan', `<select class="select" name="uiMode"><option value="simple" ${!advanced ? 'selected' : ''}>Sederhana — operasi dasar</option><option value="advanced" ${advanced ? 'selected' : ''}>Lanjutan — analitik, master, dokumen</option></select>`, { full: true, hint: 'Sederhana: stok, tugas, transfer, pembelian, faktur, pelanggan, sample, opname. Lanjutan menambah laporan, master, simulasi, WIP, faktur pajak, dan surat jalan.' })}
           ${field('Ambang stok rendah (m)', `<input class="input" name="lowStockM" inputmode="decimal" value="${(s.lowStockMm / 1000).toString().replace('.', ',')}" />`, { hint: 'Dipakai untuk penanda stok menipis.' })}
           ${field('Tenggat tugas default (hari)', `<input class="input" type="number" name="taskDueDays" min="0" max="30" value="${s.taskDueDays}" />`)}
         </div>
@@ -125,8 +125,8 @@ function renderPreferences(ctx) {
     <section class="card card-pad">
       <h2>Efek opsi</h2>
       <ul class="small muted" style="padding-left:16px;margin-top:8px;line-height:1.7">
-        <li><strong>Mode Sederhana</strong> — menu inti gudang, pembelian, penjualan, proyek, pelanggan dan sample.</li>
-        <li><strong>Mode Lanjutan</strong> — menambah laporan, master data, simulasi, dokumen pajak/pengiriman, impor, dan WIP.</li>
+        <li><strong>Mode Sederhana</strong> — menu inti gudang, pembelian, penjualan, pembayaran, pengiriman, pelanggan dan sample.</li>
+        <li><strong>Mode Lanjutan</strong> — menambah laporan, master data, simulasi, dokumen pajak, dan WIP.</li>
         <li><strong>Stok rendah</strong> — penanda pada ringkasan stok (rencana: notifikasi).</li>
         <li><strong>Tenggat tugas</strong> — tanggal default saat membuat tugas baru.</li>
         <li><strong>Bukti fisik</strong> — form penerimaan menolak tanpa lampiran.</li>
@@ -157,10 +157,16 @@ function renderAudit(ctx) {
 }
 
 function renderData(ctx) {
+  const { db } = ctx;
   const config = readCloudConfig() ?? { url: '', key: '', workspace: 'lavishome', auto: true };
   const status = cloudStatus();
   const tone = status.state === 'ok' ? 'ok' : status.state === 'error' ? 'danger' : status.state === 'syncing' ? 'info' : 'muted';
   const toneLabel = { ok: 'Tersinkron', error: 'Gagal', syncing: 'Menyinkronkan', off: 'Nonaktif', muted: 'Nonaktif' }[status.state] ?? 'Nonaktif';
+  const companyName = (id) => (db.companies ?? []).find((c) => c.id === id)?.name ?? id ?? '—';
+  const internalPOs = db.internalPOs ?? [];
+  const internalInvoices = (db.invoices ?? []).filter((inv) => inv.internalCompanyId);
+  const importPOs = (db.purchaseOrders ?? []).filter((po) => po.currency && po.currency !== 'IDR');
+  const importShipments = db.shipments ?? [];
   return `<div class="grid grid-2">
     <section class="card card-pad">
       <h2>Unduh & unggah database</h2>
@@ -180,6 +186,79 @@ function renderData(ctx) {
         <button class="btn btn-danger" type="button" data-act="reset-sim">Reset simulasi</button>
       </div>
       <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div>Reset tidak mengubah PIN akun. Gunakan reset PIN per pengguna bila perlu. Jika cloud aktif, reset akan ikut tersinkron.</div></div>
+    </section>
+    <section class="card card-pad" style="grid-column:1/-1" data-archive="internal-import">
+      <div class="row-between" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2>Arsip internal & impor</h2>
+          <p class="small muted" style="margin-top:4px">Data pembelian internal dan impor tidak lagi tampil di menu utama. Semua dokumen tetap tersimpan untuk riwayat, backup, dan audit.</p>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          ${badge(`${internalPOs.length} PO internal`, internalPOs.length ? 'teal' : 'muted')}
+          ${badge(`${internalInvoices.length} faktur internal`, internalInvoices.length ? 'teal' : 'muted')}
+          ${badge(`${importPOs.length} PO impor`, importPOs.length ? 'copper' : 'muted')}
+          ${badge(`${importShipments.length} pengiriman impor`, importShipments.length ? 'copper' : 'muted')}
+        </div>
+      </div>
+      <div class="grid grid-2" style="margin-top:12px">
+        <div>
+          <h3 class="small">PO internal</h3>
+          <div class="table-wrap" style="margin-top:6px"><table class="data">
+            <thead><tr><th>Dokumen</th><th>Arah</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead>
+            <tbody>${internalPOs.slice(0, 8).map((po) => `<tr>
+              <td class="mono small">${esc(po.id)}${po.invoiceId ? ` · ${esc(po.invoiceId)}` : ''}</td>
+              <td class="xs">${esc((db.companies ?? []).find((c) => c.id === po.buyerCompanyId)?.code ?? po.buyerCompanyId ?? '—')} ← ${esc((db.companies ?? []).find((c) => c.id === po.sellerCompanyId)?.code ?? po.sellerCompanyId ?? '—')}</td>
+              <td class="xs">${esc(po.date ?? '—')}</td>
+              <td class="num small">${fmt.money(po.total ?? 0)}</td>
+              <td class="xs">${esc(po.status ?? '—')}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada PO internal.</td></tr>'}</tbody>
+          </table></div>
+          ${internalPOs.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${internalPOs.length}.</p>` : ''}
+        </div>
+        <div>
+          <h3 class="small">Faktur internal</h3>
+          <div class="table-wrap" style="margin-top:6px"><table class="data">
+            <thead><tr><th>Faktur</th><th>PT</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead>
+            <tbody>${internalInvoices.slice(0, 8).map((inv) => `<tr>
+              <td class="mono small">${esc(inv.id)}</td>
+              <td class="xs">${esc(companyName(inv.companyId))} → ${esc(companyName(inv.internalCompanyId))}</td>
+              <td class="xs">${esc(inv.date ?? '—')}</td>
+              <td class="num small">${fmt.money(inv.total ?? 0)}</td>
+              <td class="xs">${esc(inv.status ?? '—')}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada faktur internal.</td></tr>'}</tbody>
+          </table></div>
+          ${internalInvoices.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${internalInvoices.length}.</p>` : ''}
+        </div>
+        <div>
+          <h3 class="small">PO impor</h3>
+          <div class="table-wrap" style="margin-top:6px"><table class="data">
+            <thead><tr><th>PO</th><th>Pemasok</th><th>Tanggal</th><th class="num">Total</th><th>Status</th></tr></thead>
+            <tbody>${importPOs.slice(0, 8).map((po) => `<tr>
+              <td class="mono small">${esc(po.id)}</td>
+              <td class="xs">${esc(po.supplierName ?? byId(db.suppliers, po.supplierId)?.name ?? '—')}${po.currency ? ` · ${esc(po.currency)}` : ''}</td>
+              <td class="xs">${esc(po.date ?? '—')}</td>
+              <td class="num small">${fmt.money(po.total ?? 0)}</td>
+              <td class="xs">${esc(po.status ?? '—')}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada PO impor.</td></tr>'}</tbody>
+          </table></div>
+          ${importPOs.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${importPOs.length}.</p>` : ''}
+        </div>
+        <div>
+          <h3 class="small">Pengiriman impor</h3>
+          <div class="table-wrap" style="margin-top:6px"><table class="data">
+            <thead><tr><th>Referensi</th><th>PO</th><th>ETD → ETA</th><th class="num">Landed</th><th>Status</th></tr></thead>
+            <tbody>${importShipments.slice(0, 8).map((s) => `<tr>
+              <td class="mono small">${esc(s.reference ?? s.id)}</td>
+              <td class="mono xs">${esc(s.poId ?? '—')}</td>
+              <td class="xs">${esc(s.etd ?? '—')} → ${esc(s.eta ?? '—')}</td>
+              <td class="num small">${fmt.money(s.landedCostIdr ?? 0)}</td>
+              <td class="xs">${esc(s.status ?? '—')}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="xs muted">Belum ada pengiriman impor.</td></tr>'}</tbody>
+          </table></div>
+          ${importShipments.length > 8 ? `<p class="xs muted" style="margin-top:4px">Menampilkan 8 dari ${importShipments.length}.</p>` : ''}
+        </div>
+      </div>
+      <div class="notice notice-info" style="margin-top:12px">${icon('database')}<div>Arsip ini hanya-baca. Dokumen internal/impor tetap ikut diekspor, dibackup, dan disinkronkan.</div></div>
     </section>
     <section class="card card-pad" style="grid-column:1/-1">
       <div class="row-between" style="align-items:flex-start">

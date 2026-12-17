@@ -3,7 +3,7 @@
 import { esc, icon, fmt, badge, downloadFile, toCsv } from '../dom.js';
 import { byId, todayJakarta } from '../../domain/core.js';
 import {
-  depositReport, inventoryValue, monthlySales, movementHistory, productPerformance, projectReport,
+  depositReport, inventoryValue, monthlySales, movementHistory, productPerformance,
   returnsReport, salesSummary, sampleReport, slowMoving, stockBySku, stockByWarehouse,
   postedInvoices,
 } from '../../domain/reports.js';
@@ -124,7 +124,6 @@ function renderSales(ctx, sales) {
   const series = monthlySales(db, 6);
   const perf = productPerformance(db);
   const samples = sampleReport(db);
-  const projects = projectReport(db);
   return `
     <div class="grid grid-4" style="margin-bottom:16px">
       ${statCard({ label: 'Omzet', value: fmt.money(sales.revenue), meta: `${sales.invoices} faktur terbit` })}
@@ -175,21 +174,7 @@ function renderSales(ctx, sales) {
           <td>${o.invoiceId ? `<a class="mono xs" href="#/penjualan/${o.invoiceId}">${esc(o.invoiceId)}</a>` : '—'}</td>
         </tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada pesanan.</td></tr>'}</tbody>
       </table></div>
-    </section>` : ''}
-
-    <div class="section-title"><h2>Proyek & kekurangan</h2><a class="small" href="#/proyek">Buka proyek</a></div>
-    <section class="card">
-      <div class="table-wrap"><table class="data">
-        <thead><tr><th>Proyek</th><th>Target</th><th>Status</th><th class="num">HPP material</th><th>Kekurangan</th></tr></thead>
-        <tbody>${projects.map((p) => `<tr>
-          <td><a href="#/proyek/${p.project.id}">${esc(p.project.name)}</a><div class="xs muted">${esc(p.customer?.name ?? '')}</div></td>
-          <td class="${p.overdue ? 'strong' : ''}">${esc(p.targetDate)}</td>
-          <td>${badge(p.project.status, 'muted')}</td>
-          <td class="num">${fmt.money(p.materialCost)}</td>
-          <td>${p.shortages.length ? badge(`${p.shortages.length} baris`, 'warn') : badge('Lengkap', 'ok')}</td>
-        </tr>`).join('')}</tbody>
-      </table></div>
-    </section>`;
+    </section>` : ''}`;
 }
 
 function renderProduction(ctx) {

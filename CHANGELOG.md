@@ -2,6 +2,30 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.55.0] – 2026-12-17
+
+**Release name: Pembayaran 4 Tab, Pengiriman Rapi, Proyek Disembunyikan.** Restructures Pembayaran and Pengiriman, removes Proyek from navigation, and archives internal/import documents in Settings.
+
+### Changed
+
+- **Pembayaran** now has four tabs: **Piutang Usaha**, **Hutang Usaha**, **Pembayaran Masuk**, and **Pembayaran Keluar**.
+  - **Piutang Usaha** — customer receivables monitoring (former Pembayaran & piutang table).
+  - **Hutang Usaha** — supplier bills moved from Pembelian, with aging, outstanding, and **Bayar** action for managers.
+  - **Pembayaran Masuk** — customer payment history with edit/delete and proof images.
+  - **Pembayaran Keluar** — supplier payment history across bills with method, reference, currency/fx, and recorded-by.
+- **Pembelian** tabs are now only **Daftar Pembelian**, **Penerimaan Barang**, and **Retur Pembelian**. **Tagihan & Pembayaran** is removed; legacy `#/pembelian?tab=tagihan` redirects to `#/pembayaran?tab=hutang`. Receipt bill links point to the new Hutang Usaha tab.
+- **Pengiriman** now has two tabs: **Daftar Pengiriman** (monitoring, filters, KPIs, invoices missing surat jalan) and **Riwayat Pengiriman** (status history and proof of delivery: receiver, note, confirmation time, resi/AWB photo). **Buat Pengiriman** is a page-header button outside the tab menu; it opens an invoice picker (posted invoices without surat jalan) and then the existing delivery form. Legacy `?tab=buat` opens the picker.
+- **Proyek** is removed from the sidebar and Business Transactions; `#/proyek` redirects to Dashboard. Project data, domain functions, and references remain stored. Project widgets/links were removed from Dashboard, Reports, and Customer detail.
+- **Pengaturan → Data** gains a read-only **Arsip internal & impor** panel listing internal POs, internal invoices, import POs, and import shipments with counts and status; data remains exported/backed up/synced.
+- Guide, login copy, preferences copy, and i18n labels updated.
+
+### Verification
+
+- `node --test`: **126 passed**; module check **68/68**; render check passes.
+- Browser QA: Pembayaran 4 tabs, bayar hutang, Pembayaran Masuk/Keluar, Pengiriman 2 tabs + Buat Pengiriman picker, Proyek redirect, and Settings archive panel verified.
+
+---
+
 ## [2.54.0] – 2026-12-17
 
 **Release name: Menu Pembelian & Penjualan Lebih Ringkas.** Removes import/internal purchasing tabs and moves PO/invoice creation back to page-header buttons.

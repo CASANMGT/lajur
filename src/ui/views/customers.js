@@ -10,7 +10,6 @@ import {
 } from '../../domain/crm.js';
 import { invoiceOutstanding, invoiceStatusLabel } from '../../domain/sales.js';
 import { openStockShare } from './inventory.js';
-import { PROJECT_STATUS } from '../../domain/projects.js';
 import { settingsOf } from '../../domain/settings.js';
 import { buildCustomerPlanFromRows, importCustomerPlan } from '../../domain/customer-plan.js';
 import { readExcelRows } from '../excel.js';
@@ -312,7 +311,7 @@ function renderDetail(ctx) {
   const c = customersForCompany(db, ctx.companyId).find((x) => x.id === route.id);
   if (!c) return `${pageHead({ title: 'Tidak ditemukan' })}<div class="notice notice-danger">${icon('alert')}<div>Pelanggan ${esc(route.id)} tidak ada.</div></div>`;
 
-  const projects = db.projects.filter((p) => p.customerId === c.id);
+
   const invoices = db.invoices.filter((i) => i.customerId === c.id);
   const samples = db.samples.filter((s) => s.customerId === c.id);
   const deposits = db.deposits.filter((d) => d.customerId === c.id);
@@ -346,19 +345,7 @@ function renderDetail(ctx) {
     <div class="grid grid-main">
       <div class="stack">
         <section class="card">
-          <div class="card-head"><div><h2>Proyek</h2><p>Riwayat proyek dan status material.</p></div><span class="badge no-dot">${projects.length}</span></div>
-          ${projects.length ? `<div class="table-wrap"><table class="data">
-            <thead><tr><th>Proyek</th><th>Target</th><th>Status</th></tr></thead>
-            <tbody>${projects.map((p) => `<tr data-href="#/proyek/${p.id}" tabindex="0" role="link">
-              <td><strong>${esc(p.name)}</strong><div class="xs muted">${esc(p.id)} · ${esc(p.location)}</div></td>
-              <td>${esc(p.targetDate)}</td>
-              <td>${badge(PROJECT_STATUS[p.status]?.label ?? p.status, PROJECT_STATUS[p.status]?.tone ?? 'muted')}</td>
-            </tr>`).join('')}</tbody>
-          </table></div>` : `<div class="empty" style="padding:24px">${icon('layers')}<strong>Belum ada proyek</strong></div>`}
-        </section>
-
-        <section class="card">
-          <div class="card-head"><div><h2>Faktur & pembayaran</h2><p>Saldo dihitung dari pembayaran dan kredit.</p></div><span class="badge no-dot">${invoices.length}</span></div>
+          <div class="card-head"><div><h2>Faktur &amp; pembayaran</h2><p>Saldo dihitung dari pembayaran dan kredit.</p></div><span class="badge no-dot">${invoices.length}</span></div>
           ${invoices.length ? `<div class="table-wrap"><table class="data">
             <thead><tr><th>Faktur</th><th>Tanggal</th><th class="num">Total</th><th class="num">Sisa</th><th>Status</th></tr></thead>
             <tbody>${invoices.map((inv) => `<tr data-href="#/penjualan/${inv.id}" tabindex="0" role="link">

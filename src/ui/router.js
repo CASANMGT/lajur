@@ -155,6 +155,14 @@ export function renderApp() {
     window.location.hash = '#/penjualan?tab=sampel';
     return;
   }
+  if (route.name === 'proyek') {
+    window.location.hash = '#/ringkasan';
+    return;
+  }
+  if (route.name === 'pembelian' && route.query?.tab === 'tagihan') {
+    window.location.hash = '#/pembayaran?tab=hutang';
+    return;
+  }
   if (route.name === 'pembelian' && route.query?.tab === 'pemasok') {
     if (window.location.hash !== '#/pemasok') {
       window.location.hash = '#/pemasok';

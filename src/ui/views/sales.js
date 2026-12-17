@@ -1381,7 +1381,7 @@ function bindDeliveryFields(form, db, currentDelivery = null) {
   });
 }
 
-function openCreateDelivery(ctx, inv) {
+export function openCreateDelivery(ctx, inv) {
   const customer = byId(ctx.db.customers, inv.customerId);
   openModal({
     title: `Surat jalan ${inv.id}`,

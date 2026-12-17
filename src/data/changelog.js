@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.55.0',
+    date: '2026-12-17',
+    name: 'Pembayaran 4 Tab, Pengiriman Rapi, Proyek Disembunyikan',
+    items: [
+      'Pembayaran kini punya 4 tab: Piutang Usaha, Hutang Usaha, Pembayaran Masuk, dan Pembayaran Keluar.',
+      'Hutang Usaha memindahkan tagihan supplier dari Pembelian ke Pembayaran; tab Tagihan & Pembayaran di Pembelian dihapus dan link lama diarahkan ke Pembayaran → Hutang Usaha.',
+      'Pengiriman kini punya tab Daftar Pengiriman dan Riwayat Pengiriman (status dan bukti pengiriman); tombol Buat Pengiriman ada di header halaman.',
+      'Menu Proyek dihapus dari sidebar dan route #/proyek dialihkan ke Dashboard; data proyek tetap tersimpan.',
+      'Pengaturan → Data menampilkan panel arsip internal & impor berisi PO internal, faktur internal, PO impor, dan pengiriman impor.',
+    ],
+  },
+  {
     version: '2.54.0',
     date: '2026-12-17',
     name: 'Menu Pembelian & Penjualan Lebih Ringkas',

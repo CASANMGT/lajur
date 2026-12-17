@@ -3,7 +3,7 @@
 import { esc, icon, fmt, badge } from '../dom.js';
 import { byId, daysBetween, formatDateLong, todayJakarta } from '../../domain/core.js';
 import {
-  dashboardMetrics, monthlySales, stockByWarehouse, projectReport, sampleReport, postedInvoices,
+  dashboardMetrics, monthlySales, stockByWarehouse, sampleReport, postedInvoices,
 } from '../../domain/reports.js';
 import { depositBalance } from '../../domain/crm.js';
 import { activeSessions } from '../../domain/opname.js';
@@ -253,8 +253,6 @@ export function render(ctx) {
 
   // Manager
   const warehouseRows = stockByWarehouse(db);
-  const projects = projectReport(db);
-  const shortProjects = projects.filter((p) => p.shortages.length && !['handover', 'cancelled'].includes(p.project.status));
   return `
     ${pageHead({
       eyebrow: 'Ringkasan manajer',
@@ -283,17 +281,6 @@ export function render(ctx) {
     <div class="section-title"><h2>Stok per gudang</h2><a href="#/stok">Detail roll</a></div>
     <section class="card">${warehouseTable(db, ui.warehouseId)}</section>
     <div class="grid grid-2" style="margin-top:16px">
-      <section class="card">
-        <div class="card-head"><div><h2>Proyek berisiko</h2><p>Kekurangan material atau target terlewat.</p></div><a class="small strong" href="#/proyek">Semua</a></div>
-        ${shortProjects.length || projects.some((p) => p.overdue)
-          ? `<ul class="exc-list">${projects.filter((p) => p.shortages.length || p.overdue).slice(0, 5).map((p) => `
-              <li class="exc-item">
-                <span class="exc-icon ${p.overdue ? 'danger' : 'warn'}">${icon(p.overdue ? 'clock' : 'alert')}</span>
-                <div class="exc-body"><strong>${esc(p.project.name)}</strong><span>${esc(p.customer?.name ?? '')} · target ${esc(p.project.targetDate)}${p.shortages.length ? ` · ${p.shortages.length} kebutuhan kurang` : ''}</span></div>
-                <a class="small strong" href="#/proyek/${p.project.id}">Buka →</a>
-              </li>`).join('')}</ul>`
-          : `<div class="empty" style="padding:24px">${icon('check')}<strong>Semua proyek siap</strong><p>Tidak ada kekurangan material.</p></div>`}
-      </section>
       <section class="card">
         <div class="card-head"><div><h2>Operasi gudang</h2><p>Antrean potong, tugas terlambat, dan beban kerja.</p></div><a class="small strong" href="#/tugas">Semua tugas</a></div>
         <div class="card-pad">

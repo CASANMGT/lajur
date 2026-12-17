@@ -3,10 +3,10 @@
 import {
   esc, icon, fmt, badge, toast, openModal, field, printDocument,
 } from '../dom.js';
-import { byId, daysBetween, parseM, todayJakarta } from '../../domain/core.js';
+import { byId, parseM, todayJakarta } from '../../domain/core.js';
 import { availableMm } from '../../domain/inventory.js';
 import {
-  PO_STATUS, approvePO, createPO, createSupplierReturn, isSupplierActive, paySupplierInvoice, payablesAging,
+  PO_STATUS, approvePO, createPO, createSupplierReturn, isSupplierActive,
   poLineOpen, receivePO,
 } from '../../domain/purchasing.js';
 import {
@@ -25,22 +25,18 @@ import {
 import { printPoHtml } from './print.js';
 
 let tab = 'daftar';
-const TAB_ALIASES = { po: 'daftar', buat: 'daftar', internal: 'daftar', pengiriman: 'daftar' };
+const TAB_ALIASES = { po: 'daftar', buat: 'daftar', internal: 'daftar', pengiriman: 'daftar', tagihan: 'daftar' };
 
 export function render(ctx) {
   if (ctx.route.id) return renderPoDetail(ctx);
 
   const { db, role } = ctx;
   const advanced = isAdvancedMode(db);
-  const ap = payablesAging(db);
-  const open = ap.items.length;
-  const late = ap.items.filter((i) => i.daysLate > 0).length;
   const showFinance = role === 'manager';
   const tabs = [
     ['daftar', 'Daftar Pembelian'],
     ['penerimaan', 'Penerimaan Barang'],
     ['retur', 'Retur Pembelian'],
-    ...(showFinance && advanced ? [['tagihan', 'Tagihan & Pembayaran']] : []),
   ];
   let requestedTab = ctx.route.query?.tab;
   if (requestedTab && TAB_ALIASES[requestedTab]) requestedTab = TAB_ALIASES[requestedTab];
@@ -51,7 +47,6 @@ export function render(ctx) {
     daftar: ['Daftar pembelian', 'PO eksternal ke pemasok, status penerimaan, dan sisa barang.'],
     penerimaan: ['Penerimaan barang', 'Catat barang datang dari PO atau lihat semua dokumen penerimaan.'],
     retur: ['Retur pembelian', 'Retur sebagian atau penuh ke pemasok. Stok berkurang dan tagihan pemasok ikut disesuaikan.'],
-    tagihan: ['Tagihan & pembayaran', 'Tagihan pemasok dan pembayaran utang.'],
   };
   const [headTitle, headSub] = headByTab[tab] ?? headByTab.daftar;
   const actions = [
@@ -70,15 +65,13 @@ export function render(ctx) {
       ${tabs.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
     </div>
     ${tab === 'daftar' ? `<div class="kpi-strip" style="margin-bottom:16px">
-      ${showFinance ? statCard({ label: 'Utang pemasok', value: fmt.money(ap.total), meta: `${open} tagihan terbuka`, tone: 'warn', iconName: 'truck' }) : ''}
-      ${showFinance ? statCard({ label: 'Lewat jatuh tempo', value: String(late), meta: 'Tagihan perlu dibayar', tone: 'warn' }) : ''}
       ${statCard({ label: 'PO berjalan', value: String(db.purchaseOrders.filter((p) => ['approved', 'partial'].includes(p.status)).length), meta: 'Belum diterima lengkap' })}
+      ${statCard({ label: 'Menunggu persetujuan', value: String(db.purchaseOrders.filter((p) => p.status === 'draft').length), meta: 'Draf PO' })}
       ${showFinance ? '' : statCard({ label: 'Penerimaan', value: String(db.goodsReceipts.length), meta: 'Dokumen GR tersimpan' })}
     </div>` : ''}
     ${tab === 'daftar' ? renderPoTab(ctx)
       : tab === 'penerimaan' ? renderReceiptTab(ctx)
-        : tab === 'retur' ? renderReturnTab(ctx)
-          : tab === 'tagihan' ? renderBillTab(ctx) : renderPoTab(ctx)}`;
+        : tab === 'retur' ? renderReturnTab(ctx) : renderPoTab(ctx)}`;
 }
 
 function renderPoTab(ctx) {
@@ -268,32 +261,6 @@ function renderShipmentTab(ctx) {
     </section>`;
 }
 
-function renderBillTab(ctx) {  const { db, role } = ctx;
-  const ap = payablesAging(db);
-  const bills = [...db.supplierInvoices].sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
-  return `<div class="notice notice-info" style="margin-bottom:12px">${icon('alert')}<div><strong>Demo menggabungkan penerimaan dan tagihan.</strong> Produksi harus memisahkan GR dan supplier invoice, lalu merekonsiliasi sebelum utang diposting.</div></div>
-    <section class="card">
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Tagihan</th><th>Pemasok</th><th class="hide-sm">Jatuh tempo</th><th class="num">Nilai</th><th class="num">Dibayar</th><th class="num">Sisa</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-          <tbody>${bills.map((b) => {
-            const out = b.amount - b.paid;
-            const late = daysBetween(b.dueDate, todayJakarta());
-            return `<tr>
-              <td class="mono">${esc(b.id)}<div class="xs muted">${esc(b.poId ?? '')}</div></td>
-              <td>${esc(byId(db.suppliers, b.supplierId)?.name ?? b.supplierId)}</td>
-              <td class="hide-sm">${esc(b.dueDate)}${late > 0 ? ` <span class="badge badge-danger no-dot">${late} hr</span>` : ''}</td>
-              <td class="num">${fmt.money(b.amount)}${b.currency !== 'IDR' ? `<div class="xs muted">${esc(b.currency)} ${b.amountForeign.toLocaleString('id-ID')} @ ${fmt.money(b.fxRate)}</div>` : ''}</td>
-              <td class="num">${fmt.money(b.paid)}${b.currency !== 'IDR' ? `<div class="xs muted">${esc(b.currency)} ${(b.paidForeign ?? 0).toLocaleString('id-ID')}</div>` : ''}</td>
-              <td class="num ${out ? 'strong' : 'muted'}">${fmt.money(out)}</td>
-              <td class="right">${out > 0 && role === 'manager' ? `<button class="btn btn-sm" data-pay="${b.id}">Bayar</button>` : ''}</td>
-            </tr>`;
-          }).join('') || `<tr><td colspan="7"><div class="empty">${icon('wallet')}<strong>Belum ada tagihan</strong></div></td></tr>`}</tbody>
-        </table>
-      </div>
-    </section>`;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Detail PO                                                                  */
 /* -------------------------------------------------------------------------- */
@@ -379,7 +346,7 @@ function renderPoDetail(ctx) {
               <td>${esc(r.date)}</td>
               <td>${esc(warehouseOf(db, r.warehouseId)?.code)}</td>
               ${showMoney ? `<td class="num">${fmt.money(r.total)}</td>` : ''}
-              ${showMoney && advanced ? `<td>${r.supplierInvoiceId ? `<a class="mono xs" href="#/pembelian?tab=tagihan">${esc(r.supplierInvoiceId)}</a>` : '—'}</td>` : ''}
+              ${showMoney && advanced ? `<td>${r.supplierInvoiceId ? `<a class="mono xs" href="#/pembayaran?tab=hutang">${esc(r.supplierInvoiceId)}</a>` : '—'}</td>` : ''}
             </tr>`).join('')}</tbody>
           </table></div>` : `<div class="empty" style="padding:24px">${icon('truck')}<strong>Belum diterima</strong><p>Terima sebagian atau lengkap saat barang tiba.</p></div>`}
         </section>
@@ -935,49 +902,6 @@ function openShipmentStatus(ctx, shipment) {
   });
 }
 
-function openPayBill(ctx, bill) {
-  const out = bill.amount - bill.paid;
-  const foreign = bill.currency && bill.currency !== 'IDR';
-  const fx = bill.fxRate || 1;
-  const outForeign = Math.round((out / fx) * 100) / 100;
-  openModal({
-    title: `Bayar ${bill.id}`,
-    description: foreign ? `Sisa ${bill.currency} ${outForeign.toLocaleString('id-ID')} ≈ ${fmt.money(out)} · kurs ${fmt.money(fx)}` : `Sisa ${fmt.money(out)}.`,
-    body: `
-      ${foreign
-        ? `${field(`Nominal (${bill.currency})`, `<input class="input" name="amountForeign" inputmode="decimal" value="${String(outForeign)}" />`, { hint: `Dikonversi ke IDR pada kurs ${fmt.money(fx)} / ${bill.currency}.` })}
-           ${field('Nominal IDR (otomatis)', `<input class="input" name="amountIdrPreview" value="${out}" readonly />`)}`
-        : field('Nominal (Rp)', `<input class="input" name="amount" inputmode="numeric" value="${String(out)}" />`)}
-      ${field('Tanggal', `<input class="input" type="date" name="date" value="${todayJakarta()}" />`)}
-      ${field('Metode', `<select class="select" name="method"><option value="transfer">Transfer / TT</option><option value="giro">Giro</option><option value="tunai">Tunai</option></select>`)}
-      ${field('Catatan / referensi TT', `<input class="input" name="note" />`)}
-    `,
-    onMount(form) {
-      if (!foreign) return;
-      form.amountForeign.addEventListener('input', () => {
-        const value = Number(String(form.amountForeign.value).replace(',', '.')) || 0;
-        form.amountIdrPreview.value = String(Math.round(value * fx));
-      });
-    },
-    onSubmit(form, close) {
-      let amount = 0;
-      let amountForeign = null;
-      if (foreign) {
-        amountForeign = Number(String(form.amountForeign.value).replace(',', '.')) || 0;
-        amount = Math.round(amountForeign * fx);
-      } else {
-        amount = Number(String(form.amount.value).replace(/\D/g, ''));
-      }
-      ctx.store.update((db) => paySupplierInvoice(db, {
-        id: bill.id, amount, amountForeign, date: form.date.value, method: form.method.value,
-        note: form.note.value, user: ctx.user,
-      }));
-      close();
-      toast(foreign ? 'Pembayaran CNY dicatat dengan kurs tagihan.' : 'Pembayaran pemasok dicatat (simulasi).', { tone: 'success' });
-    },
-  });
-}
-
 /* -------------------------------------------------------------------------- */
 /* Supplier return wizard                                                     */
 /* -------------------------------------------------------------------------- */
@@ -1154,9 +1078,5 @@ export function mount(ctx) {
   }));
   document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
     window.location.hash = tr.dataset.href.replace('#', '');
-  }));
-  document.querySelectorAll('[data-pay]').forEach((btn) => btn.addEventListener('click', () => {
-    const bill = ctx.db.supplierInvoices.find((b) => b.id === btn.dataset.pay);
-    if (bill) openPayBill(ctx, bill);
   }));
 }

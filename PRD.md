@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.54.0
+# PRD - Lavishome v2.55.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.54.0 (schema 25)
+**Version:** 2.55.0 (schema 25)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -69,7 +69,7 @@ Each persona signs in with their own account and PIN; the session determines the
 
 Role scope in v2.44.1: **operator** (Fauzi) can reach Dashboard, tasks, production WIP (Advanced + enabled), stock, stock movements, internal requests, supplier receiving, opname and simulation (Advanced); **sales** (Henny, Sales/Owner) can reach Dashboard, tasks, read-only stock, stock movements, invoices, internal sales, deliveries, catalog, projects, customers, samples and simulation (Advanced); **manager** (Henry admin/owner in Jakarta, Nicolas owner in Bali) can reach everything, with Simple/Advanced switching, reports, master data, drivers/transport/fleet assets and settings. Drivers are master data only and have no login account.
 
-Sidebar navigation (v2.53.0): **Dashboard** followed by four consistent collapsible folders: **Master Data** (Customer, Supplier, Produk & Barang), **Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP), **Business Transactions** (Pembelian, Penjualan, Pembayaran, Pengiriman, Proyek), and **Report & System** (Laporan, Pengaturan, Panduan, Simulasi Data). Buku Sample is a tab inside Penjualan (legacy `#/sampel` redirects to `#/penjualan?tab=sampel`). Pesanan is hidden from menu and preferences; existing order data remains stored. All folders use the same chevron toggle; the folder containing the active route opens automatically. Customer → `#/pelanggan`, Supplier → `#/pemasok` and Produk & Barang → `#/master?tab=produk`. Katalog is hidden from navigation and product tab; `#/katalog` redirects to `#/master?tab=produk` for managers (sales keeps read-only legacy access).
+Sidebar navigation (v2.53.0): **Dashboard** followed by four consistent collapsible folders: **Master Data** (Customer, Supplier, Produk & Barang), **Operasional Gudang** (Stok & Roll, Pergerakan Stok, Tugas Operasi, Stock Opname, Permintaan Gudang, Produksi WIP), **Business Transactions** (Pembelian, Penjualan, Pembayaran, Pengiriman), and **Report & System** (Laporan, Pengaturan, Panduan, Simulasi Data). Buku Sample is a tab inside Penjualan (legacy `#/sampel` redirects to `#/penjualan?tab=sampel`). Pesanan is hidden from menu and preferences; existing order data remains stored. All folders use the same chevron toggle; the folder containing the active route opens automatically. Customer → `#/pelanggan`, Supplier → `#/pemasok` and Produk & Barang → `#/master?tab=produk`. Katalog is hidden from navigation and product tab; `#/katalog` redirects to `#/master?tab=produk` for managers (sales keeps read-only legacy access).
 
 Tabs Pembelian & Penjualan (v2.54.0): **Pembelian** has tabs **Daftar Pembelian**, **Penerimaan Barang** (pending PO list with Terima barang + GR table), **Retur Pembelian** (supplier return wizard and table), and **Tagihan & Pembayaran** (manager + advanced); **Buat PO** is a page-header button (outside the tab menu) opening the PO modal. Tabs Buat Pembelian, Pembelian Internal, and Pengiriman Impor are hidden from the UI; legacy `?tab=po|buat|internal|pengiriman` resolve to `daftar` and their data/functions remain stored. Partial supplier returns accept metres per roll and pcs per part, reduce the linked supplier bill (floor zero), void fully returned rolls, reduce partially returned roll `currentMm`, record `supplier_return` movements and audit. **Penjualan** has tabs **Daftar Penjualan**, **Pengambilan Barang** (picking monitor per posted invoice: roll, lot, bin, warehouse, Belum/Sudah diambil status, audited Tandai sudah diambil, link `#/tugas?type=picking`), **Retur Penjualan** (partial/full customer return wizard, condition/disposition, credit reduces invoice `credited`, stock returns, damaged lines stay quarantine), and **Buku Sample**; **Buat faktur** is a page-header button on every Penjualan tab opening the invoice modal, and `?tab=buat` / `?new=1&roll=...` still open it. Legacy `faktur`/`sampel` tabs still resolve. Picking never moves stock again — invoice posting remains the single stock-issue event.
 
@@ -819,7 +819,10 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-176 | Penjualan has Faktur & Pembayaran and Buku Sample tabs; Buku Sample and Pesanan are absent from the sidebar; Pesanan toggle is absent from Preferences; `#/sampel` redirects to Penjualan → Buku Sample | Pass |
 | AC-177 | Business Transactions order is Pembelian, Penjualan, Pembayaran, Pengiriman, Proyek; Pembelian has tabs Daftar, Buat (inline form), Penerimaan, Retur, Internal, Pengiriman Impor, Tagihan | Pass |
 | AC-178 | Penjualan has tabs Daftar, Pengambilan Barang, Retur, Buku Sample with Buat faktur as a page-header button; supplier and customer returns support partial quantities, update bills/receivables and stock, and picking status is tracked with link to Tugas Operasi | Pass |
-| AC-179 | Pembelian shows only Daftar, Penerimaan, Retur, and Tagihan tabs (no Buat Pembelian, Pembelian Internal, Pengiriman Impor); Buat PO is a header button and legacy tab queries resolve to Daftar | Pass |
+| AC-179 | Pembelian shows only Daftar, Penerimaan, and Retur tabs; Buat PO is a header button and legacy tab queries resolve to Daftar | Pass |
+| AC-180 | Pembayaran has Piutang Usaha, Hutang Usaha, Pembayaran Masuk, Pembayaran Keluar tabs; supplier bills live under Hutang Usaha and `#/pembelian?tab=tagihan` redirects there | Pass |
+| AC-181 | Pengiriman has Daftar Pengiriman and Riwayat Pengiriman tabs; Buat Pengiriman is a header button opening the invoice picker | Pass |
+| AC-182 | Proyek is absent from sidebar and `#/proyek` redirects to Dashboard; Settings Data shows the read-only internal & import archive | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |
 | AC-94 | Stock hierarchy/list groups available above sold and sorts colour groups by most available metres | Pass |
 

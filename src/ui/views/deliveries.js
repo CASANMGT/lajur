@@ -1,17 +1,24 @@
-/** Pengiriman: surat jalan yang ditugaskan ke driver, status, dan konfirmasi. */
+/** Pengiriman: daftar pengiriman, riwayat status & bukti, serta instruksi surat jalan. */
 
 import { esc, icon, fmt, badge, toast, confirmAction, openModal, field, copyText } from '../dom.js';
 import { byId, todayJakarta, weekdayName } from '../../domain/core.js';
 import {
-  COURIERS, DELIVERY_STATUS, cekResiUrl, confirmDelivery, deliveryTrackingUrl, dispatchDelivery,
+  COURIERS, DELIVERY_STATUS, cekResiUrl, confirmDelivery, deliveryForInvoice, deliveryTrackingUrl, dispatchDelivery,
   invoicesWithoutDelivery, markDelivered, trackingLabel,
 } from '../../domain/deliveries.js';
+import { invoicesForCompany } from '../../domain/sales.js';
 import { VEHICLE_TYPES } from '../../domain/master.js';
 import { courierMark, pageHead, statCard, can } from './common.js';
 import { openDeliveryPrint } from './delivery-print.js';
-import { openEditDelivery } from './sales.js';
+import { openCreateDelivery, openEditDelivery } from './sales.js';
 import { enableArrivalNotifications, notifyArrival } from '../notify.js';
 
+const TABS = [
+  ['daftar', 'Daftar Pengiriman'],
+  ['riwayat', 'Riwayat Pengiriman'],
+];
+const TAB_ALIASES = { buat: 'daftar', list: 'daftar', history: 'riwayat' };
+let tab = 'daftar';
 let filter = 'active';
 
 function driverForUser(db, user) {
@@ -25,42 +32,70 @@ function statusFilter(delivery) {
   return true;
 }
 
+function tabsHtml(active) {
+  return `<div class="tabs" role="tablist" aria-label="Pengiriman">
+    ${TABS.map(([k, label]) => `<button class="tab" type="button" role="tab" data-delivery-tab="${k}" aria-selected="${active === k}">${esc(label)}</button>`).join('')}
+  </div>`;
+}
+
+function deliveryHistoryLine(delivery) {
+  const history = delivery.history ?? [];
+  return history.slice(0, 3).map((h) => `<div class="xs"><strong>${esc(h.action)}</strong> · ${esc(new Date(h.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}${h.note ? ` · ${esc(h.note)}` : ''}</div>`).join('') || '<span class="xs muted">Belum ada riwayat</span>';
+}
+
 export function render(ctx) {
   const { db, role, user } = ctx;
+  const query = ctx.route?.query ?? {};
+  let requested = query.tab;
+  if (requested && TAB_ALIASES[requested]) requested = TAB_ALIASES[requested];
+  if (requested && TABS.some(([k]) => k === requested)) tab = requested;
+  if (!TABS.some(([k]) => k === tab)) tab = 'daftar';
+
   const driver = role === 'driver' ? driverForUser(db, user) : null;
-  const companyInvoiceIds = new Set((db.invoices ?? [])
-    .filter((inv) => (inv.companyId ?? 'co-jkt') === ctx.companyId || inv.internalCompanyId === ctx.companyId)
-    .map((inv) => inv.id));
-  const all = (db.deliveries ?? [])
+  const companyInvoiceIds = new Set(invoicesForCompany(db, ctx.companyId).map((inv) => inv.id));
+  const base = (db.deliveries ?? [])
     .filter((d) => companyInvoiceIds.has(d.invoiceId))
     .filter((d) => role !== 'driver' || d.driverId === driver?.id)
-    .filter(statusFilter)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+  const all = base.filter(statusFilter);
   const today = todayJakarta();
-  const schedule = role === 'driver' ? all.filter((d) => d.date === today) : (db.deliveries ?? []);
-  const active = all.filter((d) => d.status !== 'confirmed' && d.status !== 'cancelled').length;
-  const confirmed = all.filter((d) => d.status === 'confirmed').length;
-  const todayCount = all.filter((d) => d.date === today).length;
-  const arrived = all.filter((d) => d.status === 'delivered');
+  const active = base.filter((d) => d.status !== 'confirmed' && d.status !== 'cancelled').length;
+  const confirmed = base.filter((d) => d.status === 'confirmed').length;
+  const todayCount = base.filter((d) => d.date === today).length;
+  const arrived = base.filter((d) => d.status === 'delivered');
   const missing = role === 'driver' ? [] : invoicesWithoutDelivery(db)
     .filter((inv) => (inv.companyId ?? 'co-jkt') === ctx.companyId || inv.internalCompanyId === ctx.companyId);
+  const canCreate = role !== 'driver' && can(role, 'invoice.create');
+  const actions = [
+    ...(canCreate ? [`<button class="btn btn-primary" type="button" data-act="new-delivery">${icon('plus')} Buat Pengiriman</button>`] : []),
+    ...(role === 'driver' ? [] : [`<a class="btn" href="#/penjualan">${icon('receipt')} Faktur</a>`]),
+    `<button class="btn" type="button" data-act="enable-arrival-notify">${icon('bell')} Notifikasi tiba</button>`,
+  ].join('');
 
   return `
     ${pageHead({
       eyebrow: role === 'driver' ? 'Driver' : 'Logistik',
-      title: 'Pengiriman & surat jalan',
+      title: tab === 'riwayat' ? 'Riwayat pengiriman' : 'Daftar pengiriman',
       sub: role === 'driver'
         ? 'Tugas pengiriman yang ditugaskan kepada Anda. Perbarui Kirim dan Tiba; penerima dikonfirmasi sales/manajer.'
-        : 'Semua surat jalan, driver, tanggal, kurir, dan status penerimaan.',
-      actions: `${can(role, 'invoice.create') ? `<a class="btn" href="#/penjualan">${icon('receipt')} Faktur</a>` : ''}<button class="btn" type="button" data-act="enable-arrival-notify">${icon('bell')} Notifikasi tiba</button>`,
+        : tab === 'riwayat'
+          ? 'Status dan bukti pengiriman: riwayat perubahan status, penerima, catatan, dan foto/resi.'
+          : 'Monitoring seluruh surat jalan, driver, tanggal, kurir, dan status penerimaan.',
+      actions,
     })}
+    ${tabsHtml(tab)}
+    ${tab === 'riwayat' ? renderHistoryTab(ctx, { base, arrived, confirmed, driver, role }) : renderListTab(ctx, { all, base, active, confirmed, todayCount, arrived, missing, driver, role, today })}
+    ${role === 'driver' && !driver ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Akun driver belum tertaut.</strong> Minta manajer menautkan akun Anda ke driver di Master Data → Driver & transport.</div></div>` : ''}`;
+}
+
+function renderListTab(ctx, { all, active, confirmed, todayCount, arrived, missing, driver, role, today }) {
+  return `
     <div class="kpi-strip" style="margin-bottom:16px">
       ${statCard({ label: 'Hari ini', value: String(todayCount), meta: today, tone: 'accent', iconName: 'truck' })}
       ${statCard({ label: 'Aktif', value: String(active), meta: 'Dibuat / dikirim / tiba' })}
       ${statCard({ label: 'Dikonfirmasi', value: String(confirmed), meta: 'Diterima pelanggan' })}
       ${statCard({ label: 'Driver', value: esc(driver?.name ?? (role === 'driver' ? 'Belum tertaut' : 'Semua')), meta: driver ? `${VEHICLE_TYPES[driver.vehicleType]?.label ?? ''} · ${driver.plateNumber}` : 'Master driver' })}
     </div>
-    ${role === 'driver' && !driver ? `<div class="notice notice-warn" style="margin-bottom:14px">${icon('alert')}<div><strong>Akun driver belum tertaut.</strong> Minta manajer menautkan akun Anda ke driver di Master Data → Driver & transport.</div></div>` : ''}
     ${arrived.length ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('bell')}<div><strong>${arrived.length} paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan. Aktifkan notifikasi browser agar tidak terlewat.</div></div>` : ''}
     ${missing.length ? `<section class="card card-pad" style="margin-bottom:16px">
       <div class="row-between"><div><h2>Faktur belum ada surat jalan</h2><p class="xs muted">Surat jalan wajib dibuat untuk setiap faktur yang sudah terbit.</p></div><span class="badge no-dot">${missing.length}</span></div>
@@ -119,6 +154,70 @@ export function render(ctx) {
     </section>`;
 }
 
+function renderHistoryTab(ctx, { base, arrived, confirmed, driver, role }) {
+  const withProof = base.filter((d) => d.awbImage || d.receivedBy || (d.attachments?.length ?? 0) > 0).length;
+  return `
+    <div class="kpi-strip" style="margin-bottom:16px">
+      ${statCard({ label: 'Total pengiriman', value: String(base.length), meta: 'Semua status', iconName: 'truck' })}
+      ${statCard({ label: 'Tiba', value: String(arrived.length), meta: 'Menunggu konfirmasi' })}
+      ${statCard({ label: 'Dikonfirmasi', value: String(confirmed), meta: 'Diterima pelanggan' })}
+      ${statCard({ label: 'Dengan bukti', value: String(withProof), meta: 'Penerima / foto / resi', tone: withProof ? 'ok' : '' })}
+    </div>
+    ${arrived.length ? `<div class="notice notice-info" style="margin-bottom:14px">${icon('bell')}<div><strong>${arrived.length} paket tiba.</strong> Menunggu konfirmasi penerimaan dari PIC pelanggan.</div></div>` : ''}
+    ${role === 'driver' && !driver ? '' : ''}
+    <section class="card">
+      <div class="card-head"><div><h2>Riwayat status & bukti pengiriman</h2><p>Urut tanggal terbaru. Bukti penerimaan dan foto resi ditampilkan di sini.</p></div><span class="badge no-dot">${base.length}</span></div>
+      <div class="table-wrap desktop-table"><table class="data">
+        <thead><tr><th>Surat jalan</th><th>Pelanggan / faktur</th><th>Status</th><th>Riwayat status</th><th>Bukti penerimaan</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+        <tbody>${base.map((d) => `<tr>
+          <td class="mono strong">${esc(d.id)}<div class="xs muted">${esc(weekdayName(d.date))}</div></td>
+          <td><strong class="small">${esc(d.customerName)}</strong><div class="xs muted">${esc(d.invoiceId)} · ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')}${d.trackingRef ? ` · <span class="mono">${esc(d.trackingRef)}</span>` : ''}</div></td>
+          <td>${badge(DELIVERY_STATUS[d.status]?.label ?? d.status, DELIVERY_STATUS[d.status]?.tone ?? 'muted')}</td>
+          <td class="small">${deliveryHistoryLine(d)}</td>
+          <td class="small">${d.receivedBy ? `<strong>${esc(d.receivedBy)}</strong>${d.confirmationNote ? `<div class="xs muted">${esc(d.confirmationNote)}</div>` : ''}` : '<span class="xs muted">Belum dikonfirmasi</span>'}${d.confirmedAt ? `<div class="xs muted">${esc(new Date(d.confirmedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))}</div>` : ''}${d.awbImage ? `<img src="${esc(d.awbImage)}" alt="Bukti resi ${esc(d.id)}" class="thumb zoomable" data-zoom="${esc(d.awbImage)}" data-zoom-title="Resi ${esc(d.id)}" role="button" tabindex="0" style="margin-top:4px;width:52px;height:52px;object-fit:cover" />` : ''}</td>
+          <td class="right"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
+            <button class="btn btn-sm" data-print-delivery="${d.id}">${icon('printer')} Surat jalan</button>
+            ${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener">${icon('link')} Lacak</a>` : ''}
+          </div></td>
+        </tr>`).join('') || `<tr><td colspan="6"><div class="empty">${icon('truck')}<strong>Belum ada riwayat pengiriman</strong></div></td></tr>`}</tbody>
+      </table></div>
+      <div class="mobile-cards">
+        ${base.map((d) => `<div class="roll-card">
+          <div class="top"><span class="id mono">${esc(d.id)}</span>${badge(DELIVERY_STATUS[d.status]?.label ?? d.status, DELIVERY_STATUS[d.status]?.tone ?? 'muted')}</div>
+          <div class="small strong">${esc(d.customerName)} · ${esc(d.invoiceId)}</div>
+          <div class="xs muted">${esc(weekdayName(d.date))} · ${esc(COURIERS[d.courier]?.label ?? d.courier ?? 'Internal')}${d.trackingRef ? ` · ${esc(d.trackingRef)}` : ''}</div>
+          <div style="margin-top:4px">${deliveryHistoryLine(d)}</div>
+          <div class="xs muted" style="margin-top:4px">${d.receivedBy ? `Diterima ${esc(d.receivedBy)}${d.confirmationNote ? ` · ${esc(d.confirmationNote)}` : ''}` : 'Belum dikonfirmasi'}</div>
+          <div class="row" style="margin-top:4px;flex-wrap:wrap"><button class="btn btn-sm" data-print-delivery="${d.id}">Cetak</button>${deliveryTrackingUrl(d) ? `<a class="btn btn-sm" href="${esc(deliveryTrackingUrl(d))}" target="_blank" rel="noopener">${icon('link')} Lacak</a>` : ''}</div>
+        </div>`).join('') || `<div class="empty">${icon('truck')}<strong>Belum ada riwayat pengiriman</strong></div>`}
+      </div>
+    </section>`;
+}
+
+function openDeliveryPicker(ctx) {
+  const invoices = invoicesForCompany(ctx.db, ctx.companyId)
+    .filter((inv) => inv.status === 'posted' && !deliveryForInvoice(ctx.db, inv.id))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!invoices.length) {
+    toast('Tidak ada faktur terbit yang belum memiliki surat jalan.', { tone: 'info' });
+    return;
+  }
+  openModal({
+    title: 'Buat pengiriman',
+    description: 'Pilih faktur terbit yang belum memiliki surat jalan, lalu lengkapi instruksi pengiriman.',
+    submitLabel: 'Lanjut buat surat jalan',
+    body: `
+      ${field('Faktur', `<select class="select" name="invoice">${invoices.map((inv) => `<option value="${esc(inv.id)}">${esc(inv.id)} · ${esc(inv.customerName)} · ${esc(inv.date)} · ${fmt.money(inv.total)}</option>`).join('')}</select>`, { hint: 'Hanya faktur terbit tanpa surat jalan.' })}
+      <div class="notice notice-info">${icon('truck')}<div>Surat jalan tidak mengubah stok lagi karena stok sudah keluar saat faktur diterbitkan.</div></div>
+    `,
+    onSubmit(form, close) {
+      const inv = ctx.db.invoices.find((i) => i.id === form.invoice.value);
+      close();
+      if (inv) openCreateDelivery(ctx, inv);
+    },
+  });
+}
+
 function openConfirm(ctx, delivery) {
   openModal({
     title: `Konfirmasi terima ${delivery.id}`,
@@ -137,10 +236,17 @@ function openConfirm(ctx, delivery) {
 }
 
 export function mount(ctx) {
+  document.querySelectorAll('[data-delivery-tab]').forEach((btn) => btn.addEventListener('click', () => {
+    const next = TABS.some(([k]) => k === btn.dataset.deliveryTab) ? btn.dataset.deliveryTab : 'daftar';
+    tab = next;
+    history.replaceState(null, '', next === 'daftar' ? '#/pengiriman' : `#/pengiriman?tab=${encodeURIComponent(next)}`);
+    ctx.store.emit();
+  }));
   document.querySelectorAll('[data-delivery-filter]').forEach((btn) => btn.addEventListener('click', () => {
     filter = btn.dataset.deliveryFilter;
     ctx.store.emit();
   }));
+  document.querySelectorAll('[data-act="new-delivery"]').forEach((btn) => btn.addEventListener('click', () => openDeliveryPicker(ctx)));
   document.querySelectorAll('[data-print-delivery]').forEach((btn) => btn.addEventListener('click', () => {
     const delivery = (ctx.db.deliveries ?? []).find((d) => d.id === btn.dataset.printDelivery);
     if (delivery) openDeliveryPrint(ctx.db, delivery);
@@ -202,4 +308,8 @@ export function mount(ctx) {
     const delivery = (ctx.db.deliveries ?? []).find((d) => d.id === btn.dataset.confirm);
     if (delivery) openConfirm(ctx, delivery);
   }));
+  if (ctx.route?.query?.tab === 'buat') {
+    history.replaceState(null, '', '#/pengiriman');
+    openDeliveryPicker(ctx);
+  }
 }

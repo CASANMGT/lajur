@@ -14,7 +14,7 @@ const ROLE_TEXT = {
 const ROLE_NOTE = {
   manager: 'Persetujuan, laporan, master',
   operator: 'Stok, transfer, opname',
-  sales: 'Faktur, pesanan, proyek, pelanggan',
+  sales: 'Faktur, pembayaran, pengiriman, pelanggan',
   driver: 'Surat jalan dan tugas pengiriman',
 };
 
@@ -38,7 +38,7 @@ export function render({ users = [] } = {}) {
           <ul class="auth-points">
             <li>${icon('box')} Roll, lot, dan rak yang bisa ditelusuri</li>
             <li>${icon('transfer')} Transfer antar gudang tanpa pengiriman ganda</li>
-            <li>${icon('receipt')} Faktur, proyek, sample, dan deposit terhubung</li>
+            <li>${icon('receipt')} Faktur, pembayaran, sample, dan deposit terhubung</li>
           </ul>
         </div>
         <div class="auth-brand-foot">

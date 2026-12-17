@@ -65,7 +65,6 @@ export const NAV = [
           { id: 'penjualan', label: 'Penjualan', icon: 'cart' },
           { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
           { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
-          { id: 'proyek', label: 'Proyek', icon: 'folder' },
         ],
       },
     ],
@@ -93,7 +92,7 @@ const openNavGroups = new Set();
 const ACCESS = {
   manager: null,
   operator: new Set(['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname', 'panduan', 'simulasi']),
-  sales: new Set(['ringkasan', 'tugas', 'stok', 'pergerakan', 'penjualan', 'pembayaran', 'pesanan', 'pengiriman', 'proyek', 'pelanggan', 'sampel', 'katalog', 'panduan', 'simulasi']),
+  sales: new Set(['ringkasan', 'tugas', 'stok', 'pergerakan', 'penjualan', 'pembayaran', 'pesanan', 'pengiriman', 'pelanggan', 'sampel', 'katalog', 'panduan', 'simulasi']),
 };
 
 export function canAccess(role, view) {

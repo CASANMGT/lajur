@@ -50,7 +50,7 @@ const steps = [
         <li>Untuk CNY, <strong>kurs wajib diisi pengguna</strong>. Tidak ada default; angka terbaru hanya referensi.</li>
         <li>Simpan PO → Setujui. Buka tab <strong>Penerimaan Barang</strong> untuk mencatat barang datang; lot dan panjang setiap roll dicatat per baris dan kelebihan terima ditolak.</li>
         <li>Tab <strong>Retur Pembelian</strong>: pilih dokumen penerimaan, isi qty roll sebagian/penuh atau pcs spare part, lalu posting. Kredit otomatis mengurangi tagihan pemasok.</li>
-        <li>PO impor: buat pengiriman, isi BL/container, ETD/ETA, biaya freight/asuransi/bea masuk, lalu terima.</li>
+        <li>Data PO internal dan impor tidak lagi tampil di menu utama; arsipnya tersedia di Pengaturan → Data.</li>
       </ol>`,
   },
   {
@@ -65,6 +65,7 @@ const steps = [
         <li>Tab <strong>Pengambilan Barang</strong> memonitor roll, lot, dan lokasi yang harus diambil per faktur terbit serta status Belum/Sudah diambil.</li>
         <li>Tab <strong>Retur Penjualan</strong> mencatat retur sebagian/penuh; kredit mengurangi piutang faktur dan stok kembali sesuai kondisi.</li>
         <li>Catat pembayaran, deposit, dan cetak faktur/PDF dari daftar atau detail faktur.</li>
+        <li>Menu <a href="#/pembayaran">Pembayaran</a> punya tab Piutang Usaha, Hutang Usaha, Pembayaran Masuk, dan Pembayaran Keluar.</li>
       </ol>`,
   },
   {
@@ -77,18 +78,8 @@ const steps = [
         <li><strong>Surat jalan wajib</strong> untuk setiap faktur terbit. Pengiriman menampilkan faktur yang belum memiliki surat jalan.</li>
         <li><strong>Surat jalan</strong>: pilih PIC, kurir internal/pihak ketiga, driver dan kendaraan internal yang ditugaskan, alamat dengan autocomplete dan peta.</li>
         <li>Alur: Buat → Kirim → Tiba → Konfirmasi terima oleh PIC pelanggan. Stok tidak berubah lagi.</li>
+        <li>Menu <a href="#/pengiriman">Pengiriman</a> punya tab Daftar Pengiriman dan Riwayat Pengiriman; tombol Buat Pengiriman ada di kanan atas.</li>
         <li>Driver melihat tugasnya di menu <a href="#/pengiriman">Pengiriman</a>.</li>
-      </ol>`,
-  },
-  {
-    id: 'proyek',
-    title: 'Proyek pelanggan',
-    body: `
-      <ol>
-        <li>Buka <a href="#/proyek">Proyek</a> → Buat proyek, pilih pelanggan dan target.</li>
-        <li>Isi kebutuhan kain/part dan alokasi roll. Reservasi mengurangi stok tersedia.</li>
-        <li>Issue proyek menerbitkan faktur dan mengeluarkan stok satu kali; handover hanya status.</li>
-        <li>Cetak instruksi potong/packing.</li>
       </ol>`,
   },
   {
@@ -110,7 +101,7 @@ const steps = [
     title: 'Tugas operasi, tiket cetak, dan penugasan',
     body: `
       <ol>
-        <li>Buka <a href="#/tugas">Tugas Operasi</a> → Buat tugas. Pilih jenis, gudang, prioritas, jatuh tempo, roll/proyek bila perlu.</li>
+        <li>Buka <a href="#/tugas">Tugas Operasi</a> → Buat tugas. Pilih jenis, gudang, prioritas, jatuh tempo, roll bila perlu.</li>
         <li>Bila penugasan online aktif, pilih petugas. Bila nonaktif, cetak tiket dan tulis petugas di tiket.</li>
         <li><strong>Cetak tiket</strong> atau <strong>Cetak antrean</strong>; setiap cetak menambah printCount.</li>
         <li>Pekerja membuka tugas dan menekan <strong>Mulai</strong> lalu <strong>Selesai</strong> dengan catatan/bukti.</li>
