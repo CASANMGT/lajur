@@ -5,6 +5,16 @@
 
 export const CHANGELOG = [
   {
+    version: '2.57.0',
+    date: '2026-12-17',
+    name: 'Filter Tanggal Pembayaran',
+    items: [
+      'Pembayaran Masuk dan Pembayaran Keluar kini punya filter tanggal dengan pilihan periode: Semua Tanggal, Harian, Mingguan, Bulanan, Kuartalan.',
+      'Date picker menentukan tanggal acuan; minggu dihitung Senin–Minggu, kuartal mengikuti kuartal kalender.',
+      'Filter tanggal bisa digabung dengan pencarian dan filter status, memengaruhi jumlah baris dan Export CSV.',
+    ],
+  },
+  {
     version: '2.56.0',
     date: '2026-12-17',
     name: 'Pembayaran Masuk & Keluar',

@@ -2,6 +2,26 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.57.0] – 2026-12-17
+
+**Release name: Filter Tanggal Pembayaran.** Adds a date picker with day/week/month/quarter period filters to both Pembayaran tabs.
+
+### Changed
+
+- Pembayaran → **Pembayaran Masuk** and **Pembayaran Keluar** header controls now include a period select and date picker:
+  - **Semua Tanggal**, **Harian**, **Mingguan**, **Bulanan**, **Kuartalan**.
+  - Date input picks the reference date; weeks run Monday–Sunday; quarters are Q1 (Jan–Mar), Q2 (Apr–Jun), Q3 (Jul–Sep), Q4 (Oct–Dec).
+  - Range hint under the controls (example `Periode: 1 Okt 2026 – 31 Okt 2026`).
+  - Filtering uses invoice date (Pembayaran Masuk) or bill date (Pembayaran Keluar), combines with search and status filters, updates the footer count, and applies to Export CSV.
+- `periodRange` helper added in the payments view; date input is disabled while **Semua Tanggal** is selected.
+
+### Verification
+
+- `node --test`: **126 passed**; module check **68/68**; render check passes.
+- Browser QA: period options, Harian/Mingguan/Bulanan/Kuartalan range labels, visible row counts, and combined filtering verified.
+
+---
+
 ## [2.56.0] – 2026-12-17
 
 **Release name: Pembayaran Masuk & Keluar.** Simplifies Pembayaran to two customer/supplier payment tabs matching the reference layout.

@@ -20,9 +20,45 @@ const TAB_ALIASES = {
 };
 let tab = 'masuk';
 const state = {
-  masuk: { q: '', status: 'all' },
-  keluar: { q: '', status: 'all' },
+  masuk: { q: '', status: 'all', period: 'all', date: todayJakarta() },
+  keluar: { q: '', status: 'all', period: 'all', date: todayJakarta() },
 };
+
+function periodRange(period, dateStr) {
+  if (!period || period === 'all') return { from: null, to: null };
+  const baseIso = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr ?? '')) ? dateStr : todayJakarta();
+  const [y, m, d] = baseIso.split('-').map(Number);
+  const base = new Date(Date.UTC(y, m - 1, d));
+  if (period === 'day') return { from: baseIso, to: baseIso };
+  if (period === 'week') {
+    const offset = (base.getUTCDay() + 6) % 7;
+    const from = new Date(Date.UTC(y, m - 1, d - offset));
+    const to = new Date(Date.UTC(y, m - 1, d - offset + 6));
+    return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+  }
+  if (period === 'month') {
+    const from = new Date(Date.UTC(y, m - 1, 1));
+    const to = new Date(Date.UTC(y, m, 0));
+    return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+  }
+  if (period === 'quarter') {
+    const startMonth = Math.floor((m - 1) / 3) * 3;
+    const from = new Date(Date.UTC(y, startMonth, 1));
+    const to = new Date(Date.UTC(y, startMonth + 3, 0));
+    return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+  }
+  return { from: null, to: null };
+}
+
+function periodOptions(active) {
+  return [
+    ['all', 'Semua Tanggal'],
+    ['day', 'Harian'],
+    ['week', 'Mingguan'],
+    ['month', 'Bulanan'],
+    ['quarter', 'Kuartalan'],
+  ].map(([k, label]) => `<option value="${k}" ${active === k ? 'selected' : ''}>${esc(label)}</option>`).join('');
+}
 
 function tabsHtml(active) {
   return `<div class="tabs" role="tablist" aria-label="Pembayaran">
@@ -117,14 +153,19 @@ function searchControls(which, placeholder) {
   return `<div class="row" style="gap:8px;flex-wrap:wrap">
     <input class="input" type="search" data-pay-search="${which}" value="${esc(s.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" style="min-width:200px" />
     <select class="select" data-pay-status="${which}" aria-label="Filter status" style="min-width:170px">${statusOptions(s.status)}</select>
+    <select class="select" data-pay-period="${which}" aria-label="Filter periode" style="min-width:140px">${periodOptions(s.period)}</select>
+    <input class="input" type="date" data-pay-date="${which}" value="${esc(s.date)}" aria-label="Tanggal filter" ${s.period === 'all' ? 'disabled' : ''} style="width:150px" />
     <button class="btn" type="button" data-export-pay="${which}">${icon('download')} Export</button>
-  </div>`;
+  </div>
+  <div class="xs muted" data-pay-range="${which}" style="width:100%"></div>`;
 }
 
 function filterByState(rows, s) {
   const q = String(s.q ?? '').trim().toLowerCase();
+  const range = periodRange(s.period, s.date);
   return rows.filter((row) => {
     if (s.status !== 'all' && row.state.key !== s.status && !(s.status === 'unpaid' && row.state.key === 'overdue' && row.paid <= 0)) return false;
+    if (range.from && (!row.date || row.date < range.from || row.date > range.to)) return false;
     if (!q) return true;
     return row.search.includes(q);
   });
@@ -143,6 +184,7 @@ function renderIncoming(ctx) {
         state: stateOf,
         paid,
         outstanding,
+        date: inv.date,
         search: `${inv.id} ${inv.customerName} ${inv.customerId ?? ''}`.toLowerCase(),
       };
     })
@@ -171,7 +213,7 @@ function renderIncoming(ctx) {
       </div>
       <div class="table-wrap desktop-table"><table class="data">
         <thead><tr><th>No. Faktur</th><th>Customer</th><th>Tanggal</th><th>Jatuh Tempo</th><th class="num">Total Faktur</th><th class="num">Terbayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead>
-        <tbody>${filtered.map(({ invoice, state: payState, paid, outstanding, search }) => `<tr data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+        <tbody>${filtered.map(({ invoice, state: payState, paid, outstanding, date, search }) => `<tr data-pay-row data-search="${esc(search)}" data-status="${payState.key}" data-date="${esc(date)}">
           <td><a class="mono strong" href="#/penjualan/${esc(invoice.id)}">${esc(invoice.id)}</a><div class="xs muted">Faktur Penjualan</div></td>
           <td><strong class="small">${esc(invoice.customerName)}</strong></td>
           <td class="small">${esc(invoice.date)}</td>
@@ -184,7 +226,7 @@ function renderIncoming(ctx) {
         </tr>`).join('') || `<tr><td colspan="9"><div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div></td></tr>`}</tbody>
       </table></div>
       <div class="mobile-cards">
-        ${filtered.map(({ invoice, state: payState, paid, outstanding, search }) => `<div class="roll-card" data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+        ${filtered.map(({ invoice, state: payState, paid, outstanding, date, search }) => `<div class="roll-card" data-pay-row data-search="${esc(search)}" data-status="${payState.key}" data-date="${esc(date)}">
           <div class="top"><span class="id mono">${esc(invoice.id)}</span>${badge(payState.label, payState.tone)}</div>
           <div class="small strong">${esc(invoice.customerName)}</div>
           <div class="xs muted">${esc(invoice.date)} · jatuh tempo ${esc(invoice.dueDate)}</div>
@@ -192,7 +234,7 @@ function renderIncoming(ctx) {
           ${outstanding > 0 && canPay ? `<div class="row" style="margin-top:6px"><button class="btn btn-sm btn-primary" type="button" data-pay-invoice="${esc(invoice.id)}">Bayar</button></div>` : ''}
         </div>`).join('')}
       </div>
-      <div class="xs muted" style="padding:10px 14px" data-pay-count>Menampilkan ${filtered.length} dari ${rows.length} tagihan</div>
+      <div class="xs muted" style="padding:10px 14px" data-pay-count data-pay-total="${rows.length}">Menampilkan ${filtered.length} dari ${rows.length} tagihan</div>
     </section>
     ${renderIncomingHistory(ctx, receipts)}`;
 }
@@ -240,6 +282,7 @@ function renderOutgoing(ctx) {
       state: billPayState(bill),
       paid,
       outstanding,
+      date: billDate(bill),
       search: `${bill.id} ${bill.poId ?? ''} ${bill.receiptId ?? ''} ${supplierName}`.toLowerCase(),
     };
   }).sort((a, b) => String(billDueDate(b.bill)).localeCompare(String(billDueDate(a.bill))) || String(b.bill.id).localeCompare(String(a.bill.id)));
@@ -267,7 +310,7 @@ function renderOutgoing(ctx) {
       </div>
       <div class="table-wrap desktop-table"><table class="data">
         <thead><tr><th>No. Tagihan</th><th>Supplier</th><th>Tanggal</th><th>Jatuh Tempo</th><th class="num">Total Tagihan</th><th class="num">Terbayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead>
-        <tbody>${filtered.map(({ bill, supplierName, state: payState, paid, outstanding, search }) => `<tr data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+        <tbody>${filtered.map(({ bill, supplierName, state: payState, paid, outstanding, date, search }) => `<tr data-pay-row data-search="${esc(search)}" data-status="${payState.key}" data-date="${esc(date)}">
           <td><span class="mono strong">${esc(bill.id)}</span><div class="xs muted">Tagihan Pembelian${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div></td>
           <td><strong class="small">${esc(supplierName)}</strong>${bill.receiptId ? `<div class="xs muted">${esc(bill.receiptId)}</div>` : ''}</td>
           <td class="small">${esc(billDate(bill))}</td>
@@ -280,7 +323,7 @@ function renderOutgoing(ctx) {
         </tr>`).join('') || `<tr><td colspan="9"><div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div></td></tr>`}</tbody>
       </table></div>
       <div class="mobile-cards">
-        ${filtered.map(({ bill, supplierName, state: payState, paid, outstanding, search }) => `<div class="roll-card" data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+        ${filtered.map(({ bill, supplierName, state: payState, paid, outstanding, date, search }) => `<div class="roll-card" data-pay-row data-search="${esc(search)}" data-status="${payState.key}" data-date="${esc(date)}">
           <div class="top"><span class="id mono">${esc(bill.id)}</span>${badge(payState.label, payState.tone)}</div>
           <div class="small strong">${esc(supplierName)}</div>
           <div class="xs muted">${esc(billDate(bill))} · jatuh tempo ${esc(billDueDate(bill) || '—')}${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div>
@@ -288,7 +331,7 @@ function renderOutgoing(ctx) {
           ${outstanding > 0 && canPay ? `<div class="row" style="margin-top:6px"><button class="btn btn-sm btn-primary" type="button" data-pay="${esc(bill.id)}">Bayar</button></div>` : ''}
         </div>`).join('')}
       </div>
-      <div class="xs muted" style="padding:10px 14px" data-pay-count>Menampilkan ${filtered.length} dari ${rows.length} tagihan</div>
+      <div class="xs muted" style="padding:10px 14px" data-pay-count data-pay-total="${rows.length}">Menampilkan ${filtered.length} dari ${rows.length} tagihan</div>
     </section>
     ${renderOutgoingHistory(ctx, outgoing)}`;
 }
@@ -418,7 +461,7 @@ function exportPay(ctx, which) {
       const supplierName = byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId ?? '—';
       return {
         bill, supplierName, paid: Number(bill.paid || 0), outstanding: Math.max(0, Number(bill.amount || 0) - Number(bill.paid || 0)),
-        state: billPayState(bill),
+        state: billPayState(bill), date: billDate(bill),
         search: `${bill.id} ${bill.poId ?? ''} ${bill.receiptId ?? ''} ${supplierName}`.toLowerCase(),
       };
     });
@@ -436,7 +479,7 @@ function exportPay(ctx, which) {
     .map((inv) => {
       const st = invoicePayState(inv);
       return {
-        invoice: inv, state: st, paid: invoicePaid(inv), outstanding: invoiceOutstanding(inv),
+        invoice: inv, state: st, paid: invoicePaid(inv), outstanding: invoiceOutstanding(inv), date: inv.date,
         search: `${inv.id} ${inv.customerName} ${inv.customerId ?? ''}`.toLowerCase(),
       };
     });
@@ -452,6 +495,7 @@ function exportPay(ctx, which) {
 function applyRowFilters(which, root = document) {
   const s = state[which];
   const q = String(s.q ?? '').trim().toLowerCase();
+  const range = periodRange(s.period, s.date);
   const rows = [...root.querySelectorAll('[data-pay-row]')];
   const countRows = rows.filter((row) => row.matches('tr[data-pay-row]'));
   const counted = countRows.length ? countRows : rows;
@@ -459,13 +503,24 @@ function applyRowFilters(which, root = document) {
   for (const row of rows) {
     const statusOk = s.status === 'all' || row.dataset.status === s.status;
     const qOk = !q || (row.dataset.search ?? '').includes(q);
-    row.hidden = !(statusOk && qOk);
+    const docDate = row.dataset.date ?? '';
+    const dateOk = !range.from || (docDate && docDate >= range.from && docDate <= range.to);
+    row.hidden = !(statusOk && qOk && dateOk);
   }
   for (const row of counted) {
     if (!row.hidden) shown += 1;
   }
   const counter = root.querySelector('[data-pay-count]');
-  if (counter) counter.textContent = `Menampilkan ${shown} dari ${counted.length} tagihan`;
+  if (counter) {
+    const total = Number(counter.dataset.payTotal) || counted.length;
+    counter.textContent = `Menampilkan ${shown} dari ${total} tagihan`;
+  }
+  const rangeEl = root.querySelector(`[data-pay-range="${which}"]`);
+  if (rangeEl) {
+    rangeEl.textContent = range.from
+      ? `Periode: ${range.from === range.to ? fmt.date(range.from) : `${fmt.date(range.from)} – ${fmt.date(range.to)}`}`
+      : '';
+  }
 }
 
 function openEditPayment(ctx, payment, invoice) {
@@ -547,6 +602,28 @@ export function mount(ctx) {
       const which = select.dataset.payStatus;
       if (!state[which]) return;
       state[which].status = select.value;
+      applyRowFilters(which);
+    });
+  });
+  document.querySelectorAll('[data-pay-period]').forEach((select) => {
+    select.addEventListener('change', () => {
+      const which = select.dataset.payPeriod;
+      if (!state[which]) return;
+      state[which].period = select.value;
+      const dateInput = document.querySelector(`[data-pay-date="${which}"]`);
+      if (dateInput) {
+        if (!dateInput.value) dateInput.value = todayJakarta();
+        dateInput.disabled = select.value === 'all';
+        state[which].date = dateInput.value;
+      }
+      applyRowFilters(which);
+    });
+  });
+  document.querySelectorAll('[data-pay-date]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const which = input.dataset.payDate;
+      if (!state[which]) return;
+      state[which].date = input.value || todayJakarta();
       applyRowFilters(which);
     });
   });

@@ -1852,6 +1852,11 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
   assert.match(masuk, /data-act="record-payment"/);
   assert.match(masuk, /Catat Pembayaran/);
   assert.match(masuk, /data-pay-search="masuk"/);
+  assert.match(masuk, /data-pay-period="masuk"/);
+  assert.match(masuk, /data-pay-date="masuk"/);
+  for (const label of ['Harian', 'Mingguan', 'Bulanan', 'Kuartalan']) {
+    assert.ok(masuk.includes(label), `period option ${label} missing`);
+  }
   assert.match(masuk, /data-export-pay="masuk"/);
   assert.match(masuk, /Riwayat Pembayaran Masuk/);
   assert.match(masuk, /data-edit-payment=/);
@@ -1867,6 +1872,8 @@ test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (
     assert.match(html, /Riwayat Pembayaran Keluar/);
     assert.match(html, /data-pay="SINV-/);
     assert.match(html, /data-pay-search="keluar"/);
+    assert.match(html, /data-pay-period="keluar"/);
+    assert.match(html, /data-pay-date="keluar"/);
   }
 });
 

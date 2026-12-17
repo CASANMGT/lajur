@@ -1,6 +1,6 @@
 /** Single source of truth for release and schema versions. */
 
-export const APP_VERSION = '2.56.0';
+export const APP_VERSION = '2.57.0';
 export const SCHEMA_VERSION = 25;
 export const RELEASE_DATE = '2026-12-17';
-export const RELEASE_NAME = 'Pembayaran Masuk & Keluar';
+export const RELEASE_NAME = 'Filter Tanggal Pembayaran';
