@@ -259,8 +259,8 @@ export function renderShell(ctx, contentHtml) {
             ${icon('menu')}
           </button>
           <div class="topbar-title">
-            <strong>${esc(ROUTE_META[ctx.route.name]?.title ?? 'Lavishome')}</strong>
-            <span>${esc(ROUTE_META[ctx.route.name]?.sub ?? '')}</span>
+            <strong>${esc(company?.name ?? 'Lavishome')}</strong>
+            <span>${esc(roleLabel)}</span>
           </div>
           <div class="topbar-actions">
             <div class="warehouse-pick" title="Gudang aktif">

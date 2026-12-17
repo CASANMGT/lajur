@@ -1,0 +1,4 @@
+{
+  "inlineStyleCount": 670,
+  "note": "Baseline for CSP phase 1. Lower this when replacing inline styles with classes; target 0 so style-src can drop unsafe-inline."
+}

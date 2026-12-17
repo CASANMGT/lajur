@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.77.0',
+    date: '2026-12-18',
+    name: 'Batch A/B/C: Real-DB E2E, Rate Limit, Privacy Wipe & CSP Guard',
+    items: [
+      'E2E Postgres/Neon nyata untuk auth + cloud (login, rolling session, push, 409, history, restore, role 403, logout) via E2E_DATABASE_URL.',
+      'Rate limiter Postgres + rolling session cookie; local demo /api/auth/session mengembalikan localOnly (tanpa 404).',
+      'Pengaturan -> Data: Hapus data lokal perangkat (localStorage/sessionStorage/IndexedDB) + konfirmasi & test.',
+      'CSP fase 1: gate baseline 670 inline style; qrcode warning dihapus; byId cache guard; payment-proof.js diekstrak; topbar tidak duplikat H1.',
+      '143 unit test, 8 E2E, 1 real-DB server E2E; enkripsi at-rest PII & penghapusan unsafe-inline belum dibangun.',
+    ],
+  },
+  {
     version: '2.76.0',
     date: '2026-12-18',
     name: 'Council Audit Fixes & Build Schedule (v2.76)',

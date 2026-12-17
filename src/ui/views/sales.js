@@ -28,6 +28,7 @@ import { printInvoiceHtml, printTaxInvoiceHtml } from './print.js';
 import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
 import { openDeliveryPrint } from './delivery-print.js';
 import { RETURN_STATUS } from '../labels.js';
+import { bindProofPreview, bindPasteProof, readProofImage } from './payment-proof.js';
 import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
@@ -914,34 +915,15 @@ export function openPayment(ctx, inv) {
         form.amount.value = digits ? Number(digits).toLocaleString('id-ID') : '';
         updateRemaining();
       });
-      const preview = form.querySelector('[data-proof-preview]');
-      const previewImg = preview?.querySelector('img');
-      const showFile = (file) => {
-        if (!file || !preview || !previewImg) return;
-        const reader = new FileReader();
-        reader.onload = () => { previewImg.src = String(reader.result); preview.hidden = false; };
-        reader.readAsDataURL(file);
-      };
-      form.proof?.addEventListener('change', () => showFile(form.proof.files?.[0]));
-      form.addEventListener('paste', (event) => {
-        const item = [...(event.clipboardData?.items ?? [])].find((entry) => entry.type.startsWith('image/'));
-        if (!item) return;
-        const file = item.getAsFile();
-        if (!file || !form.proof) return;
-        event.preventDefault();
-        const transfer = new DataTransfer();
-        transfer.items.add(file);
-        form.proof.files = transfer.files;
-        showFile(file);
-      });
+      const { showFile } = bindProofPreview(form);
+      bindPasteProof(form, showFile);
       syncKind();
       syncBank();
     },
     async onSubmit(form, close) {
       const kind = form.kind.value;
       const amount = kind === 'full' ? out : Number(String(form.amount.value).replace(/\D/g, ''));
-      const proofFile = form.proof?.files?.[0];
-      const proofImage = proofFile ? await imageToDataUrl(proofFile, { maxBytes: 800_000 }) : '';
+      const proofImage = await readProofImage(form);
       ctx.store.update((db) => recordPayment(db, {
         invoiceId: inv.id,
         amount,

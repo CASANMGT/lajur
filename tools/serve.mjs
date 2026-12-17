@@ -39,6 +39,25 @@ let apiHandler = null;
 const server = http.createServer(async (req, res) => {
   const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
 
+  if (urlPath.startsWith('/api/auth/')) {
+    const name = urlPath.slice('/api/auth/'.length);
+    if (process.env.LAJUR_SERVE_API === '1' && ['session', 'login', 'logout', 'admin', 'change-pin'].includes(name)) {
+      try {
+        const mod = await import(`../api/auth/${name}.js`);
+        await mod.default(req, res);
+      } catch (err) {
+        res.writeHead(500, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+      return;
+    }
+    if (urlPath === '/api/auth/session') {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ authenticated: false, mode: 'local', localOnly: true }));
+      return;
+    }
+  }
+
   if (urlPath === '/api/cloud') {
     try {
       apiHandler ??= (await import('../api/cloud.js')).default;

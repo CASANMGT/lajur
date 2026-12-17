@@ -1,16 +1,17 @@
 {
   "name": "lajur",
-  "version": "2.76.0",
+  "version": "2.77.0",
   "private": true,
   "type": "module",
   "description": "Lajur — sistem inventori dan operasi bisnis gorden (demo interaktif).",
   "scripts": {
     "dev": "node tools/serve.mjs",
     "start": "node tools/serve.mjs",
-    "build": "node --test && node tools/lint.mjs && node tools/check.mjs && node tools/render-check.mjs && node tools/build.mjs && node tools/bundle-budget.mjs",
+    "build": "node --test && node tools/lint.mjs && node tools/csp-audit.mjs && node tools/check.mjs && node tools/render-check.mjs && node tools/build.mjs && node tools/bundle-budget.mjs",
     "server": "node server/server.mjs",
     "test": "node --test",
     "test:e2e": "playwright test",
+    "test:e2e:server": "npm run build && playwright test --config playwright.server.config.mjs",
     "budget": "node tools/bundle-budget.mjs",
     "check": "node tools/check.mjs"
   },

@@ -111,6 +111,11 @@ export async function detectServerAuth() {
     return null;
   }
   const result = await response.json().catch(() => ({}));
+  if (result.localOnly) {
+    serverMode = false;
+    serverUser = null;
+    return null;
+  }
   const user = result.user ?? null;
   rememberServerUser(user);
   if (user?.role === 'manager') {

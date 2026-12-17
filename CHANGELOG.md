@@ -2,6 +2,35 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.77.0] – 2026-12-18
+
+**Release name: Batch A/B/C: Real-DB E2E, Rate Limit, Privacy Wipe & CSP Guard.** Eksekusi Batch A, B, C dari jadwal council v2.76.
+
+### Batch A — Trust & Verification
+- **Real Postgres/Neon E2E**: `playwright.server.config.mjs` + `e2e/server-live.spec.mjs` menguji `/api/auth/*` & `/api/cloud` nyata (session 401→login HttpOnly→rolling refresh→cloud push/409 conflict/history/restore→role 403→logout) via `E2E_DATABASE_URL`. Terverifikasi lokal pada Neon branch `br-empty-cherry-a1uhyhe3` (1 passed).
+- **CI**: job `server-e2e` berjalan bila secret `E2E_DATABASE_URL` ada; jika tidak, mencetak skip notice. `tools/serve.mjs` mendukung `LAJUR_SERVE_API=1` untuk route API nyata.
+- **QA-02**: `/api/auth/session` di local demo mengembalikan `200 { localOnly: true }`; `detectServerAuth` menanganinya → tidak ada 404 console noise.
+- **CODE-02**: wrapper CommonJS `qrcode.js` dihapus; build tanpa warning `commonjs-variable-in-esm`.
+
+### Batch B — Privacy & Hardening
+- **SEC-02**: rate limiter terdistribusi Postgres (`lajur_rate_limits`) dipakai login/admin/change-pin/cloud + fallback memori; rolling session 8 jam di `getSessionUser` + refresh cookie HttpOnly di handler.
+- **SEC-01 (parsial)**: tombol “Hapus data lokal perangkat” di Pengaturan → Data (confirm modal) + `src/data/privacy.js` menghapus semua key `lajur.*` localStorage/sessionStorage dan IndexedDB `lajur-idb`; E2E & unit test ditambah. Enkripsi at-rest PII **belum dibangun**.
+- **SEC-03 (fase 1)**: `tools/csp-audit.mjs` + baseline 670 inline style attribute di `src/ui` masuk build; **belum** menghapus `style-src 'unsafe-inline'`. (Angka v2.76 ~1.300 adalah salah hitung ganda; angka benar 670.)
+
+### Batch C — Code Health & Polish
+- **CODE-01 (parsial)**: `src/ui/views/payment-proof.js` — preview bukti, paste clipboard, dan baca bukti dipakai bersama sales & payments.
+- **CODE-03**: cache `byId` memverifikasi identitas objek pada array (aman untuk replace in-place same-length) + test.
+- **UX-01 (parsial)**: topbar menampilkan perusahaan + peran, tidak menduplikasi H1/sub halaman.
+- **I18N-01 (parsial)**: +6 kunci privasi → 708 entri unik.
+- **A11Y-03**: axe scan menunggu 350 ms setelah navigasi; 22 rute tetap serious/critical=0 & landmark-unique=0.
+
+### Verification
+- Unit **143 passed**; lint OK; CSP baseline 670; 77 modul; render check; budget raw entry 82 KB/CSS 67/initial 149/max chunk 98; gzip 27/13/40/31; brotli 23/12/35/27.
+- E2E **8 passed** (mock/local, termasuk wipe local data & axe 22 rute); server-live real Postgres **1 passed**.
+- Laporan: **`AUDIT-COUNCIL-v2.77.md`** (delivered vs not built + jadwal Batch D/E).
+
+---
+
 ## [2.76.0] – 2026-12-18
 
 **Release name: Council Audit Fixes & Build Schedule (v2.76).** Patch hasil audit council penuh 23 rute; menutup temuan moderate a11y dan menerbitkan jadwal build prioritas.

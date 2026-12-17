@@ -115,6 +115,14 @@ const AUTH_SCHEMA_SQL = `
   );
   create index if not exists lajur_sessions_expiry_idx on lajur_sessions (expires_at);
   create index if not exists lajur_sessions_user_idx on lajur_sessions (user_id);
+
+  create table if not exists lajur_rate_limits (
+    bucket        text not null,
+    window_start  timestamptz not null,
+    count         integer not null default 0,
+    primary key (bucket, window_start)
+  );
+  create index if not exists lajur_rate_limits_window_idx on lajur_rate_limits (window_start);
 `;
 
 let pool = null;
@@ -183,15 +191,22 @@ export async function getSessionUser(req, database = null) {
   const token = sessionTokenFromRequest(req);
   if (!token) return null;
   const db = database ?? await authDb();
+  const tokenHash = hashToken(token);
   const result = await db.query(
     `select u.id, u.name, u.role, u.company_id, u.job_title, u.active, u.default_pin,
             s.expires_at
        from lajur_sessions s
        join lajur_users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now() and u.active = true`,
-    [hashToken(token)],
+    [tokenHash],
   );
-  return publicUser(result.rows[0]);
+  const row = result.rows[0];
+  if (!row) return null;
+  // Rolling session: every authenticated request extends DB expiry; callers
+  // refresh the HttpOnly cookie with refreshSessionCookie(req, user).
+  const expiresAt = new Date(Date.now() + SESSION_HOURS * 3600_000);
+  await db.query('update lajur_sessions set expires_at = $2 where token_hash = $1', [expiresAt, tokenHash]).catch(() => {});
+  return publicUser({ ...row, expires_at: expiresAt });
 }
 
 export async function loginWithPin(req, database, { userId, pin }) {
@@ -381,6 +396,12 @@ export function clientIp(req) {
   return String(req?.headers?.['x-forwarded-for'] ?? req?.socket?.remoteAddress ?? '').split(',')[0].trim();
 }
 
+export function refreshSessionCookie(req, user) {
+  if (!user) return {};
+  const token = sessionTokenFromRequest(req);
+  return token ? { 'set-cookie': sessionCookie(token, { secure: isSecureRequest(req) }) } : {};
+}
+
 const buckets = new Map();
 export function rateLimit(key, { limit = 30, windowMs = 60_000 } = {}) {
   const now = Date.now();
@@ -395,6 +416,30 @@ export function rateLimit(key, { limit = 30, windowMs = 60_000 } = {}) {
     for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
   }
   return true;
+}
+
+/**
+ * Shared rate limiter backed by Postgres fixed-window buckets; falls back to
+ * the in-process limiter only if the DB query fails.
+ */
+export async function rateLimitDistributed(database, key, { limit = 30, windowMs = 60_000 } = {}) {
+  try {
+    const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+    const result = await database.query(
+      `insert into lajur_rate_limits (bucket, window_start, count)
+       values ($1, $2, 1)
+       on conflict (bucket, window_start)
+       do update set count = lajur_rate_limits.count + 1
+       returning count`,
+      [key, windowStart],
+    );
+    if (Math.random() < 0.01) {
+      database.query("delete from lajur_rate_limits where window_start < now() - interval '1 day'").catch(() => {});
+    }
+    return Number(result.rows?.[0]?.count ?? 0) <= limit;
+  } catch {
+    return rateLimit(key, { limit, windowMs });
+  }
 }
 
 export function secureRequest(req) {

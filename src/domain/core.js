@@ -208,16 +208,24 @@ export function byId(list, id) {
   let cache = byIdCache.get(list);
   if (!cache || cache.length !== list.length) {
     const map = new Map();
-    for (const item of list) {
-      if (item && item.id !== undefined) map.set(item.id, item);
-    }
-    cache = { map, length: list.length };
+    const index = new Map();
+    list.forEach((item, i) => {
+      if (item && item.id !== undefined) { map.set(item.id, item); index.set(item.id, i); }
+    });
+    cache = { map, index, length: list.length };
     byIdCache.set(list, cache);
   }
   const hit = cache.map.get(id);
-  if (hit !== undefined) return hit;
+  const at = cache.index?.get(id);
+  if (hit !== undefined && at !== undefined && list[at] === hit) return hit;
   const found = list.find((x) => x && x.id === id) ?? null;
-  if (found) cache.map.set(id, found);
+  if (found) {
+    cache.map.set(id, found);
+    cache.index?.set(id, list.indexOf(found));
+  } else if (hit !== undefined) {
+    cache.map.delete(id);
+    cache.index?.delete(id);
+  }
   return found;
 }
 

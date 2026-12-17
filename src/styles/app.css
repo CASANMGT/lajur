@@ -2906,3 +2906,6 @@ table.prod-variant-table .cell-main .txt span { max-width: 220px; overflow: hidd
   table.data.stack-mobile tbody tr.stack-empty td { display: block; text-align: left; padding: 8px 0; }
   table.data.stack-mobile tbody tr.stack-empty td::before { display: none; }
 }
+
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }

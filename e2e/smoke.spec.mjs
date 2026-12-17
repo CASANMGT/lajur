@@ -77,8 +77,23 @@ test.describe('Lavishome smoke + accessibility', () => {
     expect(labels.length).toBeGreaterThan(1);
   });
 
+  test('settings can wipe local device data and log out', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/pengaturan?tab=data');
+    await expect(page.locator('[data-local-privacy]')).toBeVisible();
+    await page.evaluate(() => localStorage.setItem('lajur.test.extra', '1'));
+    await page.locator('[data-act="wipe-local"]').click();
+    await expect(page.locator('.modal')).toContainText('Hapus semua data lokal perangkat');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('.auth-form')).toBeVisible();
+    const leftover = await page.evaluate(() => localStorage.getItem('lajur.test.extra'));
+    expect(leftover).toBeNull();
+    await expect(page.locator('.auth-legal')).toContainText('Mode lokal demo');
+  });
+
   test('critical accessibility violations are absent across key routes', async ({ page }) => {
     test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await loginManager(page);
     await page.locator('[data-action="toggle-mode"]').click();
     await page.goto('/#/ringkasan');
@@ -92,6 +107,7 @@ test.describe('Lavishome smoke + accessibility', () => {
     for (const hash of routes) {
       await page.goto(`/${hash}`);
       await expect(page.locator('h1')).toBeVisible();
+      await page.waitForTimeout(350);
       const results = await new AxeBuilder({ page }).analyze();
       const severe = results.violations.filter((v) => ['critical', 'serious'].includes(v.impact));
       expect(severe, `serious/critical axe violations on ${hash}: ${severe.map((v) => v.id).join(', ')}`).toEqual([]);

@@ -1,6 +1,6 @@
 /** Pembayaran: Pembayaran Masuk (piutang customer) dan Pembayaran Keluar (hutang supplier). */
 
-import { esc, icon, fmt, badge, toast, openModal, field, imageToDataUrl, confirmAction, downloadFile, toCsv, promptText, printDocument } from '../dom.js';
+import { esc, icon, fmt, badge, toast, openModal, field, confirmAction, downloadFile, toCsv, promptText, printDocument } from '../dom.js';
 import { byId, daysBetween, todayJakarta } from '../../domain/core.js';
 import {
   PAYMENT_KIND, deletePayment, invoiceOutstanding, invoicePaid, invoicesForCompany, recordPayment, updatePayment,
@@ -9,6 +9,7 @@ import { paySupplierInvoice } from '../../domain/purchasing.js';
 import { buildPaymentReminderMessage, whatsappReminderUrl } from '../../domain/notifications.js';
 import { pageHead, statCard, can } from './common.js';
 import { statementFrame } from './payment-statement.js';
+import { bindProofPreview, readProofImage, readProofImageOptional } from './payment-proof.js';
 import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
 
 const TABS = [
@@ -828,23 +829,14 @@ function openQuickPayment(ctx, inv) {
         form.amount.value = digits ? Number(digits).toLocaleString('id-ID') : '';
         update();
       });
-      const preview = form.querySelector('[data-quick-proof]');
-      const img = preview?.querySelector('img');
-      form.proof?.addEventListener('change', () => {
-        const file = form.proof.files?.[0];
-        if (!file || !preview || !img) return;
-        const reader = new FileReader();
-        reader.onload = () => { img.src = String(reader.result); preview.hidden = false; };
-        reader.readAsDataURL(file);
-      });
+      bindProofPreview(form, { previewSelector: '[data-quick-proof]' });
       update();
     },
     async onSubmit(form, close) {
       const amount = Number(String(form.amount.value).replace(/\D/g, ''));
       if (!(amount > 0)) throw new Error('Nominal pembayaran harus lebih dari 0.');
       if (amount > outstanding) throw new Error(`Nominal melebihi sisa tagihan (${fmt.money(outstanding)}).`);
-      const proofFile = form.proof?.files?.[0];
-      const proofImage = proofFile ? await imageToDataUrl(proofFile, { maxBytes: 800_000 }) : '';
+      const proofImage = await readProofImage(form);
       ctx.store.update((db) => recordPayment(db, {
         invoiceId: inv.id,
         amount,
@@ -968,8 +960,7 @@ function openCombinedPayment(ctx) {
       for (const row of allocations) {
         if (row.amount > row.outstanding) throw new Error(`Alokasi ${row.invoiceId} melebihi sisa tagihan.`);
       }
-      const proofFile = form.proof?.files?.[0];
-      const proofImage = proofFile ? await imageToDataUrl(proofFile, { maxBytes: 800_000 }) : '';
+      const proofImage = await readProofImage(form);
       const reference = String(form.reference.value ?? '').trim();
       ctx.store.update((db) => {
         for (const row of allocations) {
@@ -1030,8 +1021,7 @@ function openEditPayment(ctx, payment, invoice) {
       updateRemaining();
     },
     async onSubmit(form, close) {
-      const file = form.proof?.files?.[0];
-      const proofImage = file ? await imageToDataUrl(file, { maxBytes: 800_000 }) : undefined;
+      const proofImage = await readProofImageOptional(form);
       ctx.store.update((db) => updatePayment(db, {
         id: payment.id,
         patch: {

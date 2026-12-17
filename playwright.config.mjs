@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: 'server-live.spec.mjs',
   timeout: 30_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,

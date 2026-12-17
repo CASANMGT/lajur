@@ -9,7 +9,7 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { attachDatabasePool } from '@vercel/functions';
 import {
-  WORKSPACE, authDb, clientIp, getAuthPool, getSessionUser, rateLimit,
+  WORKSPACE, authDb, clientIp, getAuthPool, getSessionUser, rateLimitDistributed, refreshSessionCookie,
 } from './_auth.js';
 import { datasetDiffKeys, validateDataset } from '../src/domain/dataset-guard.js';
 
@@ -296,7 +296,9 @@ export default async function handler(req, res) {
     const database = await authDb();
     const user = await getSessionUser(req, database);
     if (!user) return send(res, 401, { error: 'Sesi tidak valid. Silakan login kembali.' });
-    if (!rateLimit(`cloud:${user.id}:${clientIp(req)}`, { limit: 120, windowMs: 60_000 })) {
+    const refresh = refreshSessionCookie(req, user);
+    if (refresh['set-cookie']) res.setHeader('set-cookie', refresh['set-cookie']);
+    if (!(await rateLimitDistributed(database, `cloud:${user.id}:${clientIp(req)}`, { limit: 120, windowMs: 60_000 }))) {
       return send(res, 429, { error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
     }
 

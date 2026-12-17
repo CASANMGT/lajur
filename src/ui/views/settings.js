@@ -15,6 +15,7 @@ import {
 } from '../../data/cloud-sync.js';
 import { pageHead } from './common.js';
 import { openChangelog } from '../changelog.js';
+import { clearLocalDeviceData } from '../../data/privacy.js';
 import { renderOperational, mountOperational } from './master.js';
 
 const SETTINGS_TABS = [
@@ -192,6 +193,11 @@ function renderData(ctx) {
         <button class="btn btn-danger" type="button" data-act="reset-sim">Reset simulasi</button>
       </div>
       <div class="notice notice-warn" style="margin-top:12px">${icon('alert')}<div>Reset tidak mengubah PIN akun. Gunakan reset PIN per pengguna bila perlu. Jika cloud aktif, reset akan ikut tersinkron.</div></div>
+    </section>
+    <section class="card card-pad" data-local-privacy>
+      <h2>Privasi &amp; retensi perangkat</h2>
+      <p class="small muted mt-8">Dataset, lampiran, pengaturan, dan PIN lokal tersimpan di browser perangkat ini dan belum dienkripsi at-rest. Unduh backup sebelum menghapus; data yang dihapus tidak bisa dipulihkan tanpa backup atau sinkron cloud.</p>
+      <div class="row mt-12"><button class="btn btn-danger" type="button" data-act="wipe-local">${icon('trash')} Hapus data lokal perangkat</button></div>
     </section>
     <section class="card card-pad" style="grid-column:1/-1" data-archive="internal-import">
       <div class="row-between" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
@@ -432,6 +438,18 @@ export function mount(ctx) {
     if (!ok) return;
     ctx.store.resetSimulation();
     toast('Simulasi direset.', { tone: 'success' });
+  });
+  document.querySelector('[data-act="wipe-local"]')?.addEventListener('click', async () => {
+    const ok = await confirmAction({
+      title: 'Hapus semua data lokal perangkat?',
+      message: 'Dataset lokal, lampiran, pengaturan UI, sesi lokal, dan kunci PIN lokal akan dihapus dari browser ini. Data cloud tidak dihapus. Unduh backup terlebih dahulu.',
+      confirmLabel: 'Hapus permanen',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await clearLocalDeviceData();
+    toast('Data lokal perangkat dihapus. Memuat ulang...', { tone: 'success' });
+    window.setTimeout(() => window.location.reload(), 600);
   });
 
   document.querySelector('[data-act="open-changelog"]')?.addEventListener('click', () => openChangelog());

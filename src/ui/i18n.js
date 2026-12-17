@@ -728,6 +728,12 @@ const EN = {
   'Umum': 'General',
   'Retur': 'Return',
   'Sample': 'Sample',
+  'Privasi & retensi perangkat': 'Device privacy & retention',
+  'Hapus data lokal perangkat': 'Wipe local device data',
+  'Hapus semua data lokal perangkat?': 'Wipe all local device data?',
+  'Hapus permanen': 'Delete permanently',
+  'Data lokal perangkat dihapus. Memuat ulang...': 'Local device data wiped. Reloading...',
+  'Dataset, lampiran, pengaturan, dan PIN lokal tersimpan di browser perangkat ini dan belum dienkripsi at-rest. Unduh backup sebelum menghapus; data yang dihapus tidak bisa dipulihkan tanpa backup atau sinkron cloud.': 'Dataset, attachments, settings and local PIN are stored in this device browser without at-rest encryption. Download a backup before wiping; wiped data cannot be recovered without a backup or cloud sync.',
 };
 
 const SAFE_SELECTOR = [

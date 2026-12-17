@@ -23,3 +23,26 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E smoke + axe accessibility
         run: npm run test:e2e
+
+  server-e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Install Playwright Chromium
+        if: env.E2E_DATABASE_URL != ''
+        run: npx playwright install --with-deps chromium
+      - name: Server API E2E against real Postgres/Neon branch
+        if: env.E2E_DATABASE_URL != ''
+        run: npm run test:e2e:server
+      - name: Skip notice when no database secret is configured
+        if: env.E2E_DATABASE_URL == ''
+        run: echo "E2E_DATABASE_URL secret not set; real-DB server E2E skipped."
