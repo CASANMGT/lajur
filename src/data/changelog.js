@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.66.0',
+    date: '2026-12-17',
+    name: 'Koleksi Lanjutan, Filter, Import & Stok Varian',
+    items: [
+      'Tombol Edit Koleksi tampil langsung di kartu produk.',
+      'Hapus/arsipkan koleksi dengan proteksi: hapus diblokir jika masih ada varian, roll, atau stok sample; arsip menonaktifkan produk induk.',
+      'Pencarian dan filter produk/varian (koleksi & status) langsung di halaman Produk & Varian.',
+      'Import varian massal via Excel/CSV dengan template dan laporan baris dilewati.',
+      'Kolom Roll / Stok per varian menampilkan jumlah roll & meter fisik dan terhubung ke Stok & Roll dengan filter varian.',
+    ],
+  },
+  {
     version: '2.65.0',
     date: '2026-12-17',
     name: 'Tambah Koleksi di Produk & Varian',

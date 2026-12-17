@@ -1,14 +1,16 @@
 /** Master data, kategori, gudang, cadangan data, dan matriks peran. */
 
 import {
-  esc, icon, fmt, badge, swatch, toast, openModal, field, confirmAction, downloadFile, imageToDataUrl,
+  esc, icon, fmt, badge, swatch, toast, openModal, field, confirmAction, downloadFile, imageToDataUrl, toCsv,
 } from '../dom.js';
 import { byId, uid, todayJakarta } from '../../domain/core.js';
 import {
-  activeWarehouses, auditTrail, createCollection, driversForFleetAsset, FLEET_TYPES,
+  activeWarehouses, auditTrail, createCollection, deleteCollection, driversForFleetAsset, FLEET_TYPES,
   fleetAssetsForDriver, nextProductId, renameCollection, saveDriver, saveFleetAsset, savePart, saveProduct,
-  saveSku, saveTransport, saveWarehouse, TRANSPORT_TYPES,
+  saveSku, saveTransport, saveWarehouse, setCollectionArchived, TRANSPORT_TYPES,
 } from '../../domain/master.js';
+import { importVariants, variantImportTemplateRows } from '../../domain/variant-import.js';
+import { readSpreadsheetRows } from '../excel.js';
 import {
   changeSellPrice, latestSupplierPrice, saveSupplierPrice, sellPriceAgeDays, sellPriceHistory,
   supplierPriceHistory, suppliersOfItem,
@@ -85,6 +87,7 @@ function renderProducts(ctx) {
       ${role === 'manager' ? `<div class="row" style="flex-wrap:wrap">
         <button class="btn" type="button" data-act="new-collection">${icon('plus')} Tambah Koleksi</button>
         <button class="btn" type="button" data-act="manage-collections">${icon('settings')} Kelola Koleksi & Tipe</button>
+        <button class="btn" type="button" data-act="import-variants">${icon('upload')} Import Varian</button>
         <button class="btn btn-primary" type="button" data-act="new-product">${icon('plus')} Tambah Produk</button>
       </div>` : ''}
     </div>
@@ -94,11 +97,20 @@ function renderProducts(ctx) {
       ${statCard({ label: 'Tipe Satuan', value: String(unitTypes.size), meta: [...unitTypes].join(', ') || '—' })}
       ${statCard({ label: 'Buku Sample', value: fmt.pcs(sampleTotal), meta: 'Buku sample per koleksi', iconName: 'book' })}
     </div>
+    <section class="card card-pad" style="margin-bottom:12px;padding:10px 12px">
+      <div class="pay-filters" style="border:0;padding:0;margin:0;overflow:visible">
+        <div class="pay-search-wrap">${icon('search')}<input class="input" type="search" data-product-search placeholder="Cari produk, kode, koleksi, atau varian…" aria-label="Cari produk atau varian" /></div>
+        <select class="select" data-product-collection aria-label="Filter koleksi" style="min-width:160px"><option value="">Semua koleksi</option>${[...(db.collections ?? [])].sort((a, b) => String(a.name).localeCompare(String(b.name), 'id')).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.archived ? ' (Arsip)' : ''}</option>`).join('')}</select>
+        <select class="select" data-product-status aria-label="Filter status" style="min-width:140px"><option value="all">Semua status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select>
+        <span class="xs muted" data-product-count style="white-space:nowrap">Menampilkan ${products.length} dari ${products.length} produk</span>
+      </div>
+    </section>
     <div class="stack prod-hier">${products.map((product) => {
       const variants = variantsOfProduct(db, product).sort((a, b) => String(a.code).localeCompare(String(b.code), 'id', { sensitivity: 'base' }));
       const collection = byId(db.collections, product.collectionId);
       const category = byId(db.categories, product.categoryId ?? collection?.categoryId);
-      return `<details class="card prod-hier-product">
+      const productSearch = [product.code, product.name, product.brand, collection?.name, product.clothType, category?.name].filter(Boolean).join(' ').toLowerCase();
+      return `<details class="card prod-hier-product" data-product-card data-collection="${esc(product.collectionId ?? '')}" data-status="${product.active === false ? 'inactive' : 'active'}" data-product-search="${esc(productSearch)}">
         <summary class="prod-hier-summary">
           <span class="prod-hier-main">
             <span class="mono strong prod-hier-code">${esc(product.code)}</span>
@@ -106,6 +118,7 @@ function renderProducts(ctx) {
           </span>
           <span class="prod-hier-meta xs muted">${esc([
             collection?.name ?? '—',
+            collection?.archived ? 'Arsip' : null,
             product.clothType || collection?.clothType || '—',
             category?.name && category.name !== (product.clothType || collection?.clothType) ? category.name : null,
           ].filter(Boolean).join(' · '))}</span>
@@ -115,20 +128,25 @@ function renderProducts(ctx) {
         <div class="prod-hier-body">
           <div class="prod-hier-toolbar">
             <span class="xs muted">Satuan ${esc(product.unit || 'm')}${collection?.motive ? ` · Motif ${esc(collection.motive)}` : ''}</span>
-            ${role === 'manager' ? `<div class="row">
+            ${role === 'manager' ? `<div class="row" style="flex-wrap:wrap">
+              <button class="btn btn-sm btn-ghost" type="button" data-edit-collection-card="${esc(product.collectionId)}">${icon('settings')} Edit Koleksi</button>
               <button class="btn btn-sm btn-ghost" type="button" data-add-variant="${esc(product.id)}">${icon('plus')} Tambah Varian</button>
               <button class="btn btn-sm" type="button" data-edit-product="${esc(product.id)}">Edit Produk</button>
             </div>` : ''}
           </div>
           ${variants.length ? `<div class="table-wrap"><table class="data prod-variant-table">
-            <thead><tr><th>Kode Varian</th><th>Nama Varian / Warna</th><th class="num">Lebar</th><th class="num">Beli / m</th><th class="num">Jual / m</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+            <thead><tr><th>Kode Varian</th><th>Nama Varian / Warna</th><th class="num">Lebar</th><th class="num">Beli / m</th><th class="num">Jual / m</th><th class="num">Roll / Stok</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
             <tbody>${variants.map((s) => {
-              return `<tr>
+              const stockRolls = (db.rolls ?? []).filter((r) => r.skuId === s.id && !r.transit && ['available', 'quarantine'].includes(r.status) && (Number(r.currentMm) || 0) > 0);
+              const stockMm = stockRolls.reduce((a, r) => a + (Number(r.currentMm) || 0), 0);
+              const variantSearch = [s.code, s.colourName, s.colourCode, s.id].filter(Boolean).join(' ').toLowerCase();
+              return `<tr data-variant-row data-variant-search="${esc(variantSearch)}">
                 <td><div class="cell-main">${s.image ? `<img src="${esc(s.image)}" alt="Foto ${esc(s.code)}" class="thumb zoomable" data-zoom="${esc(s.image)}" data-zoom-title="Foto ${esc(s.code)}" role="button" tabindex="0" aria-label="Perbesar foto ${esc(s.code)}" />` : `<span class="thumb thumb-empty">${swatch(s)}</span>`}<div class="txt"><strong class="mono">${esc(s.code)}</strong><span>${esc(s.id)}</span></div></div></td>
                 <td><div class="row" style="gap:6px;flex-wrap:nowrap">${swatch(s)}<span>${esc(s.colourName || '—')} <span class="muted xs">(${esc(s.colourCode)})</span><div class="xs mono">${s.swatch ? esc(s.swatch) : 'hex belum diset'}</div></span></div></td>
                 <td class="num">${s.widthCm ? `${s.widthCm} cm` : '—'}</td>
                 <td class="num">${fmt.money(s.buyPrice)}${latestPriceNote(db, { skuId: s.id })}</td>
                 <td class="num">${fmt.money(s.sellPrice)}<div class="xs muted">${esc(s.sellPriceUpdatedAt ?? '—')}</div>${sellPriceAgeDays(db, { itemType: 'sku', itemId: s.id }) >= 90 ? badge(`Cek ${sellPriceAgeDays(db, { itemType: 'sku', itemId: s.id })} hari`, 'warn') : ''}</td>
+                <td class="num"><a href="#/stok?sku=${encodeURIComponent(s.id)}" title="Buka Stok & Roll untuk ${esc(s.code)}"><strong>${stockRolls.length} roll</strong><span class="xs muted" style="display:block">${fmt.m(stockMm)}</span></a></td>
                 <td>${s.active === false ? badge('Nonaktif / dormant', 'danger') : badge('Aktif', 'ok')}</td>
                 <td class="right"><div class="row" style="justify-content:flex-end">${role === 'manager' ? `<button class="btn btn-sm btn-ghost" data-price-sku="${s.id}">Harga beli</button><button class="btn btn-sm btn-ghost" data-sell-sku="${s.id}">Harga jual</button><button class="btn btn-sm" data-edit-sku="${s.id}">Edit</button>` : ''}</div></td>
               </tr>`;
@@ -379,7 +397,7 @@ function renderCategories(ctx) {
         <tbody>${db.collections.map((c) => {
           const stock = (db.sampleStocks ?? []).find((s) => s.collectionId === c.id);
           return `<tr>
-          <td><strong>${esc(c.name)}</strong><div class="xs muted">Motif ${esc(c.motive || '—')} · dasar ${fmt.money(c.motivePrice || 0)}</div><div class="xs muted">${esc(c.description)}</div></td>
+          <td><strong>${esc(c.name)}</strong> ${c.archived ? badge('Arsip', 'muted') : ''}<div class="xs muted">Motif ${esc(c.motive || '—')} · dasar ${fmt.money(c.motivePrice || 0)}</div><div class="xs muted">${esc(c.description)}</div></td>
           <td>${badge(c.clothType || '—', 'teal')}</td>
           <td>${esc(byId(db.categories, c.categoryId)?.name ?? '—')}</td>
           <td class="num">${db.skus.filter((s) => s.collectionId === c.id).length}</td>
@@ -1050,6 +1068,9 @@ function openCollection(ctx, collection = null, { reopenManager = false } = {}) 
   openModal({
     title: editing ? `Edit ${collection.name}` : 'Koleksi baru',
     submitLabel: editing ? 'Simpan' : 'Buat koleksi',
+    extraFooter: editing ? `
+      <button class="btn" type="button" data-archive-collection="${collection.id}">${icon('layers')} ${collection.archived ? 'Aktifkan Kembali' : 'Arsipkan Koleksi'}</button>
+      <button class="btn btn-danger" type="button" data-delete-collection="${collection.id}">${icon('trash')} Hapus Koleksi</button>` : '',
     body: `<div class="form-grid">
       ${field('Nama koleksi', `<input class="input" name="name" value="${esc(collection?.name ?? '')}" required />`)}
       ${field('Tipe kain', `<input class="input" name="clothType" value="${esc(collection?.clothType ?? '')}" placeholder="Blackout / Dimout" required />`, { hint: 'Tipe kain ditentukan sebelum warna.' })}
@@ -1067,6 +1088,38 @@ function openCollection(ctx, collection = null, { reopenManager = false } = {}) 
       ${field('Pemasok buku sample', `<select class="select" name="sampleSupplier"><option value="">- Tanpa pemasok -</option>${(ctx.db.suppliers ?? []).filter(isSupplierActive).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`, { hint: 'Hanya supplier Aktif yang dapat dipilih.' })}
       ${field('Deskripsi', `<input class="input" name="description" value="${esc(collection?.description ?? '')}" />`, { full: true })}
     </div>`,
+    onMount(form, close) {
+      form.querySelector('[data-archive-collection]')?.addEventListener('click', () => {
+        try {
+          const nextArchived = !collection.archived;
+          ctx.store.update((db) => setCollectionArchived(db, { id: collection.id, archived: nextArchived, user: ctx.user }));
+          close();
+          if (reopenManager) openCollectionsManager(ctx);
+          toast(nextArchived
+            ? `Koleksi ${collection.name} diarsipkan; produk & varian dinonaktifkan.`
+            : `Koleksi ${collection.name} diaktifkan kembali.`, { tone: 'success' });
+        } catch (err) {
+          toast(err.message, { tone: 'error' });
+        }
+      });
+      form.querySelector('[data-delete-collection]')?.addEventListener('click', async () => {
+        const ok = await confirmAction({
+          title: 'Hapus koleksi?',
+          message: `Koleksi ${collection.name} hanya dapat dihapus jika tidak ada varian, roll, atau stok buku sample. Jika masih dipakai, gunakan Arsipkan Koleksi.`,
+          confirmLabel: 'Hapus koleksi',
+          tone: 'danger',
+        });
+        if (!ok) return;
+        try {
+          ctx.store.update((db) => deleteCollection(db, { id: collection.id, user: ctx.user }));
+          close();
+          if (reopenManager) openCollectionsManager(ctx);
+          toast(`Koleksi ${collection.name} dihapus.`, { tone: 'success' });
+        } catch (err) {
+          toast(err.message, { tone: 'error' });
+        }
+      });
+    },
     onSubmit(form, close) {
       const sampleQty = Number(form.sampleQty.value || 0);
       const saved = ctx.store.update((db) => {
@@ -1106,6 +1159,43 @@ function openCollection(ctx, collection = null, { reopenManager = false } = {}) 
       toast(editing
         ? `Koleksi diperbarui${sampleQty ? ` + ${sampleQty} buku sample pabrik` : ''}.`
         : `Koleksi ${saved.name} dibuat. Produk induk otomatis disiapkan${sampleQty ? ` + ${sampleQty} buku sample pabrik` : ''}.`, { tone: 'success' });
+    },
+  });
+}
+
+function openImportVariants(ctx) {
+  openModal({
+    title: 'Import Varian Massal',
+    description: 'Unggah file Excel/CSV untuk menambah varian ke produk induk atau koleksi yang sudah ada.',
+    wide: true,
+    submitLabel: 'Import varian',
+    body: `
+      <div class="notice notice-info">${icon('upload')}<div><strong>Format header:</strong> <span class="mono">Kode Produk Induk</span> (atau <span class="mono">Koleksi</span>) dan <span class="mono">Kode Varian</span> wajib. Opsional: Kode Warna, Nama Warna, Lebar (cm), Harga Beli, Harga Jual, Status, Swatch.</div></div>
+      <div style="margin-top:12px">
+        ${field('File Excel / CSV', `<input class="input" type="file" name="file" accept=".xlsx,.xls,.csv" />`, { full: true, hint: 'Maksimal 10 MB. Baris dengan kode duplikat atau produk tidak dikenal akan dilewati dan dilaporkan.' })}
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-sm" type="button" data-template-variants>${icon('download')} Unduh template CSV</button>
+      </div>
+    `,
+    onMount(form) {
+      form.querySelector('[data-template-variants]')?.addEventListener('click', () => {
+        downloadFile(`template-import-varian-${todayJakarta()}.csv`, toCsv(variantImportTemplateRows()), 'text/csv');
+      });
+    },
+    async onSubmit(form, close) {
+      const file = form.file?.files?.[0];
+      if (!file) throw new Error('Pilih file Excel/CSV terlebih dahulu.');
+      const rows = await readSpreadsheetRows(file);
+      const result = ctx.store.update((db) => importVariants(db, rows, ctx.user));
+      if (!result.created.length) {
+        const detail = result.errors.slice(0, 5).map((e) => `Baris ${e.row}: ${e.message}`).join(' · ');
+        throw new Error(detail || 'Tidak ada varian yang dapat diimpor.');
+      }
+      close();
+      toast(`${result.created.length} varian diimpor${result.errors.length ? `, ${result.errors.length} baris dilewati` : ''}.`, {
+        tone: result.errors.length ? 'info' : 'success',
+      });
     },
   });
 }
@@ -1208,10 +1298,49 @@ export function mount(ctx) {
   }));
   document.querySelector('[data-act="new-category"]')?.addEventListener('click', () => openCategory(ctx));
   document.querySelectorAll('[data-act="new-collection"]').forEach((btn) => btn.addEventListener('click', () => openCollection(ctx)));
+  document.querySelector('[data-act="import-variants"]')?.addEventListener('click', () => openImportVariants(ctx));
   document.querySelectorAll('[data-edit-collection]').forEach((btn) => btn.addEventListener('click', () => {
     const col = ctx.db.collections.find((c) => c.id === btn.dataset.editCollection);
     if (col) openCollection(ctx, col);
   }));
+  document.querySelectorAll('[data-edit-collection-card]').forEach((btn) => btn.addEventListener('click', () => {
+    const col = ctx.db.collections.find((c) => c.id === btn.dataset.editCollectionCard);
+    if (col) openCollection(ctx, col);
+  }));
+  const productSearch = document.querySelector('[data-product-search]');
+  if (productSearch) {
+    const applyProductFilters = () => {
+      const q = productSearch.value.trim().toLowerCase();
+      const collectionId = document.querySelector('[data-product-collection]')?.value ?? '';
+      const status = document.querySelector('[data-product-status]')?.value ?? 'all';
+      const cards = [...document.querySelectorAll('[data-product-card]')];
+      let shown = 0;
+      for (const card of cards) {
+        const metaMatch = !q || (card.dataset.productSearch ?? '').includes(q);
+        const rows = [...card.querySelectorAll('[data-variant-row]')];
+        let variantMatch = false;
+        for (const row of rows) {
+          const match = !q || (row.dataset.variantSearch ?? '').includes(q);
+          row.hidden = Boolean(q) && !(metaMatch || match);
+          if (!row.hidden) variantMatch = true;
+        }
+        const collectionOk = !collectionId || card.dataset.collection === collectionId;
+        const statusOk = status === 'all' || card.dataset.status === status;
+        const visible = collectionOk && statusOk && (metaMatch || variantMatch);
+        card.hidden = !visible;
+        if (visible) {
+          shown += 1;
+          if (q) card.open = true;
+        }
+      }
+      const count = document.querySelector('[data-product-count]');
+      if (count) count.textContent = `Menampilkan ${shown} dari ${cards.length} produk`;
+    };
+    productSearch.addEventListener('input', applyProductFilters);
+    document.querySelector('[data-product-collection]')?.addEventListener('change', applyProductFilters);
+    document.querySelector('[data-product-status]')?.addEventListener('change', applyProductFilters);
+    applyProductFilters();
+  }
   document.querySelectorAll('[data-rename-category]').forEach((btn) => btn.addEventListener('click', () => {
     const cat = ctx.db.categories.find((c) => c.id === btn.dataset.renameCategory);
     if (cat) openRenameCategory(ctx, cat);

@@ -195,6 +195,48 @@ export function createCollection(db, {
   return collection;
 }
 
+export function setCollectionArchived(db, { id, archived = true, user }) {
+  const collection = byId(db.collections, id);
+  assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
+  collection.archived = Boolean(archived);
+  for (const product of (db.products ?? []).filter((p) => p.collectionId === id)) {
+    product.active = !collection.archived;
+    product.updatedAt = isoNow();
+    product.updatedByName = user?.name ?? 'Sistem';
+  }
+  audit(db, user, collection.archived ? 'arsipkan_koleksi' : 'aktifkan_koleksi', 'collection', id,
+    `${collection.name} · ${collection.archived ? 'diarsipkan' : 'diaktifkan'}`);
+  return collection;
+}
+
+/** Delete a collection only when it has no variants, rolls, or remaining sample stock. */
+export function deleteCollection(db, { id, user }) {
+  const collection = byId(db.collections, id);
+  assert(collection, 'COLLECTION_NOT_FOUND', 'Koleksi tidak ditemukan.');
+  const skus = (db.skus ?? []).filter((s) => s.collectionId === id);
+  if (skus.length) {
+    throw new DomainError('COLLECTION_HAS_VARIANTS',
+      `Koleksi ${collection.name} masih memiliki ${skus.length} varian. Hapus/arsipkan varian terlebih dahulu, atau gunakan Arsipkan Koleksi.`);
+  }
+  const skuIds = new Set(skus.map((s) => s.id));
+  const rolls = (db.rolls ?? []).filter((r) => skuIds.has(r.skuId) || r.collectionId === id);
+  if (rolls.length) {
+    throw new DomainError('COLLECTION_HAS_ROLLS',
+      `Koleksi ${collection.name} masih memiliki ${rolls.length} roll. Pindahkan/hapus roll terlebih dahulu, atau gunakan Arsipkan Koleksi.`);
+  }
+  const stocks = (db.sampleStocks ?? []).filter((s) => s.collectionId === id);
+  const stockQty = stocks.reduce((sum, s) => sum + (Number(s.qty) || 0), 0);
+  if (stockQty > 0) {
+    throw new DomainError('COLLECTION_HAS_SAMPLE_STOCK',
+      `Koleksi ${collection.name} masih memiliki ${stockQty} buku sample. Kosongkan stok sample terlebih dahulu, atau gunakan Arsipkan Koleksi.`);
+  }
+  db.collections = (db.collections ?? []).filter((c) => c.id !== id);
+  db.products = (db.products ?? []).filter((p) => p.collectionId !== id);
+  if (stocks.length) db.sampleStocks = (db.sampleStocks ?? []).filter((s) => s.collectionId !== id);
+  audit(db, user, 'hapus_koleksi', 'collection', id, collection.name);
+  return collection;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Parent products (Produk Induk)                                             */
 /* -------------------------------------------------------------------------- */

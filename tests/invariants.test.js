@@ -10,8 +10,9 @@ import {
   reserveRoll, stockSummary,
 } from '../src/domain/inventory.js';
 import {
-  createCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse,
+  createCollection, deleteCollection, renameCollection, saveDriver, saveFleetAsset, saveProduct, saveSku, saveWarehouse, setCollectionArchived,
 } from '../src/domain/master.js';
+import { importVariants } from '../src/domain/variant-import.js';
 import { createInternalPurchase, createInvoice, createCustomerReturn, deletePayment, postInvoice, recordPayment, invoiceOutstanding, markInvoicePicked, updatePayment } from '../src/domain/sales.js';
 import { buildPaymentReminderMessage, normalizeWhatsapp, paymentReminders, whatsappReminderUrl } from '../src/domain/notifications.js';
 import { createInternalPO, internalPriceOf, receiveInternalPO, shipInternalPO } from '../src/domain/internal-po.js';
@@ -1644,6 +1645,12 @@ test('Produk & Varian combines parent products and variants in one hierarchy wit
   const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
   assert.match(produk, /<h1>Produk &amp; Varian<\/h1>|Produk & Varian/);
   assert.match(produk, /data-act="new-collection"[^>]*>.*?Tambah Koleksi/s);
+  assert.match(produk, /data-act="import-variants"/);
+  assert.match(produk, /data-product-search/);
+  assert.match(produk, /data-product-collection/);
+  assert.match(produk, /data-edit-collection-card=/);
+  assert.match(produk, /data-variant-search=/);
+  assert.match(produk, /href="#\/stok\?sku=/);
   assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'sampel']);
   assert.match(produk, /Produk &amp; Varian|Produk & Varian/);
   assert.match(produk, /Buku Sample/);
@@ -1956,6 +1963,45 @@ test('Settings Data tab archives internal and import documents', () => {
   assert.match(html, /PO internal/);
   assert.match(html, /PO impor/);
   assert.match(html, /Pengiriman impor/);
+});
+
+test('collection delete protection, archive, and bulk variant import work', () => {
+  const db = buildSeed();
+  // Seed collection with variants cannot be deleted.
+  expectError(() => deleteCollection(db, { id: 'col-luna', user: MGR }), 'COLLECTION_HAS_VARIANTS');
+  // Archived collection deactivates its parent product.
+  const col = createCollection(db, { name: 'Orbit', categoryId: 'cat-blackout', clothType: 'Blackout', user: MGR });
+  const product = db.products.find((p) => p.collectionId === col.id);
+  assert.ok(product);
+  setCollectionArchived(db, { id: col.id, archived: true, user: MGR });
+  assert.equal(db.collections.find((c) => c.id === col.id).archived, true);
+  assert.equal(db.products.find((p) => p.id === product.id).active, false);
+  setCollectionArchived(db, { id: col.id, archived: false, user: MGR });
+  assert.equal(db.products.find((p) => p.id === product.id).active, true);
+
+  const rows = [
+    ['Kode Produk Induk', 'Koleksi', 'Kode Varian', 'Kode Warna', 'Nama Warna', 'Lebar (cm)', 'Harga Beli', 'Harga Jual', 'Status', 'Swatch'],
+    ['ORBIT', 'Orbit', 'Orbit-01', '01', 'Pearl', 280, 50000, 99000, 'Aktif', '#E8E2D6'],
+    ['Orbit', '', 'Orbit-02', '02', 'Sand', 300, 55000, 105000, 'Nonaktif', ''],
+    ['ORBIT', 'Orbit', 'Orbit-01', '01', 'Duplikat', 280, 50000, 99000, 'Aktif', ''],
+  ];
+  const result = importVariants(db, rows, MGR);
+  assert.equal(result.created.length, 2);
+  assert.equal(result.errors.length, 1);
+  const sku1 = db.skus.find((s) => s.code === 'Orbit-01');
+  assert.equal(sku1.productId, product.id);
+  assert.equal(sku1.buyPrice, 50000);
+  assert.equal(sku1.sellPrice, 99000);
+  assert.equal(sku1.swatch, '#E8E2D6');
+  const sku2 = db.skus.find((s) => s.code === 'Orbit-02');
+  assert.equal(sku2.active, false);
+  expectError(() => deleteCollection(db, { id: col.id, user: MGR }), 'COLLECTION_HAS_VARIANTS');
+
+  // A clean collection (no variants/rolls) can be deleted.
+  const empty = createCollection(db, { name: 'Kosong', categoryId: 'cat-blackout', clothType: 'Blackout', user: MGR });
+  deleteCollection(db, { id: empty.id, user: MGR });
+  assert.equal(db.collections.some((c) => c.id === empty.id), false);
+  assert.equal(db.products.some((p) => p.collectionId === empty.id), false);
 });
 
 test('payment reminders trigger at H-3, due date, and every 7 days overdue with WhatsApp link', () => {

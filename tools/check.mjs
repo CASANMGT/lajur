@@ -2,7 +2,7 @@
 const modules = [
   '../api/cloud.js',
   '../src/domain/core.js', '../src/domain/inventory.js', '../src/domain/transfers.js',
-  '../src/domain/sales.js', '../src/domain/purchasing.js', '../src/domain/projects.js', '../src/domain/notifications.js',
+  '../src/domain/sales.js', '../src/domain/purchasing.js', '../src/domain/projects.js', '../src/domain/notifications.js', '../src/domain/variant-import.js',
   '../src/domain/crm.js', '../src/domain/opname.js', '../src/domain/reports.js',
   '../src/domain/seed.js', '../src/domain/master.js', '../src/domain/cleanup.js', '../src/domain/pricing.js', '../src/domain/features.js', '../src/version.js',
   '../src/domain/tasks.js', '../src/domain/shipments.js', '../src/domain/attachments.js', '../src/domain/deliveries.js',

@@ -2,6 +2,29 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.66.0] – 2026-12-17
+
+**Release name: Koleksi Lanjutan, Filter, Import & Stok Varian.** Completes the recommended Produk & Varian improvements.
+
+### Added
+
+- **Edit Koleksi directly on product cards** (manager): card toolbar now has **Edit Koleksi**, **Tambah Varian**, **Edit Produk**.
+- **Delete / archive collection with protection:**
+  - `deleteCollection` blocks with `COLLECTION_HAS_VARIANTS`, `COLLECTION_HAS_ROLLS`, or `COLLECTION_HAS_SAMPLE_STOCK` and explains what to remove first.
+  - `setCollectionArchived` archives/restores collection by deactivating/reactivating its parent product; archived collections show an **Arsip** badge in Kelola Koleksi.
+  - Edit Koleksi modal footer has **Arsipkan Koleksi / Aktifkan Kembali** and **Hapus Koleksi**; deletion requires confirmation and reopens the manager modal when invoked there.
+- **Search & filter Produk & Varian:** search by product/collection/code/variant plus collection filter and status filter (Semua/Aktif/Nonaktif), live card/variant filtering with count and auto-open matching product.
+- **Bulk variant import (Excel/CSV):** header button **Import Varian** opens a modal with template CSV download; module `src/domain/variant-import.js` parses flexible headers (Kode Produk Induk/Koleksi, Kode Varian, Kode Warna, Nama Warna, Lebar, Harga Beli, Harga Jual, Status, Swatch), creates variants via `saveSku`, skips duplicates/errors and reports counts.
+- **Variant stock indicator:** new **Roll / Stok** column shows active roll count and total physical metres per variant, linking to `#/stok?sku=<skuId>`; Stok & Roll accepts `sku` query filter and shows a Varian filter badge, with reset clearing it.
+- Check script includes variant-import module (70 modules).
+
+### Verification
+
+- `node --test`: **129 passed** (new test covers collection delete protection, archive/restore, bulk import success/duplicate skip, empty collection deletion); module check **70/70**; render check passes.
+- Browser QA: product search/filter, card Edit Koleksi modal with archive/delete buttons, import button, and stock link `#/stok?sku=sku-luna-01` verified.
+
+---
+
 ## [2.65.0] – 2026-12-17
 
 **Release name: Tambah Koleksi di Produk & Varian.** Restores the missing direct collection action and tidies related flows.

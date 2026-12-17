@@ -16,7 +16,7 @@ import { readExcelRows } from '../excel.js';
 import { printStockTagsHtml } from './print.js';
 import { openChangelog } from '../changelog.js';
 
-const filters = { q: '', collection: '', clothType: '', status: 'all', available: true, sort: 'default' };
+const filters = { q: '', collection: '', clothType: '', status: 'all', available: true, sort: 'default', sku: '' };
 let stockView = 'rekap';
 let stockTab = 'barang';
 
@@ -84,6 +84,7 @@ function byAvailability(a, b) {
 
 function matches(db, roll, { whId }) {
   if (whId !== 'all' && roll.warehouseId !== whId) return false;
+  if (filters.sku && roll.skuId !== filters.sku) return false;
   if (filters.collection) {
     const sku = byId(db.skus, roll.skuId);
     if (sku?.collectionId !== filters.collection) return false;
@@ -570,6 +571,9 @@ export function render(ctx) {
   if (ctx.route.id) return renderDetail(ctx);
 
   const { db, ui, role } = ctx;
+  const requestedSku = String(ctx.route.query?.sku ?? '').trim();
+  if (requestedSku && byId(db.skus, requestedSku)) filters.sku = requestedSku;
+  else if (!requestedSku) filters.sku = '';
   const requestedTab = ctx.route.query?.tab;
   stockTab = (requestedTab === 'sample' || requestedTab === 'sampel')
     ? 'sample'
@@ -652,6 +656,7 @@ export function render(ctx) {
         </select>
       </div>
       <label class="checkline" style="min-height:42px"><input type="checkbox" id="f-available" ${filters.available ? 'checked' : ''} /> Hanya ada stok</label>
+      ${filters.sku ? `<span class="badge badge-info no-dot">Varian: ${esc(byId(db.skus, filters.sku)?.code ?? filters.sku)}</span>` : ''}
       <button class="btn btn-ghost" type="button" data-action="reset-filter">Reset</button>
     </div>
     <div class="row" style="margin-bottom:12px">
@@ -1567,7 +1572,7 @@ export function mount(ctx) {
     ctx.store.emit();
   });
   document.querySelector('[data-action="reset-filter"]')?.addEventListener('click', () => {
-    Object.assign(filters, { q: '', collection: '', clothType: '', status: 'all', available: true, sort: 'default' });
+    Object.assign(filters, { q: '', collection: '', clothType: '', status: 'all', available: true, sort: 'default', sku: '' });
     window.location.hash = '#/stok';
     // Force a full view re-render via store emit.
     ctx.store.emit();
