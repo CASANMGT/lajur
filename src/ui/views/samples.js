@@ -15,8 +15,8 @@ import { pageHead, statCard, can, warehouseOf, warehouseOptions } from './common
 
 let filter = { history: 'all', stock: 'all' };
 
-export function render(ctx) {
-  const { db, role, user } = ctx;
+export function renderTab(ctx) {
+  const { db, role } = ctx;
   const samples = db.samples
     .filter((s) => filter.history === 'all'
       || (filter.history === 'converted' && s.linkedInvoiceId)
@@ -40,12 +40,6 @@ export function render(ctx) {
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
   return `
-    ${pageHead({
-      eyebrow: 'CRM',
-      title: 'Buku Sample & Deposit',
-      sub: 'Stok buku sample dari pabrik per koleksi. Deposit adalah kewajiban, bukan omzet.',
-      actions: `${can(role, 'sample.create') ? `<button class="btn" type="button" data-act="procure-sample">${icon('plus')} Buku sample pabrik</button>` : ''}`,
-    })}
     <div class="kpi-strip" style="margin-bottom:16px">
       ${statCard({ label: 'Buku sample aktif', value: String(active), meta: `${db.samples.length} total buku sample`, tone: 'accent', iconName: 'spark' })}
       ${statCard({ label: 'Konversi', value: `${rate}%`, meta: `${converted} berujung pembelian` })}
@@ -194,6 +188,18 @@ export function render(ctx) {
     </section>
 
     <div class="notice notice-info" style="margin-top:14px">${icon('alert')}<div><strong>Aturan.</strong> Buku sample adalah stok pabrik per koleksi dan tidak memotong roll. Deposit buku sample hanya dapat direfund setelah ada pembelian terkait. Deposit indent memerlukan persetujuan manajer.</div></div>`;
+}
+
+export function render(ctx) {
+  const { role } = ctx;
+  return `
+    ${pageHead({
+      eyebrow: 'CRM',
+      title: 'Buku Sample & Deposit',
+      sub: 'Stok buku sample dari pabrik per koleksi. Deposit adalah kewajiban, bukan omzet.',
+      actions: `${can(role, 'sample.create') ? `<button class="btn" type="button" data-act="procure-sample">${icon('plus')} Buku sample pabrik</button>` : ''}`,
+    })}
+    ${renderTab(ctx)}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -426,7 +432,7 @@ function openGiveStock(ctx, stock) {
   });
 }
 
-export function mount(ctx) {
+export function mountTab(ctx) {
   document.querySelectorAll('[data-stock-filter]').forEach((btn) => btn.addEventListener('click', () => {
     filter.stock = btn.dataset.stockFilter;
     ctx.store.emit();
@@ -482,4 +488,8 @@ export function mount(ctx) {
     const dep = ctx.db.deposits.find((d) => d.id === btn.dataset.refund);
     if (dep) openRefund(ctx, dep);
   }));
+}
+
+export function mount(ctx) {
+  mountTab(ctx);
 }

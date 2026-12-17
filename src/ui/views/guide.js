@@ -11,7 +11,7 @@ const steps = [
       <ol>
         <li>Masuk dengan akun: <strong>Henry Martin</strong> (manajer, PIN 2468), <strong>Henny</strong> (operator, 1357), <strong>Belinda</strong> (sales, 8642), atau akun driver (Asep 1212, Rudi 2323, Slamet 3434).</li>
         <li>Manajer memilih <strong>Mode Sederhana</strong> atau <strong>Mode Lanjutan</strong> di topbar atau Pengaturan → Preferensi.</li>
-        <li>Sederhana = operasi harian + Master Data. Lanjutan = laporan, simulasi, faktur pajak, surat jalan, impor, WIP/Pesanan.</li>
+        <li>Sederhana = operasi harian + Master Data. Lanjutan = laporan, simulasi, faktur pajak, surat jalan, impor, WIP.</li>
         <li>Gunakan menu <strong>Panduan</strong> ini kapan saja.</li>
       </ol>`,
   },
@@ -78,17 +78,6 @@ const steps = [
       </ol>`,
   },
   {
-    id: 'pesanan',
-    title: 'Pesanan penjualan (opsional)',
-    body: `
-      <ol>
-        <li>Aktifkan Pesanan di Pengaturan → Preferensi (mode Lanjutan), lalu buka <a href="#/pesanan">Pesanan</a>.</li>
-        <li>Pesanan mencadangkan stok; belum mengeluarkan stok.</li>
-        <li>Lihat pembuat, isi, harga, lalu edit draf bila perlu. Reservasi dihitung ulang.</li>
-        <li>Konfirmasi → Fakturkan. Faktur adalah satu-satunya peristiwa pengeluaran stok.</li>
-      </ol>`,
-  },
-  {
     id: 'proyek',
     title: 'Proyek pelanggan',
     body: `
@@ -104,7 +93,7 @@ const steps = [
     title: 'Buku sample dan katalog',
     body: `
       <ol>
-        <li>Buku sample adalah stok koleksi dari pabrik, bukan potongan roll dan bukan buku yang dirakit sendiri. Tambah koleksi → isi harga buku sample, deposit refundable, dan jumlah awal; atau gunakan <strong>Buku sample pabrik</strong> di halaman Buku Sample.</li>
+        <li>Buku sample adalah stok koleksi dari pabrik, bukan potongan roll dan bukan buku yang dirakit sendiri. Tambah koleksi → isi harga buku sample, deposit refundable, dan jumlah awal; atau buka <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a> lalu gunakan <strong>Buku sample pabrik</strong>.</li>
         <li><strong>Beri buku sample</strong> mencatat pelanggan, tanggal, jenis (gratis/berbayar/deposit), nominal, dan hasil. Ringkasan pelanggan menunjukkan jumlah buku sample dan total pembelian.</li>
         <li><strong>Riwayat</strong> pada baris buku sample membuka procurement pabrik: tanggal, qty, harga pokok, pemasok, dan catatan.</li>
         <li>Stok buku sample berkurang satu per pemberian; roll jual tidak pernah dipotong untuk sample.</li>

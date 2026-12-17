@@ -259,7 +259,7 @@ function renderSampleStock(ctx) {
   return `<div class="row-between" style="margin-bottom:12px">
       <div><h2>Buku Sample</h2><p class="xs muted">Dikelola per koleksi. Buku sample dari pabrik; tidak memotong roll. Distribusi tetap di halaman Buku Sample.</p></div>
       <div class="row">
-        <a class="btn" href="#/sampel">${icon('book')} Buka Buku Sample</a>
+        <a class="btn" href="#/penjualan?tab=sampel">${icon('book')} Buka Buku Sample</a>
         ${role === 'manager' ? `<button class="btn btn-primary" type="button" data-act="new-collection">${icon('plus')} Tambah Koleksi</button>` : ''}
       </div>
     </div>
@@ -527,7 +527,7 @@ function openProduct(ctx, product = null) {
       ${field('Kode Produk Induk *', `<input class="input" name="code" value="${esc(product?.code ?? productCodePreview(db, initialCollection))}" placeholder="LUNA" required autocomplete="off" />`, { hint: 'Kode tampilan baru; dapat diedit tanpa mengubah ID internal.' })}
       ${field('Nama Produk *', `<input class="input" name="name" value="${esc(product?.name ?? initialCollection.name)}" required autocomplete="off" />`)}
       ${field('Brand', `<input class="input" name="brand" value="${esc(product?.brand ?? 'Lavishome')}" placeholder="Brand / merk" />`)}
-      ${field('Tipe Kain *', `<input class="input" name="clothType" value="${esc(product?.clothType ?? initialCollection.clothType ?? '')}" placeholder="Blackout / Sheer / Dimout" required />`)}
+      ${field('Tipe Kain *', `<input class="input" name="clothType" value="${esc(product?.clothType ?? initialCollection.clothType ?? '')}" placeholder="Blackout / Dimout" required />`)}
       ${field('Kategori', `<select class="select" name="categoryId">${db.categories.map((c) => `<option value="${c.id}" ${(product?.categoryId ?? initialCollection.categoryId) === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`)}
       ${field('Satuan', `<select class="select" name="unit">${['m', 'pcs', 'roll'].map((u) => `<option value="${u}" ${(product?.unit ?? 'm') === u ? 'selected' : ''}>${u}</option>`).join('')}</select>`)}
       ${field('Status', `<select class="select" name="active"><option value="1" ${product?.active !== false ? 'selected' : ''}>Aktif</option><option value="0" ${product?.active === false ? 'selected' : ''}>Nonaktif</option></select>`)}
@@ -1051,7 +1051,7 @@ function openCollection(ctx, collection = null) {
     submitLabel: editing ? 'Simpan' : 'Buat koleksi',
     body: `<div class="form-grid">
       ${field('Nama koleksi', `<input class="input" name="name" value="${esc(collection?.name ?? '')}" required />`)}
-      ${field('Tipe kain', `<input class="input" name="clothType" value="${esc(collection?.clothType ?? '')}" placeholder="Blackout / Sheer / Dimout" required />`, { hint: 'Tipe kain ditentukan sebelum warna.' })}
+      ${field('Tipe kain', `<input class="input" name="clothType" value="${esc(collection?.clothType ?? '')}" placeholder="Blackout / Dimout" required />`, { hint: 'Tipe kain ditentukan sebelum warna.' })}
       ${field('Motif', `<input class="input" name="motive" value="${esc(collection?.motive ?? '')}" placeholder="Nama motif koleksi" />`, { hint: 'Setiap koleksi dapat memiliki motif berbeda.' })}
       ${field('Harga dasar motif / m', `<input class="input" name="motivePrice" inputmode="numeric" value="${esc(collection?.motivePrice ?? 0)}" />`, { hint: 'Harga default motif; harga per warna dapat berbeda.' })}
       ${field('Kategori', `<select class="select" name="category">${ctx.db.categories.map((c) => `<option value="${c.id}" ${collection?.categoryId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`)}

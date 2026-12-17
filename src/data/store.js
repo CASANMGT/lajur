@@ -6,6 +6,7 @@
 import { clone } from '../domain/core.js';
 import { buildSeed, COMPANIES } from '../domain/seed.js';
 import { SUPPLIER_TYPES, supplierTypeFromName } from '../domain/purchasing.js';
+import { purgeSheerData } from '../domain/cleanup.js';
 import { DEFAULT_SETTINGS } from '../domain/settings.js';
 import { SCHEMA_VERSION } from '../version.js';
 import { exportBackup, importBackup as restoreBackup } from './backup.js';
@@ -695,6 +696,10 @@ export function migrate(db) {
       'u-sales': ['Dimas Anggara', 'Belinda'],
     }[u.id];
     if (renamed && u.name === renamed[0]) u.name = renamed[1];
+  }
+  if (previousVersion < 25) {
+    // v2.52: remove the retired Sheer fabric type and its demo data once.
+    purgeSheerData(db);
   }
   return db;
 }

@@ -58,28 +58,23 @@ export const MASTER = {
   ],
   categories: [
     { id: 'cat-blackout', name: 'Blackout' },
-    { id: 'cat-sheer', name: 'Sheer' },
     { id: 'cat-dimout', name: 'Dimout' },
     { id: 'cat-part', name: 'Rel & Aksesori' },
     { id: 'cat-motor', name: 'Motor & Otomasi' },
   ],
   collections: [
     { id: 'col-luna', name: 'Luna', categoryId: 'cat-blackout', clothType: 'Blackout', weightGsm: 250, motive: 'Luna Plain', motivePrice: 125000, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 25000, sampleDeposit: 50000, sampleMin: 2, description: 'Blackout tebal, jatuh vertikal rapi.' },
-    { id: 'col-aria', name: 'Aria', categoryId: 'cat-sheer', clothType: 'Sheer', weightGsm: 80, motive: 'Aria Sheer', motivePrice: 99000, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 20000, sampleDeposit: 40000, sampleMin: 2, description: 'Sheer ringan untuk lapis kedua.' },
     { id: 'col-nova', name: 'Nova', categoryId: 'cat-dimout', clothType: 'Dimout', weightGsm: 180, motive: 'Nova Dimout', motivePrice: 149000, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 20000, sampleDeposit: 40000, sampleMin: 1, description: 'Dimout ekonomis untuk unit hunian.' },
     { id: 'col-rel', name: 'Rel & Track', categoryId: 'cat-part', clothType: 'Aksesori', motive: 'Rel', motivePrice: 0, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 0, sampleDeposit: 0, sampleMin: 0, description: 'Rel aluminium dan aksesori.' },
     { id: 'col-motor', name: 'Motor & Otomasi', categoryId: 'cat-motor', clothType: 'Otomasi', motive: 'Motor', motivePrice: 0, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 0, sampleDeposit: 0, sampleMin: 0, description: 'Motor, remote, dan kontrol.' },
   ],
   products: [
     { id: 'PRD-001', code: 'LUNA', name: 'Luna', brand: 'Lavishome', collectionId: 'col-luna', clothType: 'Blackout', categoryId: 'cat-blackout', unit: 'm', active: true, notes: 'Koleksi blackout utama.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00', updatedByName: 'Henry Martin' },
-    { id: 'PRD-002', code: 'ARIA', name: 'Aria', brand: 'Lavishome', collectionId: 'col-aria', clothType: 'Sheer', categoryId: 'cat-sheer', unit: 'm', active: true, notes: 'Koleksi sheer ringan.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00', updatedByName: 'Henry Martin' },
     { id: 'PRD-003', code: 'NOVA', name: 'Nova', brand: 'Lavishome', collectionId: 'col-nova', clothType: 'Dimout', categoryId: 'cat-dimout', unit: 'm', active: true, notes: 'Koleksi dimout ekonomis.', createdAt: '2026-01-05T09:00:00+07:00', createdByName: 'Henry Martin', updatedAt: '2026-11-05T09:00:00+07:00', updatedByName: 'Henry Martin' },
   ],
   skus: [
     { id: 'sku-luna-01', productId: 'PRD-001', collectionId: 'col-luna', collectionName: 'Luna', clothType: 'Blackout', motive: 'Luna Plain', code: 'Luna-01', colourCode: '01', colourName: null, swatch: null, unit: 'm', widthCm: 280, sellPrice: 125000, buyPrice: 69500, sellPriceUpdatedAt: '2026-06-01', active: true, dormant: false },
     { id: 'sku-luna-02', productId: 'PRD-001', collectionId: 'col-luna', collectionName: 'Luna', clothType: 'Blackout', motive: 'Luna Plain', code: 'Luna-02', colourCode: '02', colourName: 'Sand', swatch: '#C9B79C', unit: 'm', widthCm: 280, sellPrice: 125000, buyPrice: 70000, sellPriceUpdatedAt: '2026-10-01', active: true, dormant: false },
-    { id: 'sku-aria-01', productId: 'PRD-002', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', motive: 'Aria Sheer', code: 'Aria-01', colourCode: '01', colourName: 'Putih', swatch: '#F1EEE4', unit: 'm', widthCm: 300, sellPrice: 99000, buyPrice: 55000, sellPriceUpdatedAt: '2026-05-15', active: true, dormant: false },
-    { id: 'sku-aria-02', productId: 'PRD-002', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', motive: 'Aria Sheer', code: 'Aria-02', colourCode: '02', colourName: 'Greige', swatch: '#C9C2B4', unit: 'm', widthCm: 300, sellPrice: 99000, buyPrice: 55000, sellPriceUpdatedAt: '2026-09-20', active: true, dormant: false },
     { id: 'sku-nova-01', productId: 'PRD-003', collectionId: 'col-nova', collectionName: 'Nova', clothType: 'Dimout', motive: 'Nova Dimout', code: 'Nova-01', colourCode: '01', colourName: 'Charcoal', swatch: '#3D444B', unit: 'm', widthCm: 280, sellPrice: 149000, buyPrice: 82000, sellPriceUpdatedAt: '2026-07-01', active: true, dormant: false },
     { id: 'sku-nova-02', productId: 'PRD-003', collectionId: 'col-nova', collectionName: 'Nova', clothType: 'Dimout', motive: 'Nova Dimout', code: 'Nova-02', colourCode: '02', colourName: 'Terracotta', swatch: '#A85F45', unit: 'm', widthCm: 280, sellPrice: 149000, buyPrice: 82000, sellPriceUpdatedAt: '2026-07-01', active: false, dormant: true, dormantSince: '2026-01-15' },
   ],
@@ -344,8 +339,6 @@ export function buildSeed({ dataset = 'main' } = {}) {
   db.supplierPrices.push(
     { id: 'SP-001', supplierId: 'SUP-001', skuId: 'sku-luna-01', price: 68000, currency: 'IDR', unit: 'm', moqMm: 60000, validFrom: '2026-07-01', validTo: '2026-12-31' },
     { id: 'SP-002', supplierId: 'SUP-001', skuId: 'sku-luna-02', price: 68500, currency: 'IDR', unit: 'm', moqMm: 60000, validFrom: '2026-07-01', validTo: '2026-12-31' },
-    { id: 'SP-003', supplierId: 'SUP-003', skuId: 'sku-aria-01', price: 55000, currency: 'IDR', unit: 'm', moqMm: 45000, validFrom: '2026-08-01', validTo: '2026-11-30' },
-    { id: 'SP-004', supplierId: 'SUP-003', skuId: 'sku-aria-02', price: 56000, currency: 'IDR', unit: 'm', moqMm: 45000, validFrom: '2026-09-01', validTo: '2027-01-31' },
     { id: 'SP-005', supplierId: 'SUP-002', partId: 'part-rel-3', price: 52000, currency: 'IDR', unit: 'pcs', moqPcs: 20, validFrom: '2026-06-01', validTo: '2026-12-31' },
     { id: 'SP-006', supplierId: 'SUP-002', partId: 'part-motor', price: 1250000, currency: 'IDR', unit: 'pcs', moqPcs: 5, validFrom: '2026-01-01', validTo: '2026-12-31' },
     { id: 'SP-007', supplierId: 'SUP-004', skuId: 'sku-luna-01', price: 27, currency: 'CNY', unit: 'm', moqMm: 300000, validFrom: '2026-10-01', validTo: '2027-03-31' },
@@ -364,7 +357,6 @@ export function buildSeed({ dataset = 'main' } = {}) {
     { id: 'SP-020', supplierId: 'SUP-001', skuId: 'sku-luna-02', price: 70000, currency: 'IDR', unit: 'm', moqMm: 60000, validFrom: '2026-10-15', validTo: '2027-03-31', notes: 'Kenaikan harga Oktober.' },
     { id: 'SP-021', supplierId: 'SUP-005', skuId: 'sku-luna-01', price: 26.5, currency: 'CNY', unit: 'm', moqMm: 300000, validFrom: '2026-10-01', validTo: '2027-04-30', notes: 'Alternatif Ningbo.' },
     { id: 'SP-022', supplierId: 'SUP-005', skuId: 'sku-luna-02', price: 27, currency: 'CNY', unit: 'm', moqMm: 300000, validFrom: '2026-10-01', validTo: '2027-04-30' },
-    { id: 'SP-023', supplierId: 'SUP-006', skuId: 'sku-aria-01', price: 24.5, currency: 'CNY', unit: 'm', moqMm: 45000, validFrom: '2026-10-01', validTo: '2027-03-31' },
     { id: 'SP-024', supplierId: 'SUP-006', partId: 'part-runner', price: 1.2, currency: 'CNY', unit: 'pcs', moqPcs: 500, validFrom: '2026-10-01', validTo: '2027-03-31' },
     { id: 'SP-025', supplierId: 'SUP-007', skuId: 'sku-nova-01', price: 35.5, currency: 'CNY', unit: 'm', moqMm: 30000, validFrom: '2026-10-01', validTo: '2027-04-30' },
     { id: 'SP-026', supplierId: 'SUP-007', partId: 'part-motor', price: 85, currency: 'CNY', unit: 'pcs', moqPcs: 5, validFrom: '2026-10-01', validTo: '2027-04-30' },
@@ -385,8 +377,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
 
   const sampleSeeds = [
     ['col-luna', 6, 2, 25000, 50000, 15000, 'SUP-001', 'wh-jkt'],
-    ['col-aria', 5, 2, 20000, 40000, 12000, 'SUP-003', 'wh-jkt'],
-    ['col-nova', 3, 1, 20000, 40000, 12000, 'SUP-003', 'wh-bali'],
+    ['col-nova', 3, 1, 20000, 40000, 12000, 'SUP-003', 'wh-jkt'],
   ];
   sampleSeeds.forEach(([collectionId, qty, minQty, samplePrice, sampleDeposit, unitCost, supplierId, warehouseId], index) => {
     const id = `SS-${String(index + 1).padStart(4, '0')}`;
@@ -436,7 +427,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
   /* ------------------------------------------------------------- customers */
   const c1 = createCustomer(db, { name: 'Hotel Arunika', company: 'PT Arunika Hospitality', npwp: '01.234.567.8-901.000', phone: '0812-1000-2001', whatsapp: '0812-1000-2001', email: 'procurement@arunika.co.id', address: 'Jl. Sudirman 210', city: 'Jakarta', stage: 'negosiasi', nextAction: 'Konfirmasi warna final 24 kamar', followUpDate: '2026-11-10', notes: 'Proyek renovasi sayap timur.' }, sales);
   const c2 = createCustomer(db, { name: 'Sari Wijaya', company: 'Rumah pribadi', phone: '0813-2000-3002', whatsapp: '0813-2000-3002', email: 'sari.wijaya@mail.id', address: 'Jl. Kemang Selatan 8', city: 'Jakarta', stage: 'pelanggan', nextAction: 'Jadwalkan survei ukur', followUpDate: '2026-11-08', notes: 'Preferensi warna netral.' }, sales);
-  const c3 = createCustomer(db, { name: 'Graha Nusantara', company: 'PT Graha Nusantara', npwp: '02.345.678.9-012.000', phone: '021-3000-4003', whatsapp: '0812-9000-4003', email: 'facility@grahanusantara.co.id', address: 'Jl. Gatot Subroto 55', city: 'Jakarta', stage: 'pelanggan', nextAction: 'Kirim sample Aria-02', followUpDate: '2026-11-12' }, sales);
+  const c3 = createCustomer(db, { name: 'Graha Nusantara', company: 'PT Graha Nusantara', npwp: '02.345.678.9-012.000', phone: '021-3000-4003', whatsapp: '0812-9000-4003', email: 'facility@grahanusantara.co.id', address: 'Jl. Gatot Subroto 55', city: 'Jakarta', stage: 'pelanggan', nextAction: 'Kirim sample Nova-01', followUpDate: '2026-11-12' }, sales);
   const c4 = createCustomer(db, { name: 'Klinik Sehat Bersama', company: 'Yayasan Sehat Bersama', phone: '0821-4000-5004', whatsapp: '0821-4000-5004', email: 'admin@sehatbersama.id', address: 'Jl. Raya Bogor 77', city: 'Depok', stage: 'sample', nextAction: 'Tunggu keputusan sample Nova', followUpDate: '2026-11-14' }, sales);
   const c5 = createCustomer(db, { name: 'Butik Melati', company: 'Butik Melati', phone: '0857-5000-6005', whatsapp: '0857-5000-6005', email: 'hello@butikmelati.id', address: 'Jl. Braga 20', city: 'Bandung', stage: 'dormant', nextAction: 'Reaktivasi Q1 2027', followUpDate: '2027-01-15', notes: 'Terakhir beli Februari 2026.' }, sales);
   const internalBali = createCustomer(db, { name: 'PT Lavishome Bali (Internal)', company: 'PT Lavishome Bali', companyId: 'co-jkt', linkedCompanyId: 'co-bali', internal: true, phone: '0361-555-0202', whatsapp: '0361-555-0202', address: 'Jl. By Pass Ngurah Rai 88, Denpasar, Bali', city: 'Denpasar', stage: 'pelanggan', notes: 'Pelanggan internal untuk penjualan Jakarta → Bali.' }, sales);
@@ -472,9 +463,8 @@ export function buildSeed({ dataset = 'main' } = {}) {
   addRoll(db, { skuId: 'sku-luna-02', warehouseId: 'wh-jkt', lot: 'LOT-2610-B', receivedAt: '2026-10-03', receiptRef: 'GR-AWAL-03', lenM: 63, bin: 'A-02-02', costPerM: 68500 });
   addRoll(db, { skuId: 'sku-luna-02', warehouseId: 'wh-bali', lot: 'LOT-2609-C', receivedAt: '2026-09-19', receiptRef: 'GR-AWAL-02', lenM: 50.3, bin: 'B-01-02', costPerM: 68500 });
   addRoll(db, { skuId: 'sku-luna-02', warehouseId: 'wh-bali', lot: 'LOT-2609-D', receivedAt: '2026-09-22', receiptRef: 'GR-AWAL-04', lenM: 80, bin: 'C-01-02', costPerM: 68500 });
-  addRoll(db, { skuId: 'sku-aria-01', warehouseId: 'wh-jkt', lot: 'LOT-2609-E', receivedAt: '2026-09-25', receiptRef: 'GR-AWAL-05', lenM: 80, bin: 'A-03-01', costPerM: 55000 });
-  addRoll(db, { skuId: 'sku-aria-01', warehouseId: 'wh-bali', lot: 'LOT-2609-E', receivedAt: '2026-09-25', receiptRef: 'GR-AWAL-05', lenM: 45, bin: 'B-02-01', costPerM: 55000 });
-  addRoll(db, { skuId: 'sku-aria-02', warehouseId: 'wh-jkt', lot: 'LOT-2610-F', receivedAt: '2026-10-06', receiptRef: 'GR-AWAL-06', lenM: 90, bin: 'A-03-02', costPerM: 56000 });
+  // Keep legacy roll numbers for Nova (RL-0014..16); RL-0011..13 are retired.
+  db.sequences.roll = 13;
   addRoll(db, { skuId: 'sku-nova-01', warehouseId: 'wh-jkt', lot: 'LOT-2608-G', receivedAt: '2026-08-20', receiptRef: 'GR-AWAL-07', lenM: 55, bin: 'A-04-01', costPerM: 82000 });
   addRoll(db, { skuId: 'sku-nova-01', warehouseId: 'wh-bali', lot: 'LOT-2608-G', receivedAt: '2026-08-20', receiptRef: 'GR-AWAL-07', lenM: 40, bin: 'C-02-01', costPerM: 82000 });
   addRoll(db, { skuId: 'sku-nova-02', warehouseId: 'wh-bali', lot: 'LOT-2602-H', receivedAt: '2026-02-11', receiptRef: 'GR-AWAL-08', lenM: 25, bin: 'C-02-02', costPerM: 82000, condition: 'minor_defect' });
@@ -520,7 +510,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
     notes: 'Sudah difakturkan dan diserahterimakan.',
     user: sales,
     requirements: [
-      { kind: 'fabric', skuId: 'sku-aria-01', qtyMm: 20000, allocations: [{ rollId: roll(11), qtyMm: 20000 }] },
+      { kind: 'fabric', skuId: 'sku-luna-02', qtyMm: 20000, allocations: [{ rollId: roll(7), qtyMm: 20000 }] },
       { kind: 'part', partId: 'part-bracket', qtyPcs: 8, warehouseId: 'wh-jkt' },
     ],
   });
@@ -546,7 +536,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
     date: '2026-10-05',
     dueDays: 14,
     lines: [
-      { kind: 'fabric', rollId: roll(11), qtyMm: 12000, unitPrice: 99000 },
+      { kind: 'fabric', rollId: roll(7), qtyMm: 12000, unitPrice: 125000 },
       { kind: 'part', partId: 'part-remote', qtyPcs: 1, warehouseId: 'wh-jkt' },
     ],
     user: sales,
@@ -597,7 +587,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
   /* ------------------------------------------------------- samples & DP */
   const smp1 = createSample(db, { customerId: c2.id, fromStockId: 'SS-0001', mode: 'free', date: '2026-10-08', user: sales, notes: 'Buku sample untuk ruang tamu.' });
   const smp2 = createSample(db, { customerId: c3.id, fromStockId: 'SS-0002', mode: 'deposit', amount: 300000, date: '2026-10-01', user: sales, notes: 'Buku sample deposit, refund setelah pembelian.' });
-  createSample(db, { customerId: c4.id, fromStockId: 'SS-0003', mode: 'free', date: '2026-10-12', user: sales });
+  createSample(db, { customerId: c4.id, fromStockId: 'SS-0002', mode: 'free', date: '2026-10-12', user: sales });
   createSample(db, { customerId: c1.id, fromStockId: 'SS-0001', mode: 'free', date: '2026-10-25', user: sales });
 
   linkSampleToInvoice(db, { sampleId: smp1.id, invoiceId: invRumah.id, user: sales });
@@ -607,7 +597,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
     refundDeposit(db, {
       depositId: sampleDeposit.id,
       amount: 300000,
-      reason: 'Pembelian Aria-01 terkonfirmasi (INV terkait).',
+      reason: 'Pembelian Nova terkonfirmasi (INV terkait).',
       user: mgr,
       date: '2026-10-20',
     });
@@ -679,12 +669,12 @@ export function buildSeed({ dataset = 'main' } = {}) {
     toWarehouseId: 'wh-bali',
     neededBy: '2026-10-22',
     reason: 'Proyek Graha Nusantara — kebutuhan Bali.',
-    lines: [{ skuId: 'sku-aria-01', requestedMm: 20000 }],
+    lines: [{ skuId: 'sku-luna-02', requestedMm: 20000 }],
     user: op,
   });
   submitTransfer(db, { id: t3.id, user: op });
   approveTransfer(db, { id: t3.id, user: mgr });
-  dispatchLine(db, { transferId: t3.id, lineId: t3.lines[0].id, allocations: [{ rollId: roll(11), qtyMm: 20000 }], user: op });
+  dispatchLine(db, { transferId: t3.id, lineId: t3.lines[0].id, allocations: [{ rollId: roll(8), qtyMm: 20000 }], user: op });
   receiveLine(db, { transferId: t3.id, lineId: t3.lines[0].id, qtyMm: 20000, user: op });
 
   const t4 = createTransfer(db, {
@@ -716,10 +706,10 @@ export function buildSeed({ dataset = 'main' } = {}) {
     expectedDate: '2026-10-25',
     termsDays: 30,
     lines: [
-      { kind: 'fabric', skuId: 'sku-aria-02', qtyMm: 45000, unitPrice: 56000 },
+      { kind: 'fabric', skuId: 'sku-luna-02', qtyMm: 45000, unitPrice: 70000 },
       { kind: 'part', partId: 'part-ring', qtyPcs: 50, unitPrice: 2200 },
     ],
-    note: 'Aria-02 untuk Graha, plus ring.',
+    note: 'Luna-02 untuk Graha, plus ring.',
     user: op,
   });
   approvePO(db, { id: po2.id, user: mgr });
@@ -860,7 +850,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
     assigneeId: 'u-sales', priority: 'normal', dueDate: '2026-11-10', notes: '0,5 m dari RL-0014.', user: sales,
   });
   const qc = createTask(db, {
-    type: 'qc', title: 'QC hasil potong Aria-01', warehouseId: 'wh-jkt',
+    type: 'qc', title: 'QC hasil potong Luna-02', warehouseId: 'wh-jkt',
     assigneeId: 'u-op', priority: 'normal', dueDate: '2026-11-05', notes: 'Periksa tepi dan panjang.', user: mgr,
   });
   startTask(db, { id: qc.id, user: op });
@@ -872,7 +862,7 @@ export function buildSeed({ dataset = 'main' } = {}) {
     warehouseId: 'wh-jkt',
     targetDate: '2026-11-15',
     notes: 'Panel jendela ruang tunggu, jahit keliling.',
-    lines: [{ rollId: roll(13), qtyMm: 12000, pieceLengthMm: 2400 }],
+    lines: [{ rollId: roll(8), qtyMm: 12000, pieceLengthMm: 2400 }],
     user: sales,
   });
   releaseOrder(db, { id: wo1.id, user: op });

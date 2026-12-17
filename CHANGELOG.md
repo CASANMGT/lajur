@@ -2,6 +2,27 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.52.0] – 2026-12-17
+
+**Release name: Hapus Sheer & Buku Sample di Penjualan.** Removes the Sheer fabric type completely, moves Buku Sample into Penjualan, and removes Pesanan from the menu and settings.
+
+### Changed
+
+- **Sheer removed completely** from seed, UI options/placeholders, and existing local/cloud datasets via one-time schema-25 migration:
+  - Removed category `Sheer`, collection Aria, parent product `PRD-002`, variants `Aria-01`/`Aria-02`, related supplier prices, rolls, sample stock and dependent demo records.
+  - Seed transactions that used Aria were reassigned to Luna/Nova where needed (Graha project/invoice/delivery, sample deposit, PO, transfer, WO/QC task); legacy roll IDs `RL-0014..16` for Nova remain stable.
+  - Supplier `PT Kilau Sheer` remains (supplier name, not a fabric type). Sheer can be added manually later because purge runs only during migration from schema < 25.
+- **Business Transactions** now lists only **Penjualan**, **Pembelian**, **Pembayaran**, **Pengiriman**, **Proyek**.
+- **Buku Sample** moved from the sidebar into **Penjualan** as a tab: **Faktur & Pembayaran** and **Buku Sample**; `#/sampel` redirects to `#/penjualan?tab=sampel`, and links from Master/Stok point to the new tab.
+- **Pesanan** removed from the sidebar and from the Penjualan header; the sales-order toggle is removed from **Pengaturan → Preferensi**. Existing order data/code remains stored but hidden.
+- Backup validation remains green after purge; schema bumped to **25**.
+
+### Verification
+
+- `node --test`: **121 passed**; module check **68/68**; render check covers Penjualan → Buku Sample.
+
+---
+
 ## [2.51.0] – 2026-12-17
 
 **Release name: Stok & Roll Fokus Roll Kain.** Removes the spare-part section from Stok & Roll.

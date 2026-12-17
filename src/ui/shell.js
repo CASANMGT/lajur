@@ -66,8 +66,6 @@ export const NAV = [
           { id: 'pembayaran', label: 'Pembayaran', icon: 'wallet' },
           { id: 'pengiriman', label: 'Pengiriman', icon: 'truck' },
           { id: 'proyek', label: 'Proyek', icon: 'folder' },
-          { id: 'sampel', label: 'Buku Sample', icon: 'book' },
-          { id: 'pesanan', label: 'Pesanan', icon: 'clipboard' },
         ],
       },
     ],

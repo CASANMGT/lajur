@@ -25,6 +25,7 @@ import * as suppliersView from '../src/ui/views/suppliers.js';
 import * as masterView from '../src/ui/views/master.js';
 import * as inventoryView from '../src/ui/views/inventory.js';
 import * as settingsView from '../src/ui/views/settings.js';
+import * as salesView from '../src/ui/views/sales.js';
 import { isEnglish, setLanguage, translateText } from '../src/ui/i18n.js';
 import { approveOpname, opnameResult, saveCounts, startOpname, startOpnameInvestigation, submitOpname, cancelOpname } from '../src/domain/opname.js';
 import { createProject, handoverProject, issueProject, reserveProject } from '../src/domain/projects.js';
@@ -337,21 +338,21 @@ test('deposits cannot be refunded twice, nor refunded and applied', async () => 
 test('sample book consumes factory sample stock and can be marked given', () => {
   const db = buildSeed();
   const luna = db.sampleStocks.find((s) => s.collectionId === 'col-luna');
-  const aria = db.sampleStocks.find((s) => s.collectionId === 'col-aria');
+  const nova = db.sampleStocks.find((s) => s.collectionId === 'col-nova');
   const rollBefore = db.rolls.find((r) => r.id === 'RL-0001').currentMm;
   const lunaBefore = luna.qty;
-  const ariaBefore = aria.qty;
+  const novaBefore = nova.qty;
   const book = createSampleBook(db, {
     name: 'Sample book QA',
     customerId: 'CUS-0002',
-    items: [{ stockId: luna.id }, { stockId: aria.id }],
+    items: [{ stockId: luna.id }, { stockId: nova.id }],
     notes: 'QA book',
     user: SALES,
   });
   assert.equal(book.status, 'ready');
   assert.equal(book.items.length, 2);
   assert.equal(luna.qty, lunaBefore - 1);
-  assert.equal(aria.qty, ariaBefore - 1);
+  assert.equal(nova.qty, novaBefore - 1);
   assert.equal(db.rolls.find((r) => r.id === 'RL-0001').currentMm, rollBefore);
   assert.equal(book.items.every((i) => db.samples.some((s) => s.id === i.sampleId)), true);
   giveSampleBook(db, { id: book.id, givenTo: 'Budi Prospek', user: SALES });
@@ -632,7 +633,7 @@ test('legacy datasets migrate forward without losing warehouses', () => {
     audit: [],
   };
   const migrated = migrate(legacy);
-  assert.equal(migrated.meta.version, 24);
+  assert.equal(migrated.meta.version, 25);
   assert.equal(migrated.warehouses[0].active, true);
   assert.deepEqual(migrated.goodsReceipts, []);
   assert.deepEqual(migrated.fleetAssets, []);
@@ -644,7 +645,7 @@ test('v2.11 datasets gain the demo fleet and J&T/JNE during migration', () => {
   db.fleetAssets = [];
   db.transportCompanies = db.transportCompanies.filter((t) => !['jnt', 'jne'].includes(t.code));
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 24);
+  assert.equal(migrated.meta.version, 25);
   assert.equal(migrated.transportCompanies.length, 6);
   assert.equal(migrated.fleetAssets.length, 3);
   assert.equal(migrated.sequences.fleetAsset, 3);
@@ -660,7 +661,7 @@ test('v2.13 deliveries gain a transport snapshot during migration', () => {
   delete delivery.transportId;
   delete delivery.transportName;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 24);
+  assert.equal(migrated.meta.version, 25);
   assert.equal(migrated.deliveries[0].transportId, 'TRP-006');
   assert.equal(migrated.deliveries[0].transportName, 'JNE Express');
 });
@@ -804,8 +805,8 @@ test('older collections gain cloth type from their category during migration', (
   }
   const migrated = migrate(db);
   assert.equal(migrated.collections.find((c) => c.id === 'col-luna').clothType, 'Blackout');
-  assert.equal(migrated.collections.find((c) => c.id === 'col-aria').clothType, 'Sheer');
   assert.equal(migrated.collections.find((c) => c.id === 'col-nova').clothType, 'Dimout');
+  assert.equal(migrated.collections.some((c) => c.id === 'col-aria'), false);
   assert.equal(migrated.collections[0].defaultRollLengthM, 60);
   assert.equal(migrated.collections[0].defaultWidthCm, 300);
 });
@@ -816,8 +817,6 @@ test('v2.17 per-colour sample stock migrates into collection sample stock', () =
   const pairs = [
     ['sku-luna-01', 'col-luna'],
     ['sku-luna-02', 'col-luna'],
-    ['sku-aria-01', 'col-aria'],
-    ['sku-aria-02', 'col-aria'],
     ['sku-nova-01', 'col-nova'],
   ];
   db.sampleStocks = pairs.map(([skuId, collectionId], index) => ({
@@ -830,13 +829,12 @@ test('v2.17 per-colour sample stock migrates into collection sample stock', () =
     history: [],
   }));
   const migrated = migrate(db);
-  assert.equal(migrated.sampleStocks.length, 3);
+  assert.equal(migrated.sampleStocks.length, 2);
   assert.equal(migrated.sampleStocks.find((s) => s.collectionId === 'col-luna').qty, 4);
-  assert.equal(migrated.sampleStocks.find((s) => s.collectionId === 'col-aria').qty, 4);
   assert.equal(migrated.sampleStocks.find((s) => s.collectionId === 'col-nova').qty, 2);
   const ids = migrated.sampleStocks.flatMap((s) => (s.procurements ?? []).map((p) => p.id));
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.length >= 3);
+  assert.ok(ids.length >= 2);
 });
 
 test('v2.14 third-party vehicles leave the internal fleet during migration', () => {
@@ -941,7 +939,7 @@ test('whole-roll draft is rejected if the roll changed before posting', () => {
 test('refundable sample deposit cannot be applied to an invoice', () => {
   const db = buildSeed();
   const sample = createSample(db, {
-    customerId: 'CUS-0003', skuId: 'sku-aria-01', rollId: 'RL-0011',
+    customerId: 'CUS-0003', skuId: 'sku-nova-01', rollId: 'RL-0014',
     qtyMm: 500, mode: 'deposit', amount: 200000, user: SALES,
   });
   const inv = createInvoice(db, {
@@ -1212,7 +1210,7 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
   const business = NAV[3].items[0];
   assert.equal(business.label, 'Business Transactions');
   assert.deepEqual(business.children.map((i) => i.label), [
-    'Penjualan', 'Pembelian', 'Pembayaran', 'Pengiriman', 'Proyek', 'Buku Sample', 'Pesanan',
+    'Penjualan', 'Pembelian', 'Pembayaran', 'Pengiriman', 'Proyek',
   ]);
   const system = NAV[4].items[0];
   assert.equal(system.label, 'Report & System');
@@ -1226,10 +1224,12 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
   });
   NAV.forEach((g) => walk(g.items));
   for (const legacy of ['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname',
-    'penjualan', 'pembayaran', 'pengiriman', 'pesanan', 'proyek', 'pelanggan', 'pemasok', 'sampel',
+    'penjualan', 'pembayaran', 'pengiriman', 'proyek', 'pelanggan', 'pemasok',
     'laporan', 'master', 'pengaturan', 'panduan', 'simulasi']) {
     assert.ok(managerIds.has(legacy), `route ${legacy} missing from menu`);
   }
+  assert.equal(managerIds.has('sampel'), false);
+  assert.equal(managerIds.has('pesanan'), false);
   assert.equal(canAccess('operator', 'pergerakan'), true);
   assert.equal(canAccess('sales', 'pergerakan'), true);
   assert.equal(canAccess('operator', 'master'), false);
@@ -1575,9 +1575,9 @@ test('legacy SKUs migrate into one parent product per collection with old varian
   for (const sku of db.skus) delete sku.productId;
   db.meta.version = 22;
   const migrated = migrate(db);
-  assert.equal(migrated.meta.version, 24);
-  assert.equal(migrated.products.length, 3);
-  assert.deepEqual(migrated.products.map((p) => p.collectionId).sort(), ['col-aria', 'col-luna', 'col-nova']);
+  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.products.length, 2);
+  assert.deepEqual(migrated.products.map((p) => p.collectionId).sort(), ['col-luna', 'col-nova']);
   assert.ok(migrated.products.every((p) => /^PRD-\d{3}$/.test(p.id) && p.code && p.name));
   const luna = migrated.products.find((p) => p.collectionId === 'col-luna');
   const lunaSkus = migrated.skus.filter((s) => s.collectionId === 'col-luna');
@@ -1589,13 +1589,35 @@ test('legacy SKUs migrate into one parent product per collection with old varian
   assert.equal(validateBackup(backup).valid, true, validateBackup(backup).errors.join(' '));
 });
 
+test('migration from schema 24 purges Sheer/Aria collections, variants, rolls and dependent records', () => {
+  const db = buildSeed({ dataset: 'main' });
+  db.meta.version = 24;
+  db.categories.push({ id: 'cat-sheer', name: 'Sheer' });
+  db.collections.push({ id: 'col-aria', name: 'Aria', categoryId: 'cat-sheer', clothType: 'Sheer', motive: 'Aria Sheer', motivePrice: 99000, defaultRollLengthM: 60, defaultWidthCm: 300, samplePrice: 20000, sampleDeposit: 40000, sampleMin: 2 });
+  db.products.push({ id: 'PRD-099', code: 'ARIA', name: 'Aria', collectionId: 'col-aria', clothType: 'Sheer', categoryId: 'cat-sheer', unit: 'm', active: true });
+  db.skus.push({ id: 'sku-aria-x', productId: 'PRD-099', collectionId: 'col-aria', collectionName: 'Aria', clothType: 'Sheer', code: 'Aria-09', colourCode: '09', colourName: 'Uji', widthCm: 300, sellPrice: 99000, buyPrice: 55000, active: true });
+  db.rolls.push({ id: 'RL-9999', skuId: 'sku-aria-x', lot: 'LOT-ARIA', warehouseId: 'wh-jkt', bin: 'A-99', originalMm: 60000, currentMm: 60000, reservedMm: 0, costPerM: 55000, status: 'available', barcode: 'RL-9999', receivedAt: '2026-10-01' });
+  db.supplierPrices.push({ id: 'SP-X', supplierId: 'SUP-001', skuId: 'sku-aria-x', price: 55000, currency: 'IDR', unit: 'm', validFrom: '2026-10-01', validTo: '2026-12-31' });
+  db.sampleStocks.push({ id: 'SS-0099', collectionId: 'col-aria', skuId: null, qty: 2, minQty: 1, warehouseId: 'wh-jkt' });
+  const migrated = migrate(db);
+  assert.equal(migrated.meta.version, 25);
+  assert.equal(migrated.categories.some((c) => c.id === 'cat-sheer'), false);
+  assert.equal(migrated.collections.some((c) => c.id === 'col-aria'), false);
+  assert.equal(migrated.products.some((p) => p.id === 'PRD-099'), false);
+  assert.equal(migrated.skus.some((s) => s.id === 'sku-aria-x'), false);
+  assert.equal(migrated.rolls.some((r) => r.id === 'RL-9999'), false);
+  assert.equal(migrated.supplierPrices.some((p) => p.id === 'SP-X'), false);
+  assert.equal(migrated.sampleStocks.some((s) => s.id === 'SS-0099'), false);
+  assert.equal(validateBackup(exportBackup(migrated)).valid, true, validateBackup(exportBackup(migrated)).errors.join(' '));
+});
+
 test('parent product stays one per collection and syncs variants on collection edit', () => {
   const db = buildSeed({ dataset: 'main' });
   expectError(() => saveProduct(db, {
     collectionId: 'col-luna', name: 'Luna Lain', code: 'LUNA-X', brand: 'Lavishome', user: MGR,
   }), 'DUPLICATE_COLLECTION');
   const collection = createCollection(db, {
-    name: 'Cielo', categoryId: 'cat-sheer', clothType: 'Sheer', motive: 'Cielo Motif', user: MGR,
+    name: 'Cielo', categoryId: 'cat-blackout', clothType: 'Blackout', motive: 'Cielo Motif', user: MGR,
   });
   const product = db.products.find((p) => p.collectionId === collection.id);
   assert.ok(product);
@@ -1625,7 +1647,9 @@ test('Produk & Barang combines parent products and variants in one hierarchy wit
   assert.match(produk, /PRD-001/);
   assert.match(produk, /Tambah Varian/);
   assert.match(produk, /data-add-variant="PRD-001"/);
-  assert.match(produk, /Aria-01/);
+  assert.match(produk, /Luna-01/);
+  assert.match(produk, /Nova-01/);
+  assert.doesNotMatch(produk, /Aria-01|Sheer/);
   assert.match(produk, /data-edit-sku="sku-luna-01"/);
   assert.match(produk, /Kelola Koleksi (?:&amp;|&) Tipe/);
   assert.doesNotMatch(produk, /Roll ID|Sisa Meter/);
@@ -1696,24 +1720,49 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.match(html, /Jumlah Roll/);
   assert.match(html, /Total Meter/);
   assert.match(html, /<td>1 Roll<\/td>/);
-  const iAria = html.indexOf('>ARIA<');
   const iLuna = html.indexOf('>LUNA<');
   const iNova = html.indexOf('>NOVA<');
-  assert.ok(iAria > 0 && iLuna > iAria && iNova > iLuna, 'koleksi harus urut A–Z: ARIA, LUNA, NOVA');
-  const iAria02 = html.indexOf('>Aria-02<');
-  const iAria01 = html.indexOf('>Aria-01<');
-  assert.ok(iAria02 > 0 && iAria01 > iAria02, 'varian harus urut stok fisik terbesar lebih dulu');
-  assert.match(html, /Sheer/);
-  assert.match(html, /RL-0013/);
+  assert.ok(iLuna > 0 && iNova > iLuna, 'koleksi harus urut A–Z: LUNA, NOVA');
+  assert.doesNotMatch(html, /ARIA|Aria|Sheer/);
+  const lunaSkus = db.skus.filter((s) => s.collectionId === 'col-luna');
+  const physical = (sku) => db.rolls.filter((r) => r.skuId === sku.id).reduce((a, r) => a + (Number(r.currentMm) || 0), 0);
+  const expectedFirstLuna = [...lunaSkus].sort((a, b) => physical(b) - physical(a) || String(a.code).localeCompare(String(b.code)))[0].code;
+  const lunaVariants = [...html.matchAll(/<span class="mono strong">(Luna-[^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.equal(lunaVariants[0], expectedFirstLuna, 'varian harus urut stok fisik terbesar lebih dulu');
+  assert.match(html, /RL-0014/);
 
   const sampleHtml = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'sample' } } });
   assert.match(sampleHtml, /Stok Sample \(Buku Sample\)/);
-  assert.match(sampleHtml, /Showroom Bali/);
+  assert.match(sampleHtml, /Showroom Jakarta/);
   assert.match(sampleHtml, /Luna/);
+  assert.match(sampleHtml, /Nova/);
 
   const historyHtml = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'riwayat' } } });
   assert.match(historyHtml, /Riwayat Aktivitas/);
   assert.match(historyHtml, /Buka Pergerakan Stok/);
   assert.match(historyHtml, /timeline/);
   assert.match(historyHtml, /data-act="stock-more"/);
+});
+
+test('Penjualan has Faktur and Buku Sample tabs; Buku Sample and Pesanan are removed from the sidebar and settings toggle', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const ctx = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'penjualan', id: null, query: {} },
+  };
+  const invoices = salesView.render(ctx);
+  assert.match(invoices, /data-sales-tab="faktur"/);
+  assert.match(invoices, /data-sales-tab="sample"/);
+  assert.match(invoices, /Faktur &amp; Pembayaran/);
+  assert.match(invoices, /Buku Sample/);
+  assert.doesNotMatch(invoices, /href="#\/pesanan"/);
+  const sampleTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'sampel' } } });
+  assert.match(sampleTab, /<h1>Buku Sample<\/h1>/);
+  assert.match(sampleTab, /Buku sample pabrik/);
+  assert.match(sampleTab, /Katalog &amp; stok buku sample|Katalog & stok buku sample/);
+  assert.match(sampleTab, /data-act="procure-sample"/);
+  const settings = settingsView.render({ ...ctx, route: { name: 'pengaturan', id: null, query: { tab: 'preferensi' } } });
+  assert.doesNotMatch(settings, /name="salesOrder"/);
+  assert.doesNotMatch(settings, /pesanan penjualan/i);
 });

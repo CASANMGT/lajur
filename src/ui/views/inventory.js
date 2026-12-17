@@ -383,9 +383,9 @@ function sampleStockPanel(ctx) {
       ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs di semua gudang', tone: 'accent' })}
       ${statCard({ label: 'Perlu restock', value: String(rows.filter((r) => r.qty <= r.minQty).length), meta: 'Stok di bawah minimum', tone: rows.some((r) => r.qty <= r.minQty) ? 'warn' : '' })}
     </div>
-    <div class="notice notice-info" style="margin-bottom:12px">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk & Barang → Stok Sample</strong>. Distribusi dan konversi tetap di halaman <a href="#/sampel">Buku Sample</a>.</div></div>
+    <div class="notice notice-info" style="margin-bottom:12px">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk & Barang → Buku Sample</strong>. Distribusi dan konversi ada di <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a>.</div></div>
     <section class="card">
-      <div class="card-head"><div><h2>Stok Sample (Buku Sample)</h2><p>Stok buku sample dari pabrik — tidak memotong roll.</p></div><a class="btn btn-sm" href="#/sampel">Buka Buku Sample</a></div>
+      <div class="card-head"><div><h2>Stok Sample (Buku Sample)</h2><p>Stok buku sample dari pabrik — tidak memotong roll.</p></div><a class="btn btn-sm" href="#/penjualan?tab=sampel">Buka Buku Sample</a></div>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Koleksi</th><th>Tipe kain</th><th class="num">Stok</th><th class="num">Harga sample</th><th class="num">Deposit</th><th>Gudang / lokasi</th><th class="num">Minimum</th><th>Status</th></tr></thead>
         <tbody>${rows.map(({ collection, stock, qty, minQty }) => {
@@ -598,7 +598,7 @@ export function render(ctx) {
         <a class="btn" href="#/pembelian?tab=penerimaan">${icon('truck')} Terima Barang</a>
         ${can(role, 'stock.add') ? `<button class="btn" type="button" data-act="adjust-stock">${icon('settings')} Penyesuaian Stok</button>` : ''}
         ${moreMenu}`;
-  const sampleActions = `<a class="btn btn-primary" href="#/sampel">${icon('book')} Buka Buku Sample</a>${moreMenu}`;
+  const sampleActions = `<a class="btn btn-primary" href="#/penjualan?tab=sampel">${icon('book')} Buka Buku Sample</a>${moreMenu}`;
   const historyActions = `<a class="btn" href="#/pergerakan">${icon('route')} Buka Pergerakan Stok</a>${moreMenu}`;
   const actions = stockTab === 'sample' ? sampleActions : stockTab === 'riwayat' ? historyActions : barangActions;
   return `

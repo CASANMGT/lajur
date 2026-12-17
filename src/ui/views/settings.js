@@ -107,7 +107,7 @@ function renderPreferences(ctx) {
       <p class="small muted" style="margin-top:4px">Berlaku untuk dataset ini. Mode menentukan fitur yang ditampilkan; opsi lanjutan hanya muncul pada mode Lanjutan.</p>
       <form data-pref-form class="stack" style="margin-top:14px">
         <div class="form-grid">
-          ${field('Mode tampilan', `<select class="select" name="uiMode"><option value="simple" ${!advanced ? 'selected' : ''}>Sederhana — operasi dasar</option><option value="advanced" ${advanced ? 'selected' : ''}>Lanjutan — analitik, master, dokumen</option></select>`, { full: true, hint: 'Sederhana: stok, tugas, transfer, pembelian, faktur, pelanggan, proyek, sample, opname. Lanjutan menambah laporan, master, simulasi, WIP/Pesanan, faktur pajak, surat jalan, dan impor.' })}
+          ${field('Mode tampilan', `<select class="select" name="uiMode"><option value="simple" ${!advanced ? 'selected' : ''}>Sederhana — operasi dasar</option><option value="advanced" ${advanced ? 'selected' : ''}>Lanjutan — analitik, master, dokumen</option></select>`, { full: true, hint: 'Sederhana: stok, tugas, transfer, pembelian, faktur, pelanggan, proyek, sample, opname. Lanjutan menambah laporan, master, simulasi, WIP, faktur pajak, surat jalan, dan impor.' })}
           ${field('Ambang stok rendah (m)', `<input class="input" name="lowStockM" inputmode="decimal" value="${(s.lowStockMm / 1000).toString().replace('.', ',')}" />`, { hint: 'Dipakai untuk penanda stok menipis.' })}
           ${field('Tenggat tugas default (hari)', `<input class="input" type="number" name="taskDueDays" min="0" max="30" value="${s.taskDueDays}" />`)}
         </div>
@@ -115,11 +115,10 @@ function renderPreferences(ctx) {
         <label class="checkline"><input type="checkbox" name="onlineAssignment" ${s.onlineAssignmentEnabled !== false ? 'checked' : ''} /> Aktifkan penugasan online tugas operasi</label>
         ${advanced ? `
           <div class="notice notice-info">${icon('layers')}<div><strong>Opsi lanjutan.</strong> Aktifkan modul dan biaya hanya jika operasi membutuhkannya.</div></div>
-          <label class="checkline"><input type="checkbox" name="salesOrder" ${s.salesOrderEnabled ? 'checked' : ''} /> Aktifkan pesanan penjualan (sales order / pesanan)</label>
           <label class="checkline"><input type="checkbox" name="production" ${s.productionEnabled ? 'checked' : ''} /> Aktifkan produksi WIP (potong → jahit → QC)</label>
           <label class="checkline"><input type="checkbox" name="operatorCosts" ${s.operatorCanSeeCosts ? 'checked' : ''} /> Operator boleh melihat harga pokok / nilai stok</label>
           <label class="checkline"><input type="checkbox" name="sampleDeposit" ${s.sampleDepositRequired ? 'checked' : ''} /> Sample berbayar/deposit wajib nominal</label>
-        ` : `<p class="small muted">Mode Sederhana menyembunyikan laporan, master data, simulasi, WIP/Pesanan, faktur pajak, surat jalan, dan tab impor. Pilih <strong>Lanjutan</strong> lalu simpan untuk membuka opsi tersebut.</p>`}
+        ` : `<p class="small muted">Mode Sederhana menyembunyikan laporan, master data, simulasi, WIP, faktur pajak, surat jalan, dan tab impor. Pilih <strong>Lanjutan</strong> lalu simpan untuk membuka opsi tersebut.</p>`}
         <div class="row"><button class="btn btn-primary" type="submit">Simpan preferensi</button></div>
       </form>
     </section>
@@ -127,12 +126,11 @@ function renderPreferences(ctx) {
       <h2>Efek opsi</h2>
       <ul class="small muted" style="padding-left:16px;margin-top:8px;line-height:1.7">
         <li><strong>Mode Sederhana</strong> — menu inti gudang, pembelian, penjualan, proyek, pelanggan dan sample.</li>
-        <li><strong>Mode Lanjutan</strong> — menambah laporan, master data, simulasi, dokumen pajak/pengiriman, impor, WIP dan Pesanan.</li>
+        <li><strong>Mode Lanjutan</strong> — menambah laporan, master data, simulasi, dokumen pajak/pengiriman, impor, dan WIP.</li>
         <li><strong>Stok rendah</strong> — penanda pada ringkasan stok (rencana: notifikasi).</li>
         <li><strong>Tenggat tugas</strong> — tanggal default saat membuat tugas baru.</li>
         <li><strong>Bukti fisik</strong> — form penerimaan menolak tanpa lampiran.</li>
         <li><strong>Penugasan online</strong> — jika nonaktif, tugas dibuat tanpa petugas online; cetak tiket dan tulis petugas, lalu update status manual di aplikasi.</li>
-        <li><strong>Sales order</strong> — menu Pesanan, tombol di Penjualan, dan laporan pesanan muncul kembali. Nonaktif secara default; faktur draf tetap tersedia.</li>
         <li><strong>Produksi WIP</strong> — menu Produksi, tautan dashboard, dan laporan produksi muncul kembali. Nonaktif secara default.</li>
         <li><strong>Harga pokok</strong> — operator melihat/menyembunyikan biaya.</li>
       </ul>
@@ -316,7 +314,7 @@ export function mount(ctx) {
       requireProofOnReceipt: pref.requireProof.checked,
       uiMode: pref.uiMode.value,
       onlineAssignmentEnabled: pref.onlineAssignment.checked,
-      salesOrderEnabled: pref.salesOrder ? pref.salesOrder.checked : current.salesOrderEnabled,
+      salesOrderEnabled: current.salesOrderEnabled,
       productionEnabled: pref.production ? pref.production.checked : current.productionEnabled,
       operatorCanSeeCosts: pref.operatorCosts ? pref.operatorCosts.checked : current.operatorCanSeeCosts,
       sampleDepositRequired: pref.sampleDeposit ? pref.sampleDeposit.checked : current.sampleDepositRequired,

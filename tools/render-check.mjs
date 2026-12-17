@@ -90,6 +90,11 @@ try {
     throw new Error('tab operasional pengaturan tidak lengkap');
   }
   console.log('ok   pengaturan operasional', `${operational.length}b`);
+  const salesSample = sales.render(ctxFor({ name: 'penjualan', id: null, query: { tab: 'sampel' } }, 'manager'));
+  if (!salesSample.includes('Buku Sample') || !salesSample.includes('data-act="procure-sample"')) {
+    throw new Error('tab Buku Sample di Penjualan tidak lengkap');
+  }
+  console.log('ok   penjualan tab buku sample', `${salesSample.length}b`);
 } catch (err) {
   failed += 1;
   console.error('FAIL pemasok list/detail\n', err);

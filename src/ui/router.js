@@ -151,6 +151,10 @@ export function renderApp() {
     window.location.hash = '#/master?tab=produk';
     return;
   }
+  if (route.name === 'sampel') {
+    window.location.hash = '#/penjualan?tab=sampel';
+    return;
+  }
   if (route.name === 'pembelian' && route.query?.tab === 'pemasok') {
     if (window.location.hash !== '#/pemasok') {
       window.location.hash = '#/pemasok';

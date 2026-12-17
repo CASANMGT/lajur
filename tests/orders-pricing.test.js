@@ -154,7 +154,7 @@ test('local PO defaults to the latest recorded supplier price', () => {
 
 test('roll hierarchy puts the most available colour first and separates sold rolls', () => {
   const db = buildSeed();
-  const soldSku = db.skus.find((s) => s.id === 'sku-aria-02');
+  const soldSku = db.skus.find((s) => s.id === 'sku-nova-01');
   for (const roll of db.rolls.filter((r) => r.skuId === soldSku.id && r.warehouseId === 'wh-jkt')) {
     roll.status = 'sold';
   }

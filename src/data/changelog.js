@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.52.0',
+    date: '2026-12-17',
+    name: 'Hapus Sheer & Buku Sample di Penjualan',
+    items: [
+      'Tipe kain Sheer dan koleksi Aria dihapus total dari data contoh dan data tersimpan (migrasi sekali jalan); kategori, produk induk, varian, roll, harga pemasok, stok sample, dan transaksi demo terkait ikut dibersihkan.',
+      'Supplier PT Kilau Sheer tetap ada karena nama supplier; tipe kain Sheer tetap bisa ditambahkan manual lagi lewat Kelola Koleksi & Tipe.',
+      'Menu Business Transactions kini: Penjualan, Pembelian, Pembayaran, Pengiriman, Proyek.',
+      'Buku Sample dipindah ke dalam Penjualan sebagai tab (Faktur & Pembayaran | Buku Sample); tautan #/sampel dialihkan otomatis.',
+      'Pesanan dihapus dari menu dan toggle di Pengaturan → Preferensi; data pesanan lama tetap tersimpan.',
+    ],
+  },
+  {
     version: '2.51.0',
     date: '2026-12-17',
     name: 'Stok & Roll Fokus Roll Kain',

@@ -27,8 +27,17 @@ import { courierMark, pageHead, statCard, warehouseOf, can, roleHint, warehouseO
 import { printInvoiceHtml, printTaxInvoiceHtml } from './print.js';
 import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
 import { openDeliveryPrint } from './delivery-print.js';
+import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
+let salesTab = 'faktur';
+
+function salesTabsHtml(active) {
+  return `<div class="tabs" role="tablist" aria-label="Penjualan">
+    <button class="tab" type="button" role="tab" data-sales-tab="faktur" aria-selected="${active === 'faktur'}">Faktur &amp; Pembayaran</button>
+    <button class="tab" type="button" role="tab" data-sales-tab="sample" aria-selected="${active === 'sample'}">Buku Sample</button>
+  </div>`;
+}
 
 const APP_COURIERS = new Set(['lalamove', 'gosend', 'grabexpress']);
 const LOGISTICS_COURIERS = new Set(['jne', 'jnt', 'sicepat', 'anteraja', 'bali-kargo']);
@@ -37,6 +46,19 @@ export function render(ctx) {
   if (ctx.route.id) return renderDetail(ctx);
 
   const { db, ui, role } = ctx;
+  const requestedTab = ctx.route.query?.tab;
+  salesTab = (requestedTab === 'sampel' || requestedTab === 'sample' || requestedTab === 'buku-sample') ? 'sample' : 'faktur';
+  if (salesTab === 'sample') {
+    return `
+      ${pageHead({
+        eyebrow: 'Penjualan',
+        title: 'Buku Sample',
+        sub: 'Buku sample pabrik per koleksi, distribusi ke pelanggan, konversi ke faktur, dan deposit — terhubung dengan Penjualan.',
+        actions: `${can(role, 'sample.create') ? `<button class="btn btn-primary" type="button" data-act="procure-sample">${icon('plus')} Buku sample pabrik</button>` : ''}`,
+      })}
+      ${salesTabsHtml('sample')}
+      ${renderSamplesTab(ctx)}`;
+  }
   const advanced = isAdvancedMode(db);
   const companyInvoices = invoicesForCompany(db, ctx.companyId);
   const invoices = companyInvoices
@@ -58,13 +80,13 @@ export function render(ctx) {
       eyebrow: 'Penjualan',
       title: 'Faktur & pembayaran',
       sub: 'Kain dipotong dari roll tertentu; spare part memakai pcs. Stok keluar satu kali saat faktur diterbitkan.',
-      actions: `${advanced && settingsOf(db).salesOrderEnabled ? `<a class="btn" href="#/pesanan">${icon('clipboard')} Pesanan</a>` : ''}
-        ${advanced ? `<a class="btn" href="#/pengiriman">${icon('truck')} Surat jalan</a>` : ''}
+      actions: `${advanced ? `<a class="btn" href="#/pengiriman">${icon('truck')} Surat jalan</a>` : ''}
         <button class="btn" type="button" data-act="payment-ledger">${icon('wallet')} Riwayat pembayaran</button>
         ${can(role, 'invoice.create') && (db.companies ?? []).some((c) => c.id !== ctx.companyId && c.active !== false)
           ? `<button class="btn" type="button" data-act="internal-sale">${icon('transfer')} Jual ke Perusahaan Internal</button>` : ''}
         ${can(role, 'invoice.create') ? `<button class="btn btn-primary" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
     })}
+    ${salesTabsHtml('faktur')}
     ${roleHint(role, 'invoice.create', 'Membuat faktur adalah wewenang sales/CS atau manajer.')}
     <div class="kpi-strip" style="margin-bottom:16px">
       ${statCard({ label: 'Piutang', value: fmt.money(outstanding), meta: `${posted.filter((i) => invoiceOutstanding(i) > 0).length} faktur terbuka`, tone: 'warn', iconName: 'wallet' })}
@@ -1439,12 +1461,21 @@ export function mount(ctx) {
     return;
   }
 
-  document.querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => {
-    statusFilter = btn.dataset.status;
+  document.querySelectorAll('[data-sales-tab]').forEach((btn) => btn.addEventListener('click', () => {
+    salesTab = btn.dataset.salesTab === 'sample' ? 'sample' : 'faktur';
+    history.replaceState(null, '', salesTab === 'sample' ? '#/penjualan?tab=sampel' : '#/penjualan');
     ctx.store.emit();
   }));
   document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
     window.location.hash = tr.dataset.href.replace('#', '');
+  }));
+  if (salesTab === 'sample') {
+    mountSamplesTab(ctx);
+    return;
+  }
+  document.querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => {
+    statusFilter = btn.dataset.status;
+    ctx.store.emit();
   }));
   document.querySelector('[data-act="new-invoice"]')?.addEventListener('click', () => openInvoice(ctx));
   document.querySelector('[data-act="payment-ledger"]')?.addEventListener('click', () => openPaymentLedger(ctx));
