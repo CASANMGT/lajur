@@ -160,7 +160,7 @@ export function renderApp() {
     return;
   }
   if (route.name === 'pembelian' && route.query?.tab === 'tagihan') {
-    window.location.hash = '#/pembayaran?tab=hutang';
+    window.location.hash = '#/pembayaran?tab=keluar';
     return;
   }
   if (route.name === 'pembelian' && route.query?.tab === 'pemasok') {

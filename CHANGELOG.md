@@ -2,6 +2,26 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.56.0] – 2026-12-17
+
+**Release name: Pembayaran Masuk & Keluar.** Simplifies Pembayaran to two customer/supplier payment tabs matching the reference layout.
+
+### Changed
+
+- **Pembayaran** now has exactly two tabs: **Pembayaran Masuk** and **Pembayaran Keluar** (old `piutang`/`hutang` tab aliases still resolve).
+  - **Pembayaran Masuk** shows **Daftar Piutang Customer** with KPI cards **Total Piutang**, **Sudah Diterima**, **Sisa Piutang**, and **Jatuh Tempo**; search by invoice/customer, status filter (Semua Status, Belum Dibayar, Dibayar Sebagian, Jatuh Tempo, Lunas), Export CSV, and **Bayar** action per invoice. Customer payment history with edit/delete/proof remains below.
+  - **Pembayaran Keluar** shows **Daftar Hutang Supplier** with mirror KPI cards **Total Hutang**, **Sudah Dibayar**, **Sisa Hutang**, **Jatuh Tempo**; search/filter/Export CSV and **Bayar** per supplier bill. Supplier outgoing payment history remains below.
+- Page header now reads **Pembayaran** with a **Catat Pembayaran** button outside the tabs; it opens an invoice/bill picker then the payment form for the active tab.
+- Table rows use status labels **Belum Dibayar**, **Dibayar Sebagian**, **Jatuh Tempo**, and **Lunas**.
+- Supplier invoices now store `date` and `dueDate`; older bills without `dueDate` fall back to creation/document date, and payables aging handles missing due dates safely.
+
+### Verification
+
+- `node --test`: **126 passed**; module check **68/68**; render check passes.
+- Browser QA: two tabs, KPI cards, Piutang/Hutang tables, Catat Pembayaran picker → payment modal, search filtering, and status display verified.
+
+---
+
 ## [2.55.0] – 2026-12-17
 
 **Release name: Pembayaran 4 Tab, Pengiriman Rapi, Proyek Disembunyikan.** Restructures Pembayaran and Pengiriman, removes Proyek from navigation, and archives internal/import documents in Settings.

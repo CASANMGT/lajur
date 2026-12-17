@@ -1,25 +1,28 @@
-/** Pembayaran: piutang, hutang, pembayaran masuk, dan pembayaran keluar. */
+/** Pembayaran: Pembayaran Masuk (piutang customer) dan Pembayaran Keluar (hutang supplier). */
 
-import { esc, icon, fmt, badge, toast, openModal, field, imageToDataUrl, confirmAction } from '../dom.js';
+import { esc, icon, fmt, badge, toast, openModal, field, imageToDataUrl, confirmAction, downloadFile, toCsv } from '../dom.js';
 import { byId, daysBetween, todayJakarta } from '../../domain/core.js';
 import {
   PAYMENT_KIND, deletePayment, invoiceOutstanding, invoicePaid, invoicesForCompany, updatePayment,
 } from '../../domain/sales.js';
-import { paySupplierInvoice, payablesAging } from '../../domain/purchasing.js';
+import { paySupplierInvoice } from '../../domain/purchasing.js';
 import { pageHead, statCard, can } from './common.js';
 import { BANKS, bankById, bankMarkHtml } from '../../data/banks.js';
+import { openPayment } from './sales.js';
 
 const TABS = [
-  ['piutang', 'Piutang Usaha'],
-  ['hutang', 'Hutang Usaha'],
   ['masuk', 'Pembayaran Masuk'],
   ['keluar', 'Pembayaran Keluar'],
 ];
 const TAB_ALIASES = {
-  receivable: 'piutang', payable: 'hutang', tagihan: 'hutang', in: 'masuk', out: 'keluar',
+  piutang: 'masuk', receivable: 'masuk', in: 'masuk',
+  hutang: 'keluar', payable: 'keluar', tagihan: 'keluar', out: 'keluar',
 };
-let tab = 'piutang';
-const state = { filter: 'all', sort: 'dateDesc' };
+let tab = 'masuk';
+const state = {
+  masuk: { q: '', status: 'all' },
+  keluar: { q: '', status: 'all' },
+};
 
 function tabsHtml(active) {
   return `<div class="tabs" role="tablist" aria-label="Pembayaran">
@@ -27,12 +30,31 @@ function tabsHtml(active) {
   </div>`;
 }
 
+function billDueDate(bill) {
+  return bill.dueDate ?? bill.date ?? bill.createdAt?.slice(0, 10) ?? '';
+}
+
+function billDate(bill) {
+  return bill.date ?? bill.createdAt?.slice(0, 10) ?? '—';
+}
+
 function invoicePayState(inv) {
   const out = invoiceOutstanding(inv);
   const paid = invoicePaid(inv);
   if (out <= 0) return { key: 'paid', label: 'Lunas', tone: 'ok' };
-  if (paid <= 0) return { key: 'unpaid', label: 'Belum bayar', tone: 'danger' };
-  return { key: 'partial', label: 'Belum lunas', tone: 'warn' };
+  if (inv.dueDate && inv.dueDate < todayJakarta()) return { key: 'overdue', label: 'Jatuh Tempo', tone: 'danger' };
+  if (paid <= 0) return { key: 'unpaid', label: 'Belum Dibayar', tone: 'danger' };
+  return { key: 'partial', label: 'Dibayar Sebagian', tone: 'warn' };
+}
+
+function billPayState(bill) {
+  const out = Number(bill.amount || 0) - Number(bill.paid || 0);
+  const paid = Number(bill.paid || 0);
+  if (out <= 0) return { key: 'paid', label: 'Lunas', tone: 'ok' };
+  const due = billDueDate(bill);
+  if (due && due < todayJakarta()) return { key: 'overdue', label: 'Jatuh Tempo', tone: 'danger' };
+  if (paid <= 0) return { key: 'unpaid', label: 'Belum Dibayar', tone: 'danger' };
+  return { key: 'partial', label: 'Dibayar Sebagian', tone: 'warn' };
 }
 
 function paymentRows(ctx) {
@@ -61,235 +83,242 @@ export function render(ctx) {
   const requestedRaw = ctx.route?.query?.tab;
   const requested = requestedRaw && TAB_ALIASES[requestedRaw] ? TAB_ALIASES[requestedRaw] : requestedRaw;
   if (requested && TABS.some(([k]) => k === requested)) tab = requested;
-  if (!TABS.some(([k]) => k === tab)) tab = 'piutang';
-
-  if (tab === 'hutang') return renderPayables(ctx);
-  if (tab === 'masuk') return renderIncoming(ctx);
-  if (tab === 'keluar') return renderOutgoing(ctx);
-  return renderReceivables(ctx);
+  else if (!requested) tab = 'masuk';
+  if (!TABS.some(([k]) => k === tab)) tab = 'masuk';
+  return tab === 'keluar' ? renderOutgoing(ctx) : renderIncoming(ctx);
 }
 
-function renderReceivables(ctx) {
-  const { db } = ctx;
-  const invoices = invoicesForCompany(db, ctx.companyId)
+function pageActions(ctx) {
+  if (!can(ctx.role, 'invoice.pay') && ctx.role !== 'manager') return '';
+  return `<button class="btn btn-primary" type="button" data-act="record-payment">${icon('plus')} Catat Pembayaran</button>`;
+}
+
+function pageHeadFor(ctx) {
+  return pageHead({
+    eyebrow: 'Pembayaran',
+    title: 'Pembayaran',
+    sub: 'Kelola penerimaan dari customer dan pembayaran kepada supplier.',
+    actions: pageActions(ctx),
+  });
+}
+
+function statusOptions(active) {
+  return [
+    ['all', 'Semua Status'],
+    ['unpaid', 'Belum Dibayar'],
+    ['partial', 'Dibayar Sebagian'],
+    ['overdue', 'Jatuh Tempo'],
+    ['paid', 'Lunas'],
+  ].map(([k, label]) => `<option value="${k}" ${active === k ? 'selected' : ''}>${esc(label)}</option>`).join('');
+}
+
+function searchControls(which, placeholder) {
+  const s = state[which];
+  return `<div class="row" style="gap:8px;flex-wrap:wrap">
+    <input class="input" type="search" data-pay-search="${which}" value="${esc(s.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" style="min-width:200px" />
+    <select class="select" data-pay-status="${which}" aria-label="Filter status" style="min-width:170px">${statusOptions(s.status)}</select>
+    <button class="btn" type="button" data-export-pay="${which}">${icon('download')} Export</button>
+  </div>`;
+}
+
+function filterByState(rows, s) {
+  const q = String(s.q ?? '').trim().toLowerCase();
+  return rows.filter((row) => {
+    if (s.status !== 'all' && row.state.key !== s.status && !(s.status === 'unpaid' && row.state.key === 'overdue' && row.paid <= 0)) return false;
+    if (!q) return true;
+    return row.search.includes(q);
+  });
+}
+
+function renderIncoming(ctx) {
+  const { db, role } = ctx;
+  const rows = invoicesForCompany(db, ctx.companyId)
     .filter((inv) => inv.status === 'posted')
     .map((inv) => {
       const stateOf = invoicePayState(inv);
-      const payments = [...(inv.payments ?? [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const paid = invoicePaid(inv);
+      const outstanding = invoiceOutstanding(inv);
       return {
         invoice: inv,
         state: stateOf,
-        paid: invoicePaid(inv),
-        outstanding: invoiceOutstanding(inv),
-        lastPayment: payments[0] ?? null,
-        paymentCount: payments.length,
+        paid,
+        outstanding,
+        search: `${inv.id} ${inv.customerName} ${inv.customerId ?? ''}`.toLowerCase(),
       };
-    });
-  const counts = {
-    all: invoices.length,
-    unpaid: invoices.filter((row) => row.state.key === 'unpaid').length,
-    partial: invoices.filter((row) => row.state.key === 'partial').length,
-    paid: invoices.filter((row) => row.state.key === 'paid').length,
-  };
-  const totalOutstanding = invoices.reduce((a, row) => a + row.outstanding, 0);
-  const totalBilled = invoices.reduce((a, row) => a + row.invoice.total, 0);
-  let filtered = state.filter === 'all' ? invoices : invoices.filter((row) => row.state.key === state.filter);
-  filtered = [...filtered].sort((a, b) => {
-    if (state.sort === 'outstanding') return b.outstanding - a.outstanding || a.invoice.customerName.localeCompare(b.invoice.customerName);
-    if (state.sort === 'dateAsc') return String(a.invoice.date).localeCompare(String(b.invoice.date));
-    if (state.sort === 'customer') return a.invoice.customerName.localeCompare(b.invoice.customerName) || String(a.invoice.date).localeCompare(String(b.invoice.date));
-    return String(b.invoice.date).localeCompare(String(a.invoice.date));
-  });
+    })
+    .sort((a, b) => String(b.invoice.date).localeCompare(String(a.invoice.date)) || String(b.invoice.id).localeCompare(String(a.invoice.id)));
+  const totalPiutang = rows.reduce((a, row) => a + Number(row.invoice.total || 0), 0);
+  const totalReceived = rows.reduce((a, row) => a + row.paid, 0);
+  const totalOutstanding = rows.reduce((a, row) => a + row.outstanding, 0);
+  const overdueCount = rows.filter((row) => row.state.key === 'overdue' && row.outstanding > 0).length;
+  const filtered = filterByState(rows, state.masuk);
+  const receipts = paymentRows(ctx);
+  const canPay = can(role, 'invoice.pay');
 
   return `
-    ${pageHead({
-      eyebrow: 'Pembayaran',
-      title: 'Piutang usaha',
-      sub: 'Tagihan customer: lacak siapa yang belum bayar, belum lunas, dan lunas.',
-      actions: `<a class="btn" href="#/penjualan">${icon('receipt')} Faktur</a>`,
-    })}
-    ${tabsHtml('piutang')}
+    ${pageHeadFor(ctx)}
+    ${tabsHtml('masuk')}
     <div class="kpi-strip" style="margin-bottom:16px">
-      ${statCard({ label: 'Belum bayar', value: String(counts.unpaid), meta: 'Belum ada penerimaan', tone: counts.unpaid ? 'warn' : '', iconName: 'wallet' })}
-      ${statCard({ label: 'Belum lunas', value: String(counts.partial), meta: 'Sudah bayar sebagian', tone: counts.partial ? 'warn' : '' })}
-      ${statCard({ label: 'Lunas', value: String(counts.paid), meta: 'Sisa tagihan 0' })}
-      ${statCard({ label: 'Total sisa', value: fmt.money(totalOutstanding), meta: `dari ${fmt.money(totalBilled)}`, tone: totalOutstanding ? 'warn' : 'ok' })}
+      ${statCard({ label: 'Total Piutang', value: fmt.money(totalPiutang), meta: `${rows.length} faktur terbit` })}
+      ${statCard({ label: 'Sudah Diterima', value: fmt.money(totalReceived), meta: 'Pembayaran customer' })}
+      ${statCard({ label: 'Sisa Piutang', value: fmt.money(totalOutstanding), meta: 'Belum tertagih', tone: totalOutstanding ? 'warn' : 'ok' })}
+      ${statCard({ label: 'Jatuh Tempo', value: String(overdueCount), meta: 'Tagihan lewat jatuh tempo', tone: overdueCount ? 'warn' : '' })}
     </div>
-    <div class="row-between" style="margin-bottom:12px;gap:12px;flex-wrap:wrap">
-      <div class="row" style="flex-wrap:wrap">
-        ${[['all', `Semua (${counts.all})`], ['unpaid', `Belum bayar (${counts.unpaid})`], ['partial', `Belum lunas (${counts.partial})`], ['paid', `Lunas (${counts.paid})`]].map(([key, label]) => `<button class="chip" type="button" data-pay-filter="${key}" aria-pressed="${state.filter === key}">${esc(label)}</button>`).join('')}
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div><h2>Daftar Piutang Customer</h2><p>Tagihan berdasarkan faktur penjualan.</p></div>
+        ${searchControls('masuk', 'Cari faktur / nama customer')}
       </div>
-      <div class="field" style="min-width:220px;margin:0"><label for="pay-sort">Urutkan</label>
-        <select class="select" id="pay-sort">
-          <option value="dateDesc" ${state.sort === 'dateDesc' ? 'selected' : ''}>Tanggal faktur terbaru</option>
-          <option value="dateAsc" ${state.sort === 'dateAsc' ? 'selected' : ''}>Tanggal faktur terlama</option>
-          <option value="outstanding" ${state.sort === 'outstanding' ? 'selected' : ''}>Sisa tagihan terbesar</option>
-          <option value="customer" ${state.sort === 'customer' ? 'selected' : ''}>Nama pelanggan A–Z</option>
-        </select>
-      </div>
-    </div>
-    <section class="card">
       <div class="table-wrap desktop-table"><table class="data">
-        <thead><tr><th>Pelanggan</th><th>Faktur / tanggal</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th><th>Pembayaran terakhir</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-        <tbody>${filtered.map(({ invoice, state: payState, paid, outstanding, lastPayment, paymentCount }) => `<tr data-href="#/penjualan/${invoice.id}" tabindex="0" role="link">
-          <td><strong class="small">${esc(invoice.customerName)}</strong><div class="xs muted">${esc(invoice.customerId)}</div></td>
-          <td class="mono small">${esc(invoice.id)}<div class="xs muted">${esc(invoice.date)} · due ${esc(invoice.dueDate)}</div></td>
+        <thead><tr><th>No. Faktur</th><th>Customer</th><th>Tanggal</th><th>Jatuh Tempo</th><th class="num">Total Faktur</th><th class="num">Terbayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>${filtered.map(({ invoice, state: payState, paid, outstanding, search }) => `<tr data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+          <td><a class="mono strong" href="#/penjualan/${esc(invoice.id)}">${esc(invoice.id)}</a><div class="xs muted">Faktur Penjualan</div></td>
+          <td><strong class="small">${esc(invoice.customerName)}</strong></td>
+          <td class="small">${esc(invoice.date)}</td>
+          <td class="small ${payState.key === 'overdue' ? 'strong' : ''}">${esc(invoice.dueDate)}</td>
           <td class="num">${fmt.money(invoice.total)}</td>
           <td class="num">${fmt.money(paid)}</td>
           <td class="num strong">${outstanding ? fmt.money(outstanding) : '—'}</td>
           <td>${badge(payState.label, payState.tone)}</td>
-          <td class="small">${lastPayment ? `${esc(lastPayment.date)}<div class="xs muted">${esc(PAYMENT_KIND[lastPayment.kind]?.label ?? 'Angsuran')} · ${esc(lastPayment.method || '')}</div>` : `<span class="muted">Belum ada</span>`}<div class="xs muted">${paymentCount} penerimaan</div></td>
-          <td class="right"><a class="btn btn-sm" href="#/penjualan/${invoice.id}">Buka</a></td>
-        </tr>`).join('') || `<tr><td colspan="8"><div class="empty">${icon('wallet')}<strong>Tidak ada faktur</strong><p>Ubah filter atau buat faktur terlebih dahulu.</p></div></td></tr>`}</tbody>
+          <td>${outstanding > 0 && canPay ? `<button class="btn btn-sm btn-primary" type="button" data-pay-invoice="${esc(invoice.id)}">Bayar</button>` : `<a class="btn btn-sm" href="#/penjualan/${esc(invoice.id)}">Detail</a>`}</td>
+        </tr>`).join('') || `<tr><td colspan="9"><div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div></td></tr>`}</tbody>
       </table></div>
       <div class="mobile-cards">
-        ${filtered.map(({ invoice, state: payState, paid, outstanding }) => `<a class="roll-card" href="#/penjualan/${invoice.id}" style="color:inherit;text-decoration:none">
+        ${filtered.map(({ invoice, state: payState, paid, outstanding, search }) => `<div class="roll-card" data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
           <div class="top"><span class="id mono">${esc(invoice.id)}</span>${badge(payState.label, payState.tone)}</div>
           <div class="small strong">${esc(invoice.customerName)}</div>
-          <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(invoice.total)}</strong></div><div class="kv"><span>Dibayar</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
-        </a>`).join('')}
+          <div class="xs muted">${esc(invoice.date)} · jatuh tempo ${esc(invoice.dueDate)}</div>
+          <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(invoice.total)}</strong></div><div class="kv"><span>Terbayar</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
+          ${outstanding > 0 && canPay ? `<div class="row" style="margin-top:6px"><button class="btn btn-sm btn-primary" type="button" data-pay-invoice="${esc(invoice.id)}">Bayar</button></div>` : ''}
+        </div>`).join('')}
       </div>
-    </section>`;
+      <div class="xs muted" style="padding:10px 14px" data-pay-count>Menampilkan ${filtered.length} dari ${rows.length} tagihan</div>
+    </section>
+    ${renderIncomingHistory(ctx, receipts)}`;
 }
 
-function renderIncoming(ctx) {
-  const receipts = paymentRows(ctx);
+function renderIncomingHistory(ctx, receipts) {
   const total = receipts.reduce((a, row) => a + Number(row.payment.amount || 0), 0);
   const withProof = receipts.filter((row) => row.payment.proofImage).length;
   const month = todayJakarta().slice(0, 7);
   const monthTotal = receipts.filter((row) => String(row.payment.date).slice(0, 7) === month)
     .reduce((a, row) => a + Number(row.payment.amount || 0), 0);
-  return `
-    ${pageHead({
-      eyebrow: 'Pembayaran',
-      title: 'Pembayaran masuk',
-      sub: 'Semua penerimaan uang dari customer. Edit nominal, jenis, nomor transfer, atau bukti bila perlu.',
-      actions: `<a class="btn" href="#/penjualan">${icon('receipt')} Catat dari faktur</a>`,
-    })}
-    ${tabsHtml('masuk')}
-    <div class="kpi-strip" style="margin-bottom:16px">
-      ${statCard({ label: 'Total diterima', value: fmt.money(total), meta: `${receipts.length} penerimaan`, iconName: 'wallet' })}
-      ${statCard({ label: 'Bulan ini', value: fmt.money(monthTotal), meta: month })}
-      ${statCard({ label: 'Dengan bukti', value: String(withProof), meta: `${receipts.length - withProof} tanpa bukti foto` })}
+  return `<section class="card">
+    <div class="card-head"><div><h2>Riwayat Pembayaran Masuk</h2><p>${receipts.length} penerimaan · ${fmt.money(total)} · ${withProof} dengan bukti · bulan ini ${fmt.money(monthTotal)}</p></div><span class="badge no-dot">${receipts.length}</span></div>
+    <div class="table-wrap desktop-table"><table class="data">
+      <thead><tr><th>Tanggal</th><th>Pelanggan / faktur</th><th>Jenis</th><th>Metode / no. transfer</th><th>Bukti</th><th class="num">Nominal</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <tbody>${receipts.map(({ payment, invoice }) => `<tr>
+        <td class="small">${esc(payment.date)}<div class="xs muted">${esc(payment.updatedAt ? 'diedit ' + new Date(payment.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '')}</div></td>
+        <td><strong class="small">${esc(invoice?.customerName ?? '—')}</strong><div class="xs muted mono">${esc(payment.invoiceId)}</div></td>
+        <td>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</td>
+        <td class="small"><div class="row" style="gap:6px;align-items:center">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div></td>
+        <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)}" role="button" tabindex="0" style="width:52px;height:52px;object-fit:cover" />` : '<span class="xs muted">—</span>'}</td>
+        <td class="num strong">${fmt.money(payment.amount)}</td>
+        <td class="right"><div class="row" style="justify-content:flex-end"><button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button>${can(ctx.role, 'invoice.pay') ? `<button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</div></td>
+      </tr>`).join('') || `<tr><td colspan="7"><div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong><p>Pembayaran yang dicatat dari faktur muncul di sini.</p></div></td></tr>`}</tbody>
+    </table></div>
+    <div class="mobile-cards">
+      ${receipts.map(({ payment, invoice }) => `<div class="roll-card">
+        <div class="top"><span class="id mono">${esc(payment.id)}</span>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</div>
+        <div class="small strong">${esc(invoice?.customerName ?? '—')} · ${esc(payment.invoiceId)}</div>
+        <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.reference ? ` · ${esc(payment.reference)}` : ''}</div>
+        <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="row" style="gap:6px"><button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button>${can(ctx.role, 'invoice.pay') ? `<button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</span></div>
+      </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong></div>`}
     </div>
-    <section class="card">
-      <div class="card-head"><div><h2>Riwayat pembayaran masuk</h2><p>Semua pembayaran customer menurut tanggal terbaru.</p></div><span class="badge no-dot">${receipts.length}</span></div>
-      <div class="table-wrap desktop-table"><table class="data">
-        <thead><tr><th>Tanggal</th><th>Pelanggan / faktur</th><th>Jenis</th><th>Metode / no. transfer</th><th>Bukti</th><th class="num">Nominal</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-        <tbody>${receipts.map(({ payment, invoice }) => `<tr>
-          <td class="small">${esc(payment.date)}<div class="xs muted">${esc(payment.updatedAt ? 'diedit ' + new Date(payment.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '')}</div></td>
-          <td><strong class="small">${esc(invoice?.customerName ?? '—')}</strong><div class="xs muted mono">${esc(payment.invoiceId)}</div></td>
-          <td>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</td>
-          <td class="small"><div class="row" style="gap:6px;align-items:center">${payment.bank ? bankMarkHtml(bankById(payment.bank), { small: true }) : ''}<span>${esc(payment.method || '—')}</span></div><div class="xs muted">${esc(payment.reference || 'tanpa no. transfer')}</div></td>
-          <td>${payment.proofImage ? `<img src="${esc(payment.proofImage)}" alt="Bukti ${esc(payment.id)}" class="thumb zoomable" data-zoom="${esc(payment.proofImage)}" data-zoom-title="Bukti ${esc(payment.id)}" role="button" tabindex="0" style="width:52px;height:52px;object-fit:cover" />` : '<span class="xs muted">—</span>'}</td>
-          <td class="num strong">${fmt.money(payment.amount)}</td>
-          <td class="right"><div class="row" style="justify-content:flex-end"><button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button>${can(ctx.role, 'invoice.pay') ? `<button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</div></td>
-        </tr>`).join('') || `<tr><td colspan="7"><div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong><p>Pembayaran yang dicatat dari faktur muncul di sini.</p></div></td></tr>`}</tbody>
-      </table></div>
-      <div class="mobile-cards">
-        ${receipts.map(({ payment, invoice }) => `<div class="roll-card">
-          <div class="top"><span class="id mono">${esc(payment.id)}</span>${badge(PAYMENT_KIND[payment.kind]?.label ?? 'Angsuran', PAYMENT_KIND[payment.kind]?.tone ?? 'muted')}</div>
-          <div class="small strong">${esc(invoice?.customerName ?? '—')} · ${esc(payment.invoiceId)}</div>
-          <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.reference ? ` · ${esc(payment.reference)}` : ''}</div>
-          <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="row" style="gap:6px"><button class="btn btn-sm" type="button" data-edit-payment="${payment.id}" data-invoice="${payment.invoiceId}">Edit</button>${can(ctx.role, 'invoice.pay') ? `<button class="btn btn-sm btn-danger" type="button" data-delete-payment="${payment.id}" data-invoice="${payment.invoiceId}">Hapus</button>` : ''}</span></div>
-        </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada penerimaan</strong></div>`}
-      </div>
-    </section>`;
-}
-
-function renderPayables(ctx) {
-  const { db, role } = ctx;
-  const ap = payablesAging(db);
-  const bills = [...db.supplierInvoices].sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
-  const late = ap.items.filter((item) => item.daysLate > 0).length;
-  const totalBilled = bills.reduce((a, b) => a + Number(b.amount || 0), 0);
-  const totalPaid = bills.reduce((a, b) => a + Number(b.paid || 0), 0);
-  return `
-    ${pageHead({
-      eyebrow: 'Pembayaran',
-      title: 'Hutang usaha',
-      sub: 'Tagihan supplier dan pembayaran utang. Tagihan berasal dari penerimaan barang.',
-      actions: `<a class="btn" href="#/pembelian">${icon('cart')} Pembelian</a>`,
-    })}
-    ${tabsHtml('hutang')}
-    <div class="kpi-strip" style="margin-bottom:16px">
-      ${statCard({ label: 'Total utang', value: fmt.money(ap.total), meta: `${ap.items.length} tagihan terbuka`, tone: ap.total ? 'warn' : 'ok', iconName: 'truck' })}
-      ${statCard({ label: 'Lewat jatuh tempo', value: String(late), meta: 'Perlu segera dibayar', tone: late ? 'warn' : '' })}
-      ${statCard({ label: 'Sudah dibayar', value: fmt.money(totalPaid), meta: `dari ${fmt.money(totalBilled)}` })}
-    </div>
-    <section class="card">
-      <div class="table-wrap desktop-table">
-        <table class="data">
-          <thead><tr><th>Tagihan</th><th>Pemasok</th><th class="hide-sm">Jatuh tempo</th><th class="num">Nilai</th><th class="num">Dibayar</th><th class="num">Sisa</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-          <tbody>${bills.map((b) => {
-            const out = b.amount - b.paid;
-            const lateDays = daysBetween(b.dueDate, todayJakarta());
-            return `<tr>
-              <td class="mono">${esc(b.id)}<div class="xs muted">${esc(b.poId ?? '')}</div></td>
-              <td>${esc(byId(db.suppliers, b.supplierId)?.name ?? b.supplierId)}</td>
-              <td class="hide-sm">${esc(b.dueDate)}${lateDays > 0 ? ` <span class="badge badge-danger no-dot">${lateDays} hr</span>` : ''}</td>
-              <td class="num">${fmt.money(b.amount)}${b.currency !== 'IDR' ? `<div class="xs muted">${esc(b.currency)} ${Number(b.amountForeign || 0).toLocaleString('id-ID')} @ ${fmt.money(b.fxRate)}</div>` : ''}</td>
-              <td class="num">${fmt.money(b.paid)}${b.currency !== 'IDR' ? `<div class="xs muted">${esc(b.currency)} ${Number(b.paidForeign ?? 0).toLocaleString('id-ID')}</div>` : ''}</td>
-              <td class="num ${out ? 'strong' : 'muted'}">${fmt.money(out)}</td>
-              <td class="right">${out > 0 && role === 'manager' ? `<button class="btn btn-sm btn-primary" data-pay="${b.id}">Bayar</button>` : (out <= 0 ? badge('Lunas', 'ok') : '<span class="xs muted">—</span>')}</td>
-            </tr>`;
-          }).join('') || `<tr><td colspan="7"><div class="empty">${icon('wallet')}<strong>Belum ada tagihan</strong></div></td></tr>`}</tbody>
-        </table>
-      </div>
-      <div class="mobile-cards">
-        ${bills.map((b) => {
-          const out = b.amount - b.paid;
-          return `<div class="roll-card">
-            <div class="top"><span class="id mono">${esc(b.id)}</span>${out > 0 ? badge('Belum lunas', 'warn') : badge('Lunas', 'ok')}</div>
-            <div class="small strong">${esc(byId(db.suppliers, b.supplierId)?.name ?? b.supplierId)}</div>
-            <div class="xs muted">Jatuh tempo ${esc(b.dueDate)}${b.poId ? ` · ${esc(b.poId)}` : ''}</div>
-            <div class="grid3"><div class="kv"><span>Nilai</span><strong>${fmt.money(b.amount)}</strong></div><div class="kv"><span>Dibayar</span><strong>${fmt.money(b.paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${fmt.money(out)}</strong></div></div>
-            ${out > 0 && role === 'manager' ? `<div class="row" style="margin-top:6px"><button class="btn btn-sm btn-primary" data-pay="${b.id}">Bayar</button></div>` : ''}
-          </div>`;
-        }).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada tagihan</strong></div>`}
-      </div>
-    </section>`;
+  </section>`;
 }
 
 function renderOutgoing(ctx) {
-  const { db } = ctx;
-  const rows = supplierPaymentRows(db);
-  const totalIdr = rows.reduce((a, row) => a + Number(row.payment.amount || 0), 0);
-  const foreignCount = rows.filter((row) => row.payment.currency && row.payment.currency !== 'IDR').length;
+  const { db, role } = ctx;
+  const rows = [...(db.supplierInvoices ?? [])].map((bill) => {
+    const paid = Number(bill.paid || 0);
+    const outstanding = Math.max(0, Number(bill.amount || 0) - paid);
+    const supplierName = byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId ?? '—';
+    return {
+      bill,
+      supplierName,
+      state: billPayState(bill),
+      paid,
+      outstanding,
+      search: `${bill.id} ${bill.poId ?? ''} ${bill.receiptId ?? ''} ${supplierName}`.toLowerCase(),
+    };
+  }).sort((a, b) => String(billDueDate(b.bill)).localeCompare(String(billDueDate(a.bill))) || String(b.bill.id).localeCompare(String(a.bill.id)));
+  const totalHutang = rows.reduce((a, row) => a + Number(row.bill.amount || 0), 0);
+  const totalPaid = rows.reduce((a, row) => a + row.paid, 0);
+  const totalOutstanding = rows.reduce((a, row) => a + row.outstanding, 0);
+  const overdueCount = rows.filter((row) => row.state.key === 'overdue' && row.outstanding > 0).length;
+  const filtered = filterByState(rows, state.keluar);
+  const canPay = role === 'manager';
+  const outgoing = supplierPaymentRows(db);
+
   return `
-    ${pageHead({
-      eyebrow: 'Pembayaran',
-      title: 'Pembayaran keluar',
-      sub: 'Semua pembayaran kepada supplier beserta tagihan terkait, kurs, dan catatan transfer.',
-      actions: `<a class="btn" href="#/pembayaran?tab=hutang">${icon('wallet')} Bayar tagihan</a>`,
-    })}
+    ${pageHeadFor(ctx)}
     ${tabsHtml('keluar')}
     <div class="kpi-strip" style="margin-bottom:16px">
-      ${statCard({ label: 'Total dibayarkan', value: fmt.money(totalIdr), meta: `${rows.length} pembayaran`, iconName: 'wallet' })}
-      ${statCard({ label: 'Pembayaran valas', value: String(foreignCount), meta: 'CNY / mata uang asing' })}
+      ${statCard({ label: 'Total Hutang', value: fmt.money(totalHutang), meta: `${rows.length} tagihan supplier` })}
+      ${statCard({ label: 'Sudah Dibayar', value: fmt.money(totalPaid), meta: 'Pembayaran ke supplier' })}
+      ${statCard({ label: 'Sisa Hutang', value: fmt.money(totalOutstanding), meta: 'Belum dibayar', tone: totalOutstanding ? 'warn' : 'ok' })}
+      ${statCard({ label: 'Jatuh Tempo', value: String(overdueCount), meta: 'Tagihan lewat jatuh tempo', tone: overdueCount ? 'warn' : '' })}
     </div>
-    <section class="card">
-      <div class="card-head"><div><h2>Riwayat pembayaran keluar</h2><p>Pembayaran supplier dari tagihan pembelian.</p></div><span class="badge no-dot">${rows.length}</span></div>
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head" style="align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div><h2>Daftar Hutang Supplier</h2><p>Tagihan berdasarkan penerimaan pembelian.</p></div>
+        ${searchControls('keluar', 'Cari tagihan / nama supplier')}
+      </div>
       <div class="table-wrap desktop-table"><table class="data">
-        <thead><tr><th>Tanggal</th><th>Tagihan / pemasok</th><th>Metode</th><th>Catatan / referensi</th><th class="num">Nominal</th><th>Dicatat oleh</th></tr></thead>
-        <tbody>${rows.map(({ bill, payment }) => `<tr>
-          <td class="small">${esc(payment.date)}<div class="xs muted">${esc(payment.id ?? '')}</div></td>
-          <td><a class="mono small strong" href="#/pembayaran?tab=hutang">${esc(bill.id)}</a><div class="xs muted">${esc(byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId)}${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div></td>
-          <td class="small">${esc(payment.method || '—')}</td>
-          <td class="small">${esc(payment.note || '—')}${payment.currency && payment.currency !== 'IDR' ? `<div class="xs muted">${esc(payment.currency)} ${Number(payment.amountForeign || 0).toLocaleString('id-ID')} @ ${fmt.money(payment.fxRate)}</div>` : ''}</td>
-          <td class="num strong">${fmt.money(payment.amount)}</td>
-          <td class="small">${esc(payment.by || '—')}</td>
-        </tr>`).join('') || `<tr><td colspan="6"><div class="empty">${icon('wallet')}<strong>Belum ada pembayaran keluar</strong><p>Bayar tagihan supplier dari tab Hutang Usaha.</p></div></td></tr>`}</tbody>
+        <thead><tr><th>No. Tagihan</th><th>Supplier</th><th>Tanggal</th><th>Jatuh Tempo</th><th class="num">Total Tagihan</th><th class="num">Terbayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>${filtered.map(({ bill, supplierName, state: payState, paid, outstanding, search }) => `<tr data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+          <td><span class="mono strong">${esc(bill.id)}</span><div class="xs muted">Tagihan Pembelian${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div></td>
+          <td><strong class="small">${esc(supplierName)}</strong>${bill.receiptId ? `<div class="xs muted">${esc(bill.receiptId)}</div>` : ''}</td>
+          <td class="small">${esc(billDate(bill))}</td>
+          <td class="small ${payState.key === 'overdue' ? 'strong' : ''}">${esc(billDueDate(bill) || '—')}</td>
+          <td class="num">${fmt.money(bill.amount)}${bill.currency !== 'IDR' ? `<div class="xs muted">${esc(bill.currency)} ${Number(bill.amountForeign || 0).toLocaleString('id-ID')}</div>` : ''}</td>
+          <td class="num">${fmt.money(paid)}${bill.currency !== 'IDR' ? `<div class="xs muted">${esc(bill.currency)} ${Number(bill.paidForeign ?? 0).toLocaleString('id-ID')}</div>` : ''}</td>
+          <td class="num strong">${outstanding ? fmt.money(outstanding) : '—'}</td>
+          <td>${badge(payState.label, payState.tone)}</td>
+          <td>${outstanding > 0 && canPay ? `<button class="btn btn-sm btn-primary" type="button" data-pay="${esc(bill.id)}">Bayar</button>` : (outstanding <= 0 ? `<span class="xs muted">—</span>` : `<span class="xs muted">Manajer</span>`)}</td>
+        </tr>`).join('') || `<tr><td colspan="9"><div class="empty">${icon('wallet')}<strong>Tidak ada tagihan</strong><p>Ubah pencarian atau filter status.</p></div></td></tr>`}</tbody>
       </table></div>
       <div class="mobile-cards">
-        ${rows.map(({ bill, payment }) => `<div class="roll-card">
-          <div class="top"><span class="id mono">${esc(payment.id ?? bill.id)}</span><span class="badge badge-info no-dot">Keluar</span></div>
-          <div class="small strong">${esc(byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId)} · ${esc(bill.id)}</div>
-          <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.note ? ` · ${esc(payment.note)}` : ''}</div>
-          <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="xs muted">${esc(payment.by || '')}</span></div>
-        </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada pembayaran keluar</strong></div>`}
+        ${filtered.map(({ bill, supplierName, state: payState, paid, outstanding, search }) => `<div class="roll-card" data-pay-row data-search="${esc(search)}" data-status="${payState.key}">
+          <div class="top"><span class="id mono">${esc(bill.id)}</span>${badge(payState.label, payState.tone)}</div>
+          <div class="small strong">${esc(supplierName)}</div>
+          <div class="xs muted">${esc(billDate(bill))} · jatuh tempo ${esc(billDueDate(bill) || '—')}${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div>
+          <div class="grid3"><div class="kv"><span>Total</span><strong>${fmt.money(bill.amount)}</strong></div><div class="kv"><span>Terbayar</span><strong>${fmt.money(paid)}</strong></div><div class="kv"><span>Sisa</span><strong>${outstanding ? fmt.money(outstanding) : '—'}</strong></div></div>
+          ${outstanding > 0 && canPay ? `<div class="row" style="margin-top:6px"><button class="btn btn-sm btn-primary" type="button" data-pay="${esc(bill.id)}">Bayar</button></div>` : ''}
+        </div>`).join('')}
       </div>
-    </section>`;
+      <div class="xs muted" style="padding:10px 14px" data-pay-count>Menampilkan ${filtered.length} dari ${rows.length} tagihan</div>
+    </section>
+    ${renderOutgoingHistory(ctx, outgoing)}`;
+}
+
+function renderOutgoingHistory(ctx, rows) {
+  const { db } = ctx;
+  const totalIdr = rows.reduce((a, row) => a + Number(row.payment.amount || 0), 0);
+  const foreignCount = rows.filter((row) => row.payment.currency && row.payment.currency !== 'IDR').length;
+  return `<section class="card">
+    <div class="card-head"><div><h2>Riwayat Pembayaran Keluar</h2><p>${rows.length} pembayaran · ${fmt.money(totalIdr)} · ${foreignCount} pembayaran valas.</p></div><span class="badge no-dot">${rows.length}</span></div>
+    <div class="table-wrap desktop-table"><table class="data">
+      <thead><tr><th>Tanggal</th><th>Tagihan / pemasok</th><th>Metode</th><th>Catatan / referensi</th><th class="num">Nominal</th><th>Dicatat oleh</th></tr></thead>
+      <tbody>${rows.map(({ bill, payment }) => `<tr>
+        <td class="small">${esc(payment.date)}<div class="xs muted">${esc(payment.id ?? '')}</div></td>
+        <td><span class="mono small strong">${esc(bill.id)}</span><div class="xs muted">${esc(byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId)}${bill.poId ? ` · ${esc(bill.poId)}` : ''}</div></td>
+        <td class="small">${esc(payment.method || '—')}</td>
+        <td class="small">${esc(payment.note || '—')}${payment.currency && payment.currency !== 'IDR' ? `<div class="xs muted">${esc(payment.currency)} ${Number(payment.amountForeign || 0).toLocaleString('id-ID')} @ ${fmt.money(payment.fxRate)}</div>` : ''}</td>
+        <td class="num strong">${fmt.money(payment.amount)}</td>
+        <td class="small">${esc(payment.by || '—')}</td>
+      </tr>`).join('') || `<tr><td colspan="6"><div class="empty">${icon('wallet')}<strong>Belum ada pembayaran keluar</strong><p>Bayar tagihan supplier dari Daftar Hutang Supplier di atas.</p></div></td></tr>`}</tbody>
+    </table></div>
+    <div class="mobile-cards">
+      ${rows.map(({ bill, payment }) => `<div class="roll-card">
+        <div class="top"><span class="id mono">${esc(payment.id ?? bill.id)}</span><span class="badge badge-info no-dot">Keluar</span></div>
+        <div class="small strong">${esc(byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId)} · ${esc(bill.id)}</div>
+        <div class="xs muted">${esc(payment.date)} · ${esc(payment.method || '—')}${payment.note ? ` · ${esc(payment.note)}` : ''}</div>
+        <div class="row-between" style="margin-top:4px"><strong class="num">${fmt.money(payment.amount)}</strong><span class="xs muted">${esc(payment.by || '')}</span></div>
+      </div>`).join('') || `<div class="empty">${icon('wallet')}<strong>Belum ada pembayaran keluar</strong></div>`}
+    </div>
+  </section>`;
 }
 
 function openPayBill(ctx, bill) {
@@ -334,6 +363,109 @@ function openPayBill(ctx, bill) {
       toast(foreign ? 'Pembayaran CNY dicatat dengan kurs tagihan.' : 'Pembayaran pemasok dicatat.', { tone: 'success' });
     },
   });
+}
+
+function openPaymentPicker(ctx, which) {
+  if (which === 'keluar') {
+    const bills = (ctx.db.supplierInvoices ?? [])
+      .filter((bill) => Number(bill.amount || 0) - Number(bill.paid || 0) > 0)
+      .sort((a, b) => String(billDueDate(a)).localeCompare(String(billDueDate(b))));
+    if (!bills.length) {
+      toast('Tidak ada tagihan supplier yang belum dibayar.', { tone: 'info' });
+      return;
+    }
+    openModal({
+      title: 'Catat Pembayaran Keluar',
+      description: 'Pilih tagihan supplier yang akan dibayar.',
+      submitLabel: 'Lanjut bayar',
+      body: `${field('Tagihan supplier', `<select class="select" name="bill">${bills.map((bill) => {
+        const out = Number(bill.amount || 0) - Number(bill.paid || 0);
+        return `<option value="${esc(bill.id)}">${esc(bill.id)} · ${esc(byId(ctx.db.suppliers, bill.supplierId)?.name ?? bill.supplierId)} · sisa ${fmt.money(out)}</option>`;
+      }).join('')}</select>`)}`,
+      onSubmit(form, close) {
+        const bill = ctx.db.supplierInvoices.find((b) => b.id === form.bill.value);
+        close();
+        if (bill) openPayBill(ctx, bill);
+      },
+    });
+    return;
+  }
+  const invoices = invoicesForCompany(ctx.db, ctx.companyId)
+    .filter((inv) => inv.status === 'posted' && invoiceOutstanding(inv) > 0)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!invoices.length) {
+    toast('Tidak ada faktur terbit yang belum lunas.', { tone: 'info' });
+    return;
+  }
+  openModal({
+    title: 'Catat Pembayaran Masuk',
+    description: 'Pilih faktur customer yang akan dicatat pembayarannya.',
+    submitLabel: 'Lanjut catat pembayaran',
+    body: `${field('Faktur customer', `<select class="select" name="invoice">${invoices.map((inv) => `<option value="${esc(inv.id)}">${esc(inv.id)} · ${esc(inv.customerName)} · sisa ${fmt.money(invoiceOutstanding(inv))}</option>`).join('')}</select>`)}`,
+    onSubmit(form, close) {
+      const inv = ctx.db.invoices.find((i) => i.id === form.invoice.value);
+      close();
+      if (inv) openPayment(ctx, inv);
+    },
+  });
+}
+
+function exportPay(ctx, which) {
+  const s = state[which];
+  if (which === 'keluar') {
+    const db = ctx.db;
+    const rows = [...(db.supplierInvoices ?? [])].map((bill) => {
+      const supplierName = byId(db.suppliers, bill.supplierId)?.name ?? bill.supplierId ?? '—';
+      return {
+        bill, supplierName, paid: Number(bill.paid || 0), outstanding: Math.max(0, Number(bill.amount || 0) - Number(bill.paid || 0)),
+        state: billPayState(bill),
+        search: `${bill.id} ${bill.poId ?? ''} ${bill.receiptId ?? ''} ${supplierName}`.toLowerCase(),
+      };
+    });
+    const filtered = filterByState(rows, s);
+    const csv = toCsv([
+      ['No. Tagihan', 'Supplier', 'Tanggal', 'Jatuh Tempo', 'Total Tagihan', 'Terbayar', 'Sisa', 'Status'],
+      ...filtered.map(({ bill, supplierName, paid, outstanding, state: st }) => [bill.id, supplierName, billDate(bill), billDueDate(bill), bill.amount, paid, outstanding, st.label]),
+    ]);
+    downloadFile(`pembayaran-keluar-${todayJakarta()}.csv`, csv, 'text/csv');
+    toast(`${filtered.length} tagihan supplier diekspor.`, { tone: 'success' });
+    return;
+  }
+  const rows = invoicesForCompany(ctx.db, ctx.companyId)
+    .filter((inv) => inv.status === 'posted')
+    .map((inv) => {
+      const st = invoicePayState(inv);
+      return {
+        invoice: inv, state: st, paid: invoicePaid(inv), outstanding: invoiceOutstanding(inv),
+        search: `${inv.id} ${inv.customerName} ${inv.customerId ?? ''}`.toLowerCase(),
+      };
+    });
+  const filtered = filterByState(rows, s);
+  const csv = toCsv([
+    ['No. Faktur', 'Customer', 'Tanggal', 'Jatuh Tempo', 'Total Faktur', 'Terbayar', 'Sisa', 'Status'],
+    ...filtered.map(({ invoice, paid, outstanding, state: st }) => [invoice.id, invoice.customerName, invoice.date, invoice.dueDate, invoice.total, paid, outstanding, st.label]),
+  ]);
+  downloadFile(`pembayaran-masuk-${todayJakarta()}.csv`, csv, 'text/csv');
+  toast(`${filtered.length} faktur customer diekspor.`, { tone: 'success' });
+}
+
+function applyRowFilters(which, root = document) {
+  const s = state[which];
+  const q = String(s.q ?? '').trim().toLowerCase();
+  const rows = [...root.querySelectorAll('[data-pay-row]')];
+  const countRows = rows.filter((row) => row.matches('tr[data-pay-row]'));
+  const counted = countRows.length ? countRows : rows;
+  let shown = 0;
+  for (const row of rows) {
+    const statusOk = s.status === 'all' || row.dataset.status === s.status;
+    const qOk = !q || (row.dataset.search ?? '').includes(q);
+    row.hidden = !(statusOk && qOk);
+  }
+  for (const row of counted) {
+    if (!row.hidden) shown += 1;
+  }
+  const counter = root.querySelector('[data-pay-count]');
+  if (counter) counter.textContent = `Menampilkan ${shown} dari ${counted.length} tagihan`;
 }
 
 function openEditPayment(ctx, payment, invoice) {
@@ -397,21 +529,36 @@ function openEditPayment(ctx, payment, invoice) {
 
 export function mount(ctx) {
   document.querySelectorAll('[data-pay-tab]').forEach((btn) => btn.addEventListener('click', () => {
-    const next = TABS.some(([k]) => k === btn.dataset.payTab) ? btn.dataset.payTab : 'piutang';
+    const next = TABS.some(([k]) => k === btn.dataset.payTab) ? btn.dataset.payTab : 'masuk';
     tab = next;
-    history.replaceState(null, '', next === 'piutang' ? '#/pembayaran' : `#/pembayaran?tab=${encodeURIComponent(next)}`);
+    history.replaceState(null, '', next === 'masuk' ? '#/pembayaran?tab=masuk' : `#/pembayaran?tab=${encodeURIComponent(next)}`);
     ctx.store.emit();
   }));
-  document.querySelectorAll('[data-pay-filter]').forEach((btn) => btn.addEventListener('click', () => {
-    state.filter = btn.dataset.payFilter;
-    ctx.store.emit();
-  }));
-  document.getElementById('pay-sort')?.addEventListener('change', (event) => {
-    state.sort = event.target.value;
-    ctx.store.emit();
+  document.querySelectorAll('[data-pay-search]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const which = input.dataset.paySearch;
+      if (!state[which]) return;
+      state[which].q = input.value;
+      applyRowFilters(which);
+    });
   });
-  document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
-    window.location.hash = tr.dataset.href.replace('#', '');
+  document.querySelectorAll('[data-pay-status]').forEach((select) => {
+    select.addEventListener('change', () => {
+      const which = select.dataset.payStatus;
+      if (!state[which]) return;
+      state[which].status = select.value;
+      applyRowFilters(which);
+    });
+  });
+  document.querySelectorAll('[data-export-pay]').forEach((btn) => btn.addEventListener('click', () => exportPay(ctx, btn.dataset.exportPay)));
+  document.querySelectorAll('[data-act="record-payment"]').forEach((btn) => btn.addEventListener('click', () => openPaymentPicker(ctx, tab)));
+  document.querySelectorAll('[data-pay-invoice]').forEach((btn) => btn.addEventListener('click', () => {
+    const inv = ctx.db.invoices.find((i) => i.id === btn.dataset.payInvoice);
+    if (inv) openPayment(ctx, inv);
+  }));
+  document.querySelectorAll('[data-pay]').forEach((btn) => btn.addEventListener('click', () => {
+    const bill = ctx.db.supplierInvoices.find((b) => b.id === btn.dataset.pay);
+    if (bill) openPayBill(ctx, bill);
   }));
   document.querySelectorAll('[data-edit-payment]').forEach((btn) => btn.addEventListener('click', () => {
     const invoice = byId(ctx.db.invoices, btn.dataset.invoice);
@@ -434,8 +581,5 @@ export function mount(ctx) {
       toast(err.message, { tone: 'error' });
     }
   }));
-  document.querySelectorAll('[data-pay]').forEach((btn) => btn.addEventListener('click', () => {
-    const bill = ctx.db.supplierInvoices.find((b) => b.id === btn.dataset.pay);
-    if (bill) openPayBill(ctx, bill);
-  }));
+  applyRowFilters(tab);
 }

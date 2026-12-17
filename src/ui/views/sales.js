@@ -859,7 +859,7 @@ function openPaymentLedger(ctx) {
   });
 }
 
-function openPayment(ctx, inv) {
+export function openPayment(ctx, inv) {
   const out = invoiceOutstanding(inv);
   const formatAmount = (value) => Number(value || 0).toLocaleString('id-ID');
   openModal({

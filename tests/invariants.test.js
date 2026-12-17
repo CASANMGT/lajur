@@ -1832,31 +1832,42 @@ test('Pembelian keeps only Daftar, Penerimaan and Retur tabs; Buat PO is a heade
   assert.match(returnTab, /data-act="new-po"/);
 });
 
-test('Pembayaran has Piutang, Hutang, Masuk and Keluar tabs with supplier bills and payment history', () => {
+test('Pembayaran has Pembayaran Masuk (piutang customer) and Pembayaran Keluar (hutang supplier) tabs', () => {
   const db = buildSeed({ dataset: 'main' });
   const manager = db.users.find((u) => u.role === 'manager');
   const ctx = {
     db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
     dataset: 'main', route: { name: 'pembayaran', id: null, query: {} },
   };
-  const piutang = paymentsView.render(ctx);
-  const tabs = [...piutang.matchAll(/data-pay-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['piutang', 'hutang', 'masuk', 'keluar']);
-  for (const label of ['Piutang Usaha', 'Hutang Usaha', 'Pembayaran Masuk', 'Pembayaran Keluar']) {
-    assert.ok(piutang.includes(label), `tab ${label} missing`);
+  const masuk = paymentsView.render(ctx);
+  const tabs = [...masuk.matchAll(/data-pay-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['masuk', 'keluar']);
+  for (const label of ['Pembayaran Masuk', 'Pembayaran Keluar']) {
+    assert.ok(masuk.includes(label), `tab ${label} missing`);
   }
-  assert.match(piutang, /Piutang usaha/);
-
-  const hutang = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'hutang' } } });
-  assert.match(hutang, /Hutang usaha/);
-  assert.match(hutang, /data-pay="SINV-/);
-  const masuk = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'masuk' } } });
-  assert.match(masuk, /Pembayaran masuk/);
-  assert.match(masuk, /Riwayat pembayaran masuk/);
+  assert.match(masuk, /Daftar Piutang Customer/);
+  assert.match(masuk, /Total Piutang/);
+  assert.match(masuk, /Sisa Piutang/);
+  assert.match(masuk, /data-pay-invoice=/);
+  assert.match(masuk, /data-act="record-payment"/);
+  assert.match(masuk, /Catat Pembayaran/);
+  assert.match(masuk, /data-pay-search="masuk"/);
+  assert.match(masuk, /data-export-pay="masuk"/);
+  assert.match(masuk, /Riwayat Pembayaran Masuk/);
   assert.match(masuk, /data-edit-payment=/);
-  const keluar = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: 'keluar' } } });
-  assert.match(keluar, /Pembayaran keluar/);
-  assert.match(keluar, /Riwayat pembayaran keluar/);
+
+  for (const legacy of ['piutang', 'masuk']) {
+    const html = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: legacy } } });
+    assert.match(html, /Daftar Piutang Customer/);
+  }
+  for (const legacy of ['keluar', 'hutang', 'tagihan']) {
+    const html = paymentsView.render({ ...ctx, route: { name: 'pembayaran', id: null, query: { tab: legacy } } });
+    assert.match(html, /Daftar Hutang Supplier/);
+    assert.match(html, /Total Hutang/);
+    assert.match(html, /Riwayat Pembayaran Keluar/);
+    assert.match(html, /data-pay="SINV-/);
+    assert.match(html, /data-pay-search="keluar"/);
+  }
 });
 
 test('Pengiriman has Daftar and Riwayat tabs with Buat Pengiriman header button', () => {

@@ -1,9 +1,9 @@
-# PRD - Lavishome v2.55.0
+# PRD - Lavishome v2.56.0
 
 **Product:** Lavishome - curtain & textile inventory management
 **Company model:** two PT companies (Jakarta and Bali) with shared supplier master
 **Locale:** Indonesian default UI + English toggle, IDR, Asia/Jakarta
-**Version:** 2.55.0 (schema 25)
+**Version:** 2.56.0 (schema 25)
 **Status:** interactive demo complete (browser-only); reference API with optional PostgreSQL store built, UI not yet wired
 **Date:** 9 November 2026
 **Related:** [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) · [README.md](./README.md) · [CHANGELOG.md](./CHANGELOG.md)
@@ -820,7 +820,7 @@ Statuses refer to the automated suite in `tests/` and browser verification on 7 
 | AC-177 | Business Transactions order is Pembelian, Penjualan, Pembayaran, Pengiriman, Proyek; Pembelian has tabs Daftar, Buat (inline form), Penerimaan, Retur, Internal, Pengiriman Impor, Tagihan | Pass |
 | AC-178 | Penjualan has tabs Daftar, Pengambilan Barang, Retur, Buku Sample with Buat faktur as a page-header button; supplier and customer returns support partial quantities, update bills/receivables and stock, and picking status is tracked with link to Tugas Operasi | Pass |
 | AC-179 | Pembelian shows only Daftar, Penerimaan, and Retur tabs; Buat PO is a header button and legacy tab queries resolve to Daftar | Pass |
-| AC-180 | Pembayaran has Piutang Usaha, Hutang Usaha, Pembayaran Masuk, Pembayaran Keluar tabs; supplier bills live under Hutang Usaha and `#/pembelian?tab=tagihan` redirects there | Pass |
+| AC-180 | Pembayaran has Pembayaran Masuk and Pembayaran Keluar tabs; Masuk shows Daftar Piutang Customer with search/status/export/Bayar; Keluar shows Daftar Hutang Supplier with search/status/export/Bayar; Catat Pembayaran header button opens picker for active tab; `#/pembelian?tab=tagihan` redirects to Keluar | Pass |
 | AC-181 | Pengiriman has Daftar Pengiriman and Riwayat Pengiriman tabs; Buat Pengiriman is a header button opening the invoice picker | Pass |
 | AC-182 | Proyek is absent from sidebar and `#/proyek` redirects to Dashboard; Settings Data shows the read-only internal & import archive | Pass |
 | AC-93 | JNE accepts REG/YES/OKS only; an invalid service is rejected on create and update; AWB photo and ETA persist | Pass |

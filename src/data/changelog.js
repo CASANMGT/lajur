@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '2.56.0',
+    date: '2026-12-17',
+    name: 'Pembayaran Masuk & Keluar',
+    items: [
+      'Halaman Pembayaran kini punya 2 tab: Pembayaran Masuk (piutang customer) dan Pembayaran Keluar (hutang supplier).',
+      'Pembayaran Masuk menampilkan kartu Total Piutang, Sudah Diterima, Sisa Piutang, Jatuh Tempo dan tabel Daftar Piutang Customer dengan pencarian, filter status, Export CSV, dan tombol Bayar.',
+      'Pembayaran Keluar menampilkan kartu Total Hutang, Sudah Dibayar, Sisa Hutang, Jatuh Tempo dan tabel Daftar Hutang Supplier dengan pencarian, filter status, Export CSV, dan tombol Bayar.',
+      'Tombol Catat Pembayaran ada di header halaman dan membuka pilihan faktur/tagihan lalu form pembayaran sesuai tab aktif.',
+      'Riwayat pembayaran masuk dan keluar tetap tersedia di bawah tabel utama.',
+    ],
+  },
+  {
     version: '2.55.0',
     date: '2026-12-17',
     name: 'Pembayaran 4 Tab, Pengiriman Rapi, Proyek Disembunyikan',

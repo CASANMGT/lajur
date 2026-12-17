@@ -489,11 +489,14 @@ export function createSupplierInvoice(db, {
 }) {
   const rate = currency === 'IDR' ? 1 : Number(fxRate || 1);
   const idr = money(amount);
+  const billDate = date ?? todayJakarta();
   const bill = {
     id: nextId(db, 'supplierInvoice', 'SINV', 4),
     supplierId,
     poId,
     receiptId,
+    date: billDate,
+    dueDate: dueDate ?? addDaysLocal(billDate, 30),
     currency,
     fxRate: rate,
     amount: idr,
@@ -536,7 +539,8 @@ export function payablesAging(db, today = todayJakarta()) {
   for (const bill of db.supplierInvoices) {
     const outstanding = bill.amount - bill.paid;
     if (outstanding <= 0) continue;
-    const age = Math.max(0, daysBetween(bill.dueDate, today));
+    const due = bill.dueDate ?? bill.date ?? bill.createdAt?.slice(0, 10) ?? today;
+    const age = Math.max(0, daysBetween(due, today));
     const bucket = age === 0 ? 'current' : age <= 30 ? 'd1_30' : age <= 60 ? 'd31_60' : age <= 90 ? 'd61_90' : 'over90';
     buckets[bucket] += outstanding;
     items.push({ bill, outstanding, daysLate: age, bucket });

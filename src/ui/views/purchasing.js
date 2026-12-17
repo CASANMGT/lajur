@@ -346,7 +346,7 @@ function renderPoDetail(ctx) {
               <td>${esc(r.date)}</td>
               <td>${esc(warehouseOf(db, r.warehouseId)?.code)}</td>
               ${showMoney ? `<td class="num">${fmt.money(r.total)}</td>` : ''}
-              ${showMoney && advanced ? `<td>${r.supplierInvoiceId ? `<a class="mono xs" href="#/pembayaran?tab=hutang">${esc(r.supplierInvoiceId)}</a>` : '—'}</td>` : ''}
+              ${showMoney && advanced ? `<td>${r.supplierInvoiceId ? `<a class="mono xs" href="#/pembayaran?tab=keluar">${esc(r.supplierInvoiceId)}</a>` : '—'}</td>` : ''}
             </tr>`).join('')}</tbody>
           </table></div>` : `<div class="empty" style="padding:24px">${icon('truck')}<strong>Belum diterima</strong><p>Terima sebagian atau lengkap saat barang tiba.</p></div>`}
         </section>
