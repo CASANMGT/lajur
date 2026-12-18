@@ -30,6 +30,7 @@ const VIEW_LOADERS = {
   proyek: () => import('./views/projects.js'),
   pelanggan: () => import('./views/customers.js'),
   pemasok: () => import('./views/suppliers.js'),
+  'buku-sample': () => import('./views/samples.js'),
   sampel: () => import('./views/samples.js'),
   katalog: () => import('./views/catalog.js'),
   scan: () => import('./views/scan.js'),
@@ -347,7 +348,19 @@ export async function renderApp() {
     return;
   }
   if (route.name === 'sampel') {
-    window.location.hash = '#/penjualan?tab=sampel';
+    window.location.hash = '#/buku-sample';
+    return;
+  }
+  if (route.name === 'penjualan' && ['sampel', 'sample', 'buku-sample'].includes(route.query?.tab)) {
+    window.location.hash = '#/buku-sample';
+    return;
+  }
+  if (route.name === 'master' && ['sampel', 'sample', 'buku-sample', 'buku'].includes(route.query?.tab)) {
+    window.location.hash = '#/buku-sample';
+    return;
+  }
+  if (route.name === 'stok' && ['sample', 'sampel', 'buku-sample'].includes(route.query?.tab)) {
+    window.location.hash = '#/buku-sample';
     return;
   }
   if (route.name === 'proyek') {

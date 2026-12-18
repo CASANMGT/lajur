@@ -28,6 +28,7 @@ import { buildSupplierPlanFromRows, importSupplierPlan } from '../src/domain/sup
 import * as suppliersView from '../src/ui/views/suppliers.js';
 import * as masterView from '../src/ui/views/master.js';
 import * as inventoryView from '../src/ui/views/inventory.js';
+import * as samplesView from '../src/ui/views/samples.js';
 import * as settingsView from '../src/ui/views/settings.js';
 import * as salesView from '../src/ui/views/sales.js';
 import * as purchasingView from '../src/ui/views/purchasing.js';
@@ -1219,8 +1220,9 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
 
   const warehouseOps = NAV[2].items[0];
   assert.equal(warehouseOps.label, 'Operasional Gudang');
-  assert.deepEqual(warehouseOps.children.slice(0, 3).map((c) => c.label), ['Stok & Roll', 'Pergerakan Stok', 'Tugas Operasi']);
-  assert.equal(warehouseOps.children[1].id, 'pergerakan');
+  assert.deepEqual(warehouseOps.children.slice(0, 4).map((c) => c.label), ['Stok & Roll', 'Buku Sample', 'Pergerakan Stok', 'Tugas Operasi']);
+  assert.equal(warehouseOps.children[1].id, 'buku-sample');
+  assert.equal(warehouseOps.children[2].id, 'pergerakan');
 
   const business = NAV[3].items[0];
   assert.equal(business.label, 'Business Transactions');
@@ -1244,9 +1246,12 @@ test('sidebar uses consistent collapsible folders for master, warehouse, transac
     assert.ok(managerIds.has(legacy), `route ${legacy} missing from menu`);
   }
   assert.equal(managerIds.has('sampel'), false);
+  assert.equal(managerIds.has('buku-sample'), true);
   assert.equal(managerIds.has('pesanan'), false);
   assert.equal(managerIds.has('proyek'), false);
   assert.equal(canAccess('operator', 'pergerakan'), true);
+  assert.equal(canAccess('operator', 'buku-sample'), true);
+  assert.equal(canAccess('sales', 'buku-sample'), true);
   assert.equal(canAccess('sales', 'pergerakan'), true);
   assert.equal(canAccess('operator', 'master'), false);
 
@@ -1649,7 +1654,7 @@ test('parent product stays one per collection and syncs variants on collection e
   assert.equal(db.skus.find((s) => s.id === variant.id).clothType, 'Dimout');
 });
 
-test('Produk & Varian combines parent products and variants in one hierarchy with Buku Sample tab', () => {
+test('Produk & Varian combines parent products and variants without Buku Sample tab', () => {
   const db = buildSeed({ dataset: 'main' });
   const base = { db, role: 'manager', companyId: 'co-jkt', user: MGR, ui: { warehouseId: 'wh-jkt' }, dataset: 'main' };
   const produk = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'produk' } } });
@@ -1664,9 +1669,11 @@ test('Produk & Varian combines parent products and variants in one hierarchy wit
   assert.match(produk, /data-edit-collection-card=/);
   assert.match(produk, /data-variant-search=/);
   assert.match(produk, /href="#\/stok\?sku=/);
-  assert.deepEqual([...produk.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]), ['produk', 'sampel']);
+  assert.doesNotMatch(produk, /data-tab=/);
+  assert.deepEqual([...produk.matchAll(/data-prod-group="([^"]+)"/g)].map((m) => m[1]).filter((v, i, a) => a.indexOf(v) === i), ['all', 'kain-utuh', 'lainnya']);
+  assert.match(produk, /Total Varian/);
   assert.match(produk, /Produk &amp; Varian|Produk & Varian/);
-  assert.match(produk, /Buku Sample/);
+  assert.doesNotMatch(produk, /Buku Sample/);
   assert.doesNotMatch(produk, /Spare Part|Katalog/);
   assert.match(produk, /prod-hier-product/);
   assert.doesNotMatch(produk, /prod-hier-product" open/);
@@ -1685,10 +1692,9 @@ test('Produk & Varian combines parent products and variants in one hierarchy wit
   const legacyVarian = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'varian' } } });
   assert.match(legacyVarian, /prod-hier-product/);
   assert.doesNotMatch(legacyVarian, /data-tab="varian"/);
-  const sampel = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'sampel' } } });
-  assert.match(sampel, /<h2>Buku Sample<\/h2>/);
-  assert.match(sampel, /Luna/);
-  assert.match(sampel, /Buka Buku Sample/);
+  const legacySample = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'sampel' } } });
+  assert.match(legacySample, /<h1>Produk &amp; Varian<\/h1>/);
+  assert.doesNotMatch(legacySample, /<h2>Buku Sample<\/h2>/);
   const fallbackPart = masterView.render({ ...base, route: { name: 'master', id: null, query: { tab: 'part' } } });
   assert.match(fallbackPart, /prod-hier-product/);
   assert.doesNotMatch(fallbackPart, /data-tab="part"/);
@@ -1733,7 +1739,7 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   };
   const html = inventoryView.render(ctx);
   assert.match(html, /Stok Barang \(Rekap\)/);
-  assert.match(html, /Stok Sample \(Buku Sample\)/);
+  assert.doesNotMatch(html, /Stok Sample \(Buku Sample\)/);
   assert.match(html, /Riwayat Aktivitas/);
   assert.match(html, /Tambah Roll/);
   assert.match(html, /Terima Barang/);
@@ -1760,11 +1766,9 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.equal(lunaVariants[0], expectedFirstLuna, 'varian harus urut stok fisik terbesar lebih dulu');
   assert.match(html, /RL-0014/);
 
-  const sampleHtml = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'sample' } } });
-  assert.match(sampleHtml, /Stok Sample \(Buku Sample\)/);
-  assert.match(sampleHtml, /Showroom Jakarta/);
-  assert.match(sampleHtml, /Luna/);
-  assert.match(sampleHtml, /Nova/);
+  const sampleFallback = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'sample' } } });
+  assert.match(sampleFallback, /Stok Barang \(Rekap\)/);
+  assert.doesNotMatch(sampleFallback, /Stok Sample \(Buku Sample\)/);
 
   const historyHtml = inventoryView.render({ ...ctx, route: { name: 'stok', id: null, query: { tab: 'riwayat' } } });
   assert.match(historyHtml, /Riwayat Aktivitas/);
@@ -1773,7 +1777,7 @@ test('Stok & Roll rekap sorts collection, type, variant by physical stock and on
   assert.match(historyHtml, /data-act="stock-more"/);
 });
 
-test('Penjualan has Daftar, Picking, Retur and Buku Sample tabs with Buat faktur as a header button', () => {
+test('Penjualan has Daftar, Picking and Retur tabs with Buat faktur as a header button', () => {
   const db = buildSeed({ dataset: 'main' });
   const manager = db.users.find((u) => u.role === 'manager');
   const ctx = {
@@ -1782,10 +1786,11 @@ test('Penjualan has Daftar, Picking, Retur and Buku Sample tabs with Buat faktur
   };
   const invoices = salesView.render(ctx);
   const tabKeys = [...invoices.matchAll(/data-sales-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabKeys, ['daftar', 'picking', 'retur', 'sample']);
-  for (const label of ['Daftar Penjualan', 'Pengambilan Barang', 'Retur Penjualan', 'Buku Sample']) {
+  assert.deepEqual(tabKeys, ['daftar', 'picking', 'retur']);
+  for (const label of ['Daftar Penjualan', 'Pengambilan Barang', 'Retur Penjualan']) {
     assert.ok(invoices.includes(label), `tab ${label} missing`);
   }
+  assert.ok(!invoices.includes('Buku Sample'));
   assert.ok(!invoices.includes('Buat Penjualan'));
   assert.match(invoices, /data-act="new-invoice"/);
   assert.doesNotMatch(invoices, /data-invoice-inline-form/);
@@ -1808,15 +1813,65 @@ test('Penjualan has Daftar, Picking, Retur and Buku Sample tabs with Buat faktur
   assert.match(returnTab, /data-act="new-invoice"/);
   assert.match(returnTab, /RET-0001/);
 
-  const sampleTab = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'sampel' } } });
-  assert.match(sampleTab, /<h1>Buku Sample<\/h1>/);
-  assert.match(sampleTab, /Buku sample pabrik/);
-  assert.match(sampleTab, /Katalog &amp; stok buku sample|Katalog & stok buku sample/);
-  assert.match(sampleTab, /data-act="procure-sample"/);
-  assert.match(sampleTab, /data-act="new-invoice"/);
+  const sampleFallback = salesView.render({ ...ctx, route: { name: 'penjualan', id: null, query: { tab: 'sampel' } } });
+  assert.match(sampleFallback, /<h1>Daftar penjualan<\/h1>/);
+  assert.doesNotMatch(sampleFallback, /data-sales-tab="sample"/);
+  assert.doesNotMatch(sampleFallback, /Katalog &amp; stok buku sample|Katalog & stok buku sample/);
   const settings = settingsView.render({ ...ctx, route: { name: 'pengaturan', id: null, query: { tab: 'preferensi' } } });
   assert.doesNotMatch(settings, /name="salesOrder"/);
   assert.doesNotMatch(settings, /pesanan penjualan/i);
+});
+
+test('Buku Sample is one dedicated workspace with catalog, variants, kits, requests and deposits', () => {
+  const db = buildSeed({ dataset: 'main' });
+  const manager = db.users.find((u) => u.role === 'manager');
+  const base = {
+    db, role: 'manager', companyId: 'co-jkt', user: manager, ui: { warehouseId: 'wh-jkt' },
+    dataset: 'main', route: { name: 'buku-sample', id: null, query: {} },
+  };
+  const html = samplesView.render(base);
+  assert.match(html, /<h1>Buku Sample<\/h1>/);
+  assert.match(html, /data-sample-tab="katalog"/);
+  assert.match(html, /data-sample-tab="pelanggan"/);
+  assert.match(html, /data-sample-tab="permintaan"/);
+  assert.match(html, /data-sample-tab="deposit"/);
+  assert.match(html, /Stok &amp; Katalog/);
+  assert.match(html, /Buku Pelanggan/);
+  assert.match(html, /Buat Buku Sample/);
+  assert.match(html, /Tambah Stok/);
+  assert.match(html, /data-sample-row/);
+  assert.match(html, /data-sample-detail="col-luna"/);
+  assert.match(html, /2 varian/);
+  assert.match(html, /Showroom Jakarta/);
+  assert.match(html, /data-give-stock="SS-0001"/);
+  assert.match(html, /data-add-stock="col-luna"/);
+  assert.doesNotMatch(html, /Tambah Produk/);
+  const pelanggan = samplesView.render({ ...base, route: { name: 'buku-sample', id: null, query: { tab: 'pelanggan' } } });
+  assert.match(pelanggan, /Buku Sample Pelanggan/);
+  assert.match(pelanggan, /Buat Buku Sample/);
+
+  const afterBook = buildSeed({ dataset: 'main' });
+  const book = createSampleBook(afterBook, {
+    name: 'Buku Sample QA',
+    customerId: 'CUS-0002',
+    items: [{ stockId: afterBook.sampleStocks.find((s) => s.collectionId === 'col-luna').id }],
+    user: manager,
+  });
+  const withBook = samplesView.render({ ...base, db: afterBook, route: { name: 'buku-sample', id: null, query: { tab: 'pelanggan' } } });
+  assert.ok(withBook.includes(book.id));
+  assert.match(withBook, /Buku Sample QA/);
+  assert.match(withBook, /Siap diberikan/);
+  assert.match(withBook, /data-give-book=/);
+  assert.match(withBook, /data-link-book=/);
+
+  const req = samplesView.render({ ...base, route: { name: 'buku-sample', id: null, query: { tab: 'permintaan' } } });
+  assert.match(req, /Permintaan sample antar-PT/);
+  const dep = samplesView.render({ ...base, route: { name: 'buku-sample', id: null, query: { tab: 'deposit' } } });
+  assert.match(dep, /Deposit pelanggan/);
+  const operatorView = samplesView.render({ ...base, role: 'operator', user: db.users.find((u) => u.role === 'operator') });
+  assert.match(operatorView, /Tambah Stok/);
+  assert.doesNotMatch(operatorView, /data-give-stock=/);
+  assert.doesNotMatch(operatorView, /Buat Buku Sample/);
 });
 
 test('Pembelian keeps only Daftar, Penerimaan and Retur tabs; Buat PO is a header button', () => {

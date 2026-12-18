@@ -7,7 +7,7 @@ import {
   rollAncestors, rollDescendants, rollHierarchy, rollTrail, skuStockByWarehouse,
   stockOfferLines, stockSummary, summarizeRolls,
 } from '../../domain/inventory.js';
-import { pageHead, statCard, warehouseOf, can, roleHint, movementRow, warehouseOptions, listToolbar } from './common.js';
+import { pageHead, statCard, warehouseOf, can, roleHint, movementRow, listToolbar } from './common.js';
 import { settingsOf } from '../../domain/settings.js';
 import { STOCK_SYNC_META, stockPlanUrl, stockSyncSummary, syncImportedStock } from '../../domain/stock-sync.js';
 import { buildStockPlanFromRows } from '../../domain/stock-plan.js';
@@ -367,49 +367,6 @@ function rekapInner(ctx) {
     </details>`).join('')}</div>`;
 }
 
-function sampleStockPanel(ctx) {
-  const { db } = ctx;
-  const collections = (db.collections ?? []).filter((c) => !['cat-part', 'cat-motor'].includes(c.categoryId));
-  const rows = collections.map((collection) => {
-    const stock = (db.sampleStocks ?? []).find((s) => s.collectionId === collection.id && !s.deletedAt);
-    const qty = Number(stock?.qty) || 0;
-    const minQty = stock?.minQty ?? collection.sampleMin ?? 0;
-    return { collection, stock, qty, minQty };
-  });
-  const totalQty = rows.reduce((sum, row) => sum + row.qty, 0);
-  return `
-    <div class="kpi-strip cols-3">
-      ${statCard({ label: 'Koleksi sample', value: String(rows.length), meta: 'Buku sample per koleksi', iconName: 'book' })}
-      ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs di semua gudang', tone: 'accent' })}
-      ${statCard({ label: 'Perlu restock', value: String(rows.filter((r) => r.qty <= r.minQty).length), meta: 'Stok di bawah minimum', tone: rows.some((r) => r.qty <= r.minQty) ? 'warn' : '' })}
-    </div>
-    <div class="notice notice-info u-da12f285">${icon('book')}<div>Stok sample dikelola per koleksi di <strong>Master Data → Produk &amp; Varian → Buku Sample</strong>. Distribusi dan konversi ada di <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a>.</div></div>
-    <section class="card">
-      <div class="card-head"><div><h2>Stok Sample (Buku Sample)</h2><p>Stok buku sample dari pabrik — tidak memotong roll.</p></div><a class="btn btn-sm" href="#/penjualan?tab=sampel">Buka Buku Sample</a></div>
-      <div class="table-wrap"><table class="data">
-        <thead><tr><th>Koleksi</th><th>Tipe kain</th><th class="num">Stok</th><th class="num">Harga sample</th><th class="num">Deposit</th><th>Gudang / lokasi</th><th class="num">Minimum</th><th>Status</th></tr></thead>
-        <tbody>${rows.map(({ collection, stock, qty, minQty }) => {
-          const wh = stock ? byId(db.warehouses, stock.warehouseId) : null;
-          const price = stock?.samplePrice ?? collection.samplePrice ?? 0;
-          const deposit = stock?.sampleDeposit ?? collection.sampleDeposit ?? 0;
-          const status = qty <= 0
-            ? badge('Habis', 'danger', { dot: false })
-            : qty <= minQty ? badge('Perlu restock', 'warn', { dot: false }) : badge('Tersedia', 'ok', { dot: false });
-          return `<tr>
-            <td><strong>${esc(collection.name)}</strong><div class="xs muted">${esc(collection.motive || collection.clothType || '—')}</div></td>
-            <td>${esc(collection.clothType || '—')}</td>
-            <td class="num strong">${fmt.pcs(qty)} pcs</td>
-            <td class="num">${fmt.money(price)}</td>
-            <td class="num">${fmt.money(deposit)}</td>
-            <td class="small">${wh ? `${esc(wh.code)} · ${esc(stock?.location || wh.name)}` : '<span class="muted">—</span>'}</td>
-            <td class="num">${fmt.pcs(minQty)} pcs</td>
-            <td>${status}</td>
-          </tr>`;
-        }).join('') || '<tr><td colspan="8" class="muted">Belum ada koleksi sample.</td></tr>'}</tbody>
-      </table></div>
-    </section>`;
-}
-
 function collectionsInner(ctx) {
   const { db, ui } = ctx;
   const filtered = db.rolls.filter((r) => matches(db, r, { whId: ui.warehouseId }));
@@ -574,9 +531,7 @@ export function render(ctx) {
   if (requestedSku && byId(db.skus, requestedSku)) filters.sku = requestedSku;
   else if (!requestedSku) filters.sku = '';
   const requestedTab = ctx.route.query?.tab;
-  stockTab = (requestedTab === 'sample' || requestedTab === 'sampel')
-    ? 'sample'
-    : (requestedTab === 'riwayat' || requestedTab === 'activity') ? 'riwayat' : 'barang';
+  stockTab = (requestedTab === 'riwayat' || requestedTab === 'activity') ? 'riwayat' : 'barang';
   const collections = db.collections.filter((c) => c.id !== 'col-rel' && c.id !== 'col-motor');
   const clothTypes = [...new Set([
     ...collections.map((c) => c.clothType),
@@ -601,9 +556,8 @@ export function render(ctx) {
         <a class="btn" href="#/pembelian?tab=penerimaan">${icon('truck')} Terima Barang</a>
         ${can(role, 'stock.add') ? `<button class="btn" type="button" data-act="adjust-stock">${icon('settings')} Penyesuaian Stok</button>` : ''}
         ${moreMenu}`;
-  const sampleActions = `<a class="btn btn-primary" href="#/penjualan?tab=sampel">${icon('book')} Buka Buku Sample</a>${moreMenu}`;
   const historyActions = `<a class="btn" href="#/pergerakan">${icon('route')} Buka Pergerakan Stok</a>${moreMenu}`;
-  const actions = stockTab === 'sample' ? sampleActions : stockTab === 'riwayat' ? historyActions : barangActions;
+  const actions = stockTab === 'riwayat' ? historyActions : barangActions;
   return `
     ${pageHead({
       eyebrow: 'Persediaan',
@@ -613,10 +567,9 @@ export function render(ctx) {
     })}
     <div class="tabs" role="tablist" aria-label="Tampilan stok">
       <button class="tab" type="button" role="tab" data-stock-tab="barang" aria-selected="${stockTab === 'barang'}">Stok Barang (Rekap)</button>
-      <button class="tab" type="button" role="tab" data-stock-tab="sample" aria-selected="${stockTab === 'sample'}">Stok Sample (Buku Sample)</button>
       <button class="tab" type="button" role="tab" data-stock-tab="riwayat" aria-selected="${stockTab === 'riwayat'}">Riwayat Aktivitas</button>
     </div>
-    ${stockTab === 'sample' ? sampleStockPanel(ctx) : stockTab === 'riwayat' ? activityHistoryPanel(ctx) : `
+    ${stockTab === 'riwayat' ? activityHistoryPanel(ctx) : `
     ${synced
       ? `<div class="notice notice-teal u-da12f285">${icon('checkCircle')}<div><strong>Stok ${esc(synced.date)} sudah disinkronkan.</strong> ${Number(synced.rolls).toLocaleString('id-ID')} roll · ${Number(synced.metres).toLocaleString('id-ID')} m · ${synced.samples} sample · ${synced.archivedRolls} roll lama diarsipkan. Sumber: ${esc(synced.source)}.</div></div>`
       : canSync
@@ -934,9 +887,8 @@ export function mount(ctx) {
   };
 
   document.querySelectorAll('[data-stock-tab]').forEach((btn) => btn.addEventListener('click', () => {
-    stockTab = btn.dataset.stockTab;
-    const hash = stockTab === 'sample' ? '#/stok?tab=sample' : stockTab === 'riwayat' ? '#/stok?tab=riwayat' : '#/stok';
-    history.replaceState(null, '', hash);
+    stockTab = btn.dataset.stockTab === 'riwayat' ? 'riwayat' : 'barang';
+    history.replaceState(null, '', stockTab === 'riwayat' ? '#/stok?tab=riwayat' : '#/stok');
     ctx.store.emit();
   }));
   const moreBtn = document.querySelector('[data-act="stock-more"]');

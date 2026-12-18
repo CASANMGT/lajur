@@ -30,7 +30,6 @@ import { openDeliveryPrint } from './delivery-print.js';
 import { RETURN_STATUS } from '../labels.js';
 import { bindProofPreview, bindPasteProof, readProofImage } from './payment-proof.js';
 import { mapPlaceholderHtml, syncMapBox } from './map-embed.js';
-import { renderTab as renderSamplesTab, mountTab as mountSamplesTab } from './samples.js';
 
 let statusFilter = 'all';
 let salesSearch = '';
@@ -42,9 +41,8 @@ const SALES_TAB_LIST = [
   ['daftar', 'Daftar Penjualan'],
   ['picking', 'Pengambilan Barang'],
   ['retur', 'Retur Penjualan'],
-  ['sample', 'Buku Sample'],
 ];
-const SALES_TAB_ALIASES = { faktur: 'daftar', buat: 'daftar', sampel: 'sample', 'buku-sample': 'sample' };
+const SALES_TAB_ALIASES = { faktur: 'daftar', buat: 'daftar' };
 
 function salesTabsHtml(active) {
   return `<div class="tabs" role="tablist" aria-label="Penjualan">
@@ -62,21 +60,10 @@ export function render(ctx) {
   const query = ctx.route.query ?? {};
   let requestedTab = query.tab;
   if (requestedTab && SALES_TAB_ALIASES[requestedTab]) requestedTab = SALES_TAB_ALIASES[requestedTab];
-  if (requestedTab && SALES_TAB_LIST.some(([k]) => k === requestedTab)) salesTab = requestedTab;
-  if (!SALES_TAB_LIST.some(([k]) => k === salesTab)) salesTab = 'daftar';
-
-  if (salesTab === 'sample') {
-    return `
-      ${pageHead({
-        eyebrow: 'Penjualan',
-        title: 'Buku Sample',
-        sub: 'Buku sample pabrik per koleksi, distribusi ke pelanggan, konversi ke faktur, dan deposit — terhubung dengan Penjualan.',
-        actions: `${can(role, 'sample.create') ? `<button class="btn btn-primary" type="button" data-act="procure-sample">${icon('plus')} Buku sample pabrik</button>` : ''}
-          ${can(role, 'invoice.create') ? `<button class="btn" type="button" data-act="new-invoice">${icon('plus')} Buat faktur</button>` : ''}`,
-      })}
-      ${salesTabsHtml('sample')}
-      ${renderSamplesTab(ctx)}`;
+  if (requestedTab) {
+    salesTab = SALES_TAB_LIST.some(([k]) => k === requestedTab) ? requestedTab : 'daftar';
   }
+  if (!SALES_TAB_LIST.some(([k]) => k === salesTab)) salesTab = 'daftar';
 
   if (salesTab === 'picking') return renderPickingTab(ctx);
   if (salesTab === 'retur') return renderReturnsTab(ctx);
@@ -1606,7 +1593,7 @@ export function mount(ctx) {
   document.querySelectorAll('[data-sales-tab]').forEach((btn) => btn.addEventListener('click', () => {
     const next = SALES_TAB_LIST.some(([k]) => k === btn.dataset.salesTab) ? btn.dataset.salesTab : 'daftar';
     salesTab = next;
-    history.replaceState(null, '', next === 'daftar' ? '#/penjualan' : `#/penjualan?tab=${next === 'sample' ? 'sampel' : next}`);
+    history.replaceState(null, '', next === 'daftar' ? '#/penjualan' : `#/penjualan?tab=${next}`);
     ctx.store.emit();
   }));
   document.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => {
@@ -1620,10 +1607,6 @@ export function mount(ctx) {
     openInvoice(ctx, null, 'invoice', { internalCompanyId: other.id, sellerCompanyId: ctx.companyId });
   }));
 
-  if (salesTab === 'sample') {
-    mountSamplesTab(ctx);
-    return;
-  }
   if (salesTab === 'picking') {
     document.querySelectorAll('[data-pick-filter]').forEach((btn) => btn.addEventListener('click', () => {
       pickFilter = btn.dataset.pickFilter;

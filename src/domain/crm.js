@@ -322,6 +322,7 @@ export function procureSampleStock(db, {
     };
     db.sampleStocks.push(stock);
   }
+  const previousWarehouseId = stock.warehouseId;
   stock.companyId = companyId;
   stock.warehouseId = targetWarehouseId;
   const previousQty = Number(stock.qty) || 0;
@@ -334,9 +335,11 @@ export function procureSampleStock(db, {
   stock.sampleDeposit = collection.sampleDeposit ?? stock.sampleDeposit ?? 0;
   stock.minQty = collection.sampleMin ?? stock.minQty ?? 1;
   if (warehouseId) stock.warehouseId = warehouseId;
-  stock.location = String(location ?? '').trim()
-    || byId(db.warehouses, stock.warehouseId)?.name
-    || stock.location;
+  const cleanLocation = String(location ?? '').trim();
+  if (cleanLocation) stock.location = cleanLocation;
+  else if (!stock.location || previousWarehouseId !== targetWarehouseId) {
+    stock.location = warehouse?.name || stock.location || 'Gudang Pusat Jakarta';
+  }
   if (photo) stock.photo = String(photo);
   stock.updatedAt = isoNow();
   stock.procurements = stock.procurements ?? [];

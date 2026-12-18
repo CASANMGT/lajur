@@ -28,10 +28,10 @@ import * as catalog from '../src/ui/views/catalog.js';
 import * as guide from '../src/ui/views/guide.js';
 
 const db = buildSeed({ dataset: 'main' });
-const views = { ringkasan: dashboard, tugas: tasks, produksi: production, stok: inventory, pergerakan: movements, transfer: transfers, pembelian: purchasing, pengiriman: deliveries, penjualan: sales, pesanan: orders, proyek: projects, pelanggan: customers, pemasok: suppliers, sampel: samples, katalog: catalog, opname, laporan: reports, master, pengaturan: settings, panduan: guide, simulasi: simulation };
+const views = { ringkasan: dashboard, tugas: tasks, produksi: production, stok: inventory, pergerakan: movements, transfer: transfers, pembelian: purchasing, pengiriman: deliveries, penjualan: sales, pesanan: orders, proyek: projects, pelanggan: customers, pemasok: suppliers, 'buku-sample': samples, katalog: catalog, opname, laporan: reports, master, pengaturan: settings, panduan: guide, simulasi: simulation };
 const samplesById = {
   ringkasan: null, tugas: null, produksi: null, stok: 'RL-0001', pergerakan: null, transfer: 'TRF-0001', pembelian: 'PO-0001', pengiriman: null, penjualan: 'INV-0003',
-  pesanan: 'SO-0002', proyek: 'PRJ-001', pelanggan: 'CUS-0002', pemasok: 'SUP-001', sampel: null, katalog: null, opname: 'OPN-001', laporan: null, master: null, pengaturan: null, panduan: null, simulasi: null,
+  pesanan: 'SO-0002', proyek: 'PRJ-001', pelanggan: 'CUS-0002', pemasok: 'SUP-001', 'buku-sample': null, katalog: null, opname: 'OPN-001', laporan: null, master: null, pengaturan: null, panduan: null, simulasi: null,
 };
 
 let failed = 0;
@@ -48,7 +48,7 @@ function ctxFor(route, role) {
 }
 
 for (const [name, id] of Object.entries(samplesById)) {
-  const roles = ['ringkasan', 'tugas', 'sampel'].includes(name) ? ['manager', 'operator', 'sales'] : ['manager'];
+  const roles = ['ringkasan', 'tugas', 'buku-sample'].includes(name) ? ['manager', 'operator', 'sales'] : ['manager'];
   for (const role of roles) {
     const route = { name, id, query: {} };
     try {
@@ -77,24 +77,26 @@ try {
   const inactiveHtml = suppliers.render(ctxFor({ name: 'pemasok', id: 'SUP-007', query: {} }, 'manager'));
   if (!inactiveHtml.includes('Supplier nonaktif')) throw new Error('detail supplier nonaktif tidak menampilkan peringatan');
   console.log('ok   pemasok detail nonaktif', `${inactiveHtml.length}b`);
-  for (const tab of ['produk', 'sampel']) {
-    const html = master.render(ctxFor({ name: 'master', id: null, query: { tab } }, 'manager'));
-    if (!html || html.length < 300) throw new Error(`tab master ${tab} render terlalu pendek`);
-    console.log('ok   master tab', tab, `${html.length}b`);
-  }
-  const sampleStock = inventory.render(ctxFor({ name: 'stok', id: null, query: { tab: 'sample' } }, 'manager'));
-  if (!sampleStock.includes('Stok Sample (Buku Sample)')) throw new Error('tab stok sample tidak lengkap');
-  console.log('ok   stok sample tab', `${sampleStock.length}b`);
+  const masterHtml = master.render(ctxFor({ name: 'master', id: null, query: { tab: 'produk' } }, 'manager'));
+  if (!masterHtml || masterHtml.length < 300) throw new Error('master render terlalu pendek');
+  if (masterHtml.includes('Buku Sample') || masterHtml.includes('data-tab="sampel"')) throw new Error('Produk & Varian masih mencampur Buku Sample');
+  console.log('ok   master produk', `${masterHtml.length}b`);
   const operational = settings.render(ctxFor({ name: 'pengaturan', id: null, query: { tab: 'operasional' } }, 'manager'));
   if (!operational.includes('Driver & armada') || !operational.includes('Gudang Pusat Jakarta')) {
     throw new Error('tab operasional pengaturan tidak lengkap');
   }
   console.log('ok   pengaturan operasional', `${operational.length}b`);
-  const salesSample = sales.render(ctxFor({ name: 'penjualan', id: null, query: { tab: 'sampel' } }, 'manager'));
-  if (!salesSample.includes('Buku Sample') || !salesSample.includes('data-act="procure-sample"')) {
-    throw new Error('tab Buku Sample di Penjualan tidak lengkap');
+  const samplePage = samples.render(ctxFor({ name: 'buku-sample', id: null, query: {} }, 'manager'));
+  if (!samplePage.includes('<h1>Buku Sample</h1>') || !samplePage.includes('data-sample-tab="katalog"')
+    || !samplePage.includes('Buat Buku Sample') || !samplePage.includes('Tambah Stok') || !samplePage.includes('2 varian')) {
+    throw new Error('halaman Buku Sample tidak lengkap');
   }
-  console.log('ok   penjualan tab buku sample', `${salesSample.length}b`);
+  console.log('ok   buku sample page', `${samplePage.length}b`);
+  const salesFallback = sales.render(ctxFor({ name: 'penjualan', id: null, query: { tab: 'sampel' } }, 'manager'));
+  if (salesFallback.includes('Buku Sample') || !salesFallback.includes('Daftar penjualan')) {
+    throw new Error('tab Buku Sample masih ada di Penjualan');
+  }
+  console.log('ok   penjualan tanpa tab buku sample', `${salesFallback.length}b`);
 } catch (err) {
   failed += 1;
   console.error('FAIL pemasok list/detail\n', err);

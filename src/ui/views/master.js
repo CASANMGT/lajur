@@ -15,43 +15,25 @@ import {
   changeSellPrice, latestSupplierPrice, saveSupplierPrice, sellPriceAgeDays, sellPriceHistory,
   supplierPriceHistory, suppliersOfItem,
 } from '../../domain/pricing.js';
-import { procureSampleStock } from '../../domain/crm.js';
 import { isSupplierActive } from '../../domain/purchasing.js';
 import { APP_VERSION, SCHEMA_VERSION } from '../../version.js';
-import { pageHead, statCard, can, warehouseOf, warehouseOptions } from './common.js';
+import { pageHead, statCard, can, warehouseOf } from './common.js';
 
 import {
   openCategory, openDriver, openFleet, openRenameCategory, openTransport, openWarehouse, renderCategories,
   renderDrivers, renderWarehouses,
 } from './master-ops.js';
 export { renderOperational, mountOperational } from './master-ops.js';
-const MASTER_TABS = [
-  ['produk', 'Produk & Varian'], ['sampel', 'Buku Sample'],
-];
-const LEGACY_TABS = {
-  kategori: 'produk', produk: 'produk', varian: 'produk', part: 'produk', katalog: 'produk',
-  sampel: 'sampel', 'buku-sample': 'sampel', buku: 'sampel',
-};
-
-let tab = 'produk';
 let productGroupFilter = 'all';
 
 const PRODUCT_CATEGORY_TABS = [
   ['all', 'Semua Produk'],
   ['kain-utuh', 'Kain Utuh'],
-  ['buku-sample', 'Buku Sample'],
   ['lainnya', 'Lainnya'],
 ];
 
 export function render(ctx) {
-  const { db, role } = ctx;
-  const requested = ctx.route.query?.tab;
-  if (requested) {
-    const mapped = LEGACY_TABS[requested];
-    tab = mapped && MASTER_TABS.some(([k]) => k === mapped) ? mapped : 'produk';
-  } else {
-    tab = 'produk';
-  }
+  const { role } = ctx;
   const actions = role === 'manager' ? `
     <div class="menu-wrap" data-master-kelola-wrap>
       <button class="btn" type="button" data-act="master-kelola" aria-haspopup="true" aria-expanded="false">Kelola ${icon('chevron')}</button>
@@ -65,18 +47,12 @@ export function render(ctx) {
   return `
     <div class="page-head">
       <div>
-        <div class="pay-head-row">
-          <h1>Produk &amp; Varian</h1>
-          <div class="tabs master-tabs" role="tablist" aria-label="Produk &amp; Varian">
-            ${MASTER_TABS.map(([k, label]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${esc(label)}</button>`).join('')}
-          </div>
-        </div>
+        <h1>Produk &amp; Varian</h1>
         <p class="sub">Kelola produk utama dan varian produk Lavishome. Varian selalu dikelola di bawah produk induknya.</p>
       </div>
       ${actions ? `<div class="page-actions">${actions}</div>` : ''}
     </div>
-    ${tab === 'produk' ? renderProducts(ctx) : ''}
-    ${tab === 'sampel' ? renderSampleStock(ctx) : ''}`;
+    ${renderProducts(ctx)}`;
 }
 
 function supplierNames(db, item) {
@@ -125,8 +101,7 @@ function clothTypeForCategory(category) {
 
 function productGroupKey(product, collection, category) {
   const haystack = `${category?.name ?? ''} ${product.clothType ?? ''} ${collection?.clothType ?? ''}`.toLowerCase();
-  if (/sample|sampel/.test(haystack)) return 'buku-sample';
-  if (/rel|aksesori|motor|otomasi|part|spare/.test(haystack)
+  if (/rel|aksesori|motor|otomasi|part|spare|sample|sampel/.test(haystack)
     || ['cat-part', 'cat-motor'].includes(product.categoryId ?? collection?.categoryId)) return 'lainnya';
   return 'kain-utuh';
 }
@@ -158,7 +133,8 @@ function nextVariantCode(db, product) {
 function renderProducts(ctx) {
   const { db, role } = ctx;
   const products = [...(db.products ?? [])].sort((a, b) => String(a.code).localeCompare(String(b.code), 'id', { sensitivity: 'base' }));
-  const groupCounts = { 'kain-utuh': 0, 'buku-sample': 0, lainnya: 0 };
+  const groupCounts = { 'kain-utuh': 0, lainnya: 0 };
+  const totalVariants = (db.skus ?? []).length;
   const groupsByProduct = new Map();
   for (const product of products) {
     const collection = byId(db.collections, product.collectionId);
@@ -257,8 +233,8 @@ function renderProducts(ctx) {
     <div class="kpi-strip prod-kpi-strip">
       ${statCard({ label: 'Total Produk', value: String(products.length), meta: 'Semua kategori', tone: 'accent', iconName: 'layers' })}
       ${statCard({ label: 'Kain Utuh', value: String(groupCounts['kain-utuh'] ?? 0), meta: 'Produk induk', iconName: 'spool' })}
-      ${statCard({ label: 'Buku Sample', value: String(groupCounts['buku-sample'] ?? 0), meta: 'Produk induk', iconName: 'book' })}
       ${statCard({ label: 'Lainnya', value: String(groupCounts.lainnya ?? 0), meta: 'Produk induk', iconName: 'box' })}
+      ${statCard({ label: 'Total Varian', value: String(totalVariants), meta: 'SKU aktif & nonaktif', iconName: 'spark' })}
     </div>
     <section class="card master-prod-toolbar">
       <div class="prod-toolbar-head">
@@ -389,55 +365,6 @@ function renderParts(ctx) {
       </section>`;
     }).join('')}
     <div class="card-pad"><p class="xs muted">Harga beli master mengikuti harga pemasok terbaru. Spare part selalu bilangan bulat pcs; tidak pernah diubah menjadi roll atau meter.</p></div>`;
-}
-
-function renderSampleStock(ctx) {
-  const { db, role } = ctx;
-  const rows = (db.collections ?? [])
-    .filter((c) => !['cat-part', 'cat-motor'].includes(c.categoryId))
-    .map((collection) => {
-      const stock = (db.sampleStocks ?? []).find((s) => s.collectionId === collection.id && !s.deletedAt);
-      const qty = Number(stock?.qty) || 0;
-      const minQty = stock?.minQty ?? collection.sampleMin ?? 0;
-      return { collection, stock, qty, minQty };
-    });
-  const totalQty = rows.reduce((a, r) => a + r.qty, 0);
-  const totalValue = rows.reduce((a, r) => a + r.qty * (r.stock?.samplePrice ?? r.collection.samplePrice ?? 0), 0);
-  return `<div class="row-between u-da12f285">
-      <div><h2>Buku Sample</h2><p class="xs muted">Dikelola per koleksi. Buku sample dari pabrik; tidak memotong roll. Distribusi tetap di halaman Buku Sample.</p></div>
-      <div class="row">
-        <a class="btn" href="#/penjualan?tab=sampel">${icon('book')} Buka Buku Sample</a>
-      </div>
-    </div>
-    <div class="kpi-strip">
-      ${statCard({ label: 'Koleksi Sample', value: String(rows.length), meta: 'Satu stok per koleksi', iconName: 'layers' })}
-      ${statCard({ label: 'Total Buku Sample', value: fmt.pcs(totalQty), meta: 'pcs', tone: 'accent', iconName: 'book' })}
-      ${statCard({ label: 'Nilai Sample', value: fmt.money(totalValue), meta: 'Harga sample × qty' })}
-      ${statCard({ label: 'Perlu Restock', value: String(rows.filter((r) => r.qty <= r.minQty).length), meta: 'Stok ≤ minimum', tone: rows.some((r) => r.qty <= r.minQty) ? 'warn' : '' })}
-    </div>
-    <section class="card">
-      <div class="table-wrap"><table class="data">
-        <thead><tr><th>Koleksi</th><th>Tipe Kain</th><th>Kategori</th><th class="num">Stok</th><th class="num">Harga Sample</th><th class="num">Deposit</th><th>Gudang / Lokasi</th><th class="num">Minimum</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
-        <tbody>${rows.map(({ collection, stock, qty, minQty }) => {
-          const wh = stock ? byId(db.warehouses, stock.warehouseId) : null;
-          const price = stock?.samplePrice ?? collection.samplePrice ?? 0;
-          const deposit = stock?.sampleDeposit ?? collection.sampleDeposit ?? 0;
-          const status = qty <= 0 ? badge('Habis', 'danger', { dot: false }) : qty <= minQty ? badge('Perlu restock', 'warn', { dot: false }) : badge('Tersedia', 'ok', { dot: false });
-          return `<tr>
-            <td><strong>${esc(collection.name)}</strong><div class="xs muted">${esc(collection.motive || collection.clothType || '—')}</div></td>
-            <td>${badge(collection.clothType || '—', 'teal', { dot: false })}</td>
-            <td>${esc(byId(db.categories, collection.categoryId)?.name ?? '—')}</td>
-            <td class="num strong">${fmt.pcs(qty)} pcs</td>
-            <td class="num">${fmt.money(price)}</td>
-            <td class="num">${fmt.money(deposit)}</td>
-            <td class="small">${wh ? `${esc(wh.code)} · ${esc(stock?.location || wh.name)}` : '<span class="muted">—</span>'}</td>
-            <td class="num">${fmt.pcs(minQty)} pcs</td>
-            <td>${status}</td>
-            <td class="right">${role === 'manager' ? `<button class="btn btn-sm" data-edit-collection="${esc(collection.id)}">Kelola</button>` : ''}</td>
-          </tr>`;
-        }).join('') || '<tr><td colspan="10" class="muted">Belum ada koleksi sample.</td></tr>'}</tbody>
-      </table></div>
-    </section>`;
 }
 
 function renderData(ctx) {
@@ -1051,13 +978,9 @@ function openCollection(ctx, collection = null, { reopenManager = false } = {}) 
       ${field('Kategori', `<select class="select" name="category">${ctx.db.categories.map((c) => `<option value="${c.id}" ${collection?.categoryId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`)}
       ${field('Panjang roll default (m)', `<input class="input" type="number" min="1" step="0.5" name="defaultRollLengthM" value="${esc(collection?.defaultRollLengthM ?? 60)}" />`)}
       ${field('Lebar kain default (cm)', `<input class="input" type="number" min="1" name="defaultWidthCm" value="${esc(collection?.defaultWidthCm ?? 300)}" />`)}
-      ${field('Harga buku sample / pcs', `<input class="input" name="samplePrice" inputmode="numeric" value="${esc(collection?.samplePrice ?? 0)}" />`, { hint: 'Harga buku sample koleksi yang tampil di katalog buku sample.' })}
-      ${field('Deposit refundable / pcs', `<input class="input" name="sampleDeposit" inputmode="numeric" value="${esc(collection?.sampleDeposit ?? 0)}" />`)}
-      ${field('Minimum stok buku sample', `<input class="input" name="sampleMin" inputmode="numeric" value="${esc(collection?.sampleMin ?? 1)}" />`)}
-      ${field(editing ? 'Tambah buku sample pabrik (pcs)' : 'Buku sample awal dari pabrik (pcs)', `<input class="input" name="sampleQty" inputmode="numeric" value="${editing ? 0 : 1}" />`, { hint: 'Buku sample diprocure dari pabrik; tidak memotong roll.' })}
-      ${field('Harga pokok buku sample / pcs', `<input class="input" name="sampleUnitCost" inputmode="numeric" value="0" />`)}
-      ${field('Gudang buku sample', `<select class="select" name="sampleWarehouse">${warehouseOptions(ctx.db, 'wh-jkt')}</select>`)}
-      ${field('Pemasok buku sample', `<select class="select" name="sampleSupplier"><option value="">- Tanpa pemasok -</option>${(ctx.db.suppliers ?? []).filter(isSupplierActive).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>`, { hint: 'Hanya supplier Aktif yang dapat dipilih.' })}
+      ${field('Harga sample default / pcs', `<input class="input" name="samplePrice" inputmode="numeric" value="${esc(collection?.samplePrice ?? 0)}" />`, { hint: 'Default harga buku sample; stok dan harga aktual dikelola di menu Buku Sample.' })}
+      ${field('Deposit sample default / pcs', `<input class="input" name="sampleDeposit" inputmode="numeric" value="${esc(collection?.sampleDeposit ?? 0)}" />`)}
+      ${field('Minimum stok sample default', `<input class="input" name="sampleMin" inputmode="numeric" value="${esc(collection?.sampleMin ?? 1)}" />`, { hint: 'Dipakai sebagai batas restock saat menambah stok buku sample.' })}
       ${field('Deskripsi', `<input class="input" name="description" value="${esc(collection?.description ?? '')}" />`, { full: true })}
     </div>`,
     onMount(form, close) {
@@ -1093,7 +1016,6 @@ function openCollection(ctx, collection = null, { reopenManager = false } = {}) 
       });
     },
     onSubmit(form, close) {
-      const sampleQty = Number(form.sampleQty.value || 0);
       const saved = ctx.store.update((db) => {
         const payload = {
           name: form.name.value,
@@ -1109,28 +1031,15 @@ function openCollection(ctx, collection = null, { reopenManager = false } = {}) 
           sampleMin: Number(String(form.sampleMin.value).replace(/\D/g, '')) || 0,
           user: ctx.user,
         };
-        const collectionRow = editing
+        return editing
           ? renameCollection(db, { id: collection.id, ...payload })
           : createCollection(db, payload);
-        if (sampleQty > 0) {
-          procureSampleStock(db, {
-            collectionId: collectionRow.id,
-            qty: sampleQty,
-            unitCost: Number(String(form.sampleUnitCost.value).replace(/\D/g, '')) || 0,
-            supplierId: form.sampleSupplier.value || null,
-            date: todayJakarta(),
-            warehouseId: form.sampleWarehouse.value,
-            notes: editing ? 'Tambah buku sample pabrik.' : 'Buku sample awal koleksi dari pabrik.',
-            user: ctx.user,
-          });
-        }
-        return collectionRow;
       });
       close();
       if (reopenManager) openCollectionsManager(ctx);
       toast(editing
-        ? `Koleksi diperbarui${sampleQty ? ` + ${sampleQty} buku sample pabrik` : ''}.`
-        : `Koleksi ${saved.name} dibuat. Produk induk otomatis disiapkan${sampleQty ? ` + ${sampleQty} buku sample pabrik` : ''}.`, { tone: 'success' });
+        ? 'Koleksi diperbarui.'
+        : `Koleksi ${saved.name} dibuat. Produk induk otomatis disiapkan.`, { tone: 'success' });
     },
   });
 }
@@ -1200,11 +1109,6 @@ function openCollectionsManager(ctx) {
 let masterDocMenusBound = false;
 
 export function mount(ctx) {
-  document.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => {
-    tab = btn.dataset.tab;
-    history.replaceState(null, '', `#/master?tab=${encodeURIComponent(tab)}`);
-    ctx.store.emit();
-  }));
   const closeMasterMenus = () => {
     document.querySelectorAll('[data-master-kelola-menu], [data-prod-menu]').forEach((menu) => { menu.hidden = true; });
     document.querySelectorAll('[data-act="master-kelola"], [data-prod-more]').forEach((btn) => btn.setAttribute('aria-expanded', 'false'));

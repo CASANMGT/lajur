@@ -100,12 +100,12 @@ const CAPS = {
   operator: [
     'transfer.create', 'transfer.submit', 'transfer.dispatch', 'transfer.receive',
     'opname.start', 'opname.count', 'po.receive', 'stock.view', 'stock.quarantine', 'stock.add',
-    'task.complete', 'shipment.update', 'production.execute',
+    'sample.stock', 'task.complete', 'shipment.update', 'production.execute',
   ],
   sales: [
     'invoice.create', 'invoice.post', 'invoice.pay', 'return.create',
     'project.create', 'project.reserve', 'project.issue', 'project.handover',
-    'customer.create', 'customer.edit', 'sample.create', 'deposit.create', 'deposit.apply',
+    'customer.create', 'customer.edit', 'sample.create', 'sample.stock', 'deposit.create', 'deposit.apply',
     'stock.view', 'task.create', 'task.complete', 'shipment.create',
   ],
   driver: ['task.complete'],

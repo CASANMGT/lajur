@@ -5,6 +5,28 @@
 
 export const CHANGELOG = [
   {
+    version: '2.83.0',
+    date: '2026-12-18',
+    name: 'Buku Sample Workspace: Single Destination, Variant Catalog, Kit Builder & Legacy Cleanup',
+    items: [
+      'Satu halaman Buku Sample di Operasional Gudang (#/buku-sample); tab Buku Sample di Produk & Varian, Penjualan, dan Stok & Roll dihapus dan semua link lama redirect.',
+      'Katalog stok + varian dengan swatch, pencarian/filter, alert restock, aksi Beri/+ Stok/Detail, dan drawer varian/procurement/distribusi; mobile cards.',
+      'Buat Buku Sample merakit kit multi-koleksi dari stok pabrik (sampleBooks), lalu Tandai diberikan dan Kaitkan faktur; permintaan antar-PT dan deposit tetap satu halaman.',
+      'Produk & Varian kini murni produk/varian: KPI Total Varian, tab Semua Produk/Kain Utuh/Lainnya; form koleksi tidak lagi intake stok sample.',
+      '148 unit test, 13 E2E, CSP strict 0 inline style, axe & mobile 360 lulus.',
+    ],
+  },
+  {
+    version: '2.82.0',
+    date: '2026-12-18',
+    name: 'Produk & Varian UI Prototype: Product Table, Tabs/KPIs, Locked Parent Variant Modal & Auto Codes',
+    items: [
+      'Halaman Produk & Varian mengikuti prototipe: KPI, tab kategori, pencarian + count, tabel produk expandable, dan kartu mobile.',
+      'Tambah Produk membuat koleksi + produk induk atomik dengan kode otomatis; Tambah Varian mengunci produk induk dan menyarankan kode otomatis.',
+      'Teknis: 147 unit test, 12 E2E, CSP strict, budget tetap aman.',
+    ],
+  },
+  {
     version: '2.81.0',
     date: '2026-12-18',
     name: 'Batch G2/G3: On-Demand Maps, Unified Filters, Empty States, Inventory Split & Conflict Backup',

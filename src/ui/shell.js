@@ -49,6 +49,7 @@ export const NAV = [
         icon: 'warehouse',
         children: [
           { id: 'stok', label: 'Stok & Roll', icon: 'box' },
+          { id: 'buku-sample', label: 'Buku Sample', icon: 'book' },
           { id: 'pergerakan', label: 'Pergerakan Stok', icon: 'route' },
           { id: 'tugas', label: 'Tugas Operasi', icon: 'listCheck' },
           { id: 'opname', label: 'Stock Opname', icon: 'clipboard' },
@@ -96,8 +97,8 @@ const openNavGroups = new Set();
 
 const ACCESS = {
   manager: null,
-  operator: new Set(['ringkasan', 'tugas', 'produksi', 'stok', 'pergerakan', 'transfer', 'pembelian', 'opname', 'panduan', 'simulasi']),
-  sales: new Set(['ringkasan', 'tugas', 'stok', 'pergerakan', 'penjualan', 'pembayaran', 'pesanan', 'pengiriman', 'pelanggan', 'sampel', 'katalog', 'panduan', 'simulasi']),
+  operator: new Set(['ringkasan', 'tugas', 'produksi', 'stok', 'buku-sample', 'pergerakan', 'transfer', 'pembelian', 'opname', 'panduan', 'simulasi']),
+  sales: new Set(['ringkasan', 'tugas', 'stok', 'buku-sample', 'pergerakan', 'penjualan', 'pembayaran', 'pesanan', 'pengiriman', 'pelanggan', 'katalog', 'panduan', 'simulasi']),
 };
 
 export function canAccess(role, view) {
@@ -121,11 +122,12 @@ export const ROUTE_META = {
   proyek: { title: 'Proyek', sub: 'Reservasi material sampai serah terima' },
   pelanggan: { title: 'Pelanggan', sub: 'CRM, buku sample, deposit, dan riwayat' },
   pemasok: { title: 'Master Supplier', sub: 'Supplier bersama dua PT, kontak, rekening bank, dan performa' },
+  'buku-sample': { title: 'Buku Sample', sub: 'Satu workspace untuk stok buku sample, varian, buku pelanggan, permintaan antar-PT, dan deposit' },
   sampel: { title: 'Buku Sample & Deposit', sub: 'Stok buku sample pabrik per koleksi, distribusi, konversi, dan deposit' },
   katalog: { title: 'Katalog', sub: 'Daftar produk dan harga untuk pelanggan — cetak/PDF' },
   opname: { title: 'Stock Opname', sub: 'Hitung buta, review, dan penyesuaian' },
   laporan: { title: 'Laporan', sub: 'Saldo saat ini dan riwayat — bukan buku besar' },
-  master: { title: 'Produk & Varian', sub: 'Produk induk, varian, dan buku sample per koleksi' },
+  master: { title: 'Produk & Varian', sub: 'Produk induk, varian, kategori, dan koleksi' },
   pengaturan: { title: 'Pengaturan', sub: 'Akun, PIN, pengguna, peran, dan preferensi' },
   panduan: { title: 'Panduan', sub: 'Langkah input untuk setiap proses bisnis' },
   simulasi: { title: 'Simulasi Data', sub: 'Dataset terpisah untuk uji alur' },

@@ -19,7 +19,8 @@ test.describe('Lavishome smoke + accessibility', () => {
 
     await page.goto('/#/master?tab=produk');
     await expect(page.locator('h1')).toContainText('Produk & Varian');
-    await expect(page.locator('.master-tabs .tab').first()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.master-tabs')).toHaveCount(0);
+    await expect(page.locator('.prod-cat-tabs .prod-cat-tab')).toHaveCount(3);
     await expect(page.locator('[data-product-card]').first()).toBeVisible();
 
     await page.goto('/#/penjualan');
@@ -57,7 +58,7 @@ test.describe('Lavishome smoke + accessibility', () => {
     await loginManager(page);
     await page.locator('[data-action="toggle-mode"]').click();
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const hash of ['#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran', '#/stok', '#/laporan?tab=keuangan', '#/opname']) {
+    for (const hash of ['#/ringkasan', '#/master?tab=produk', '#/penjualan', '#/pembayaran', '#/stok', '#/buku-sample', '#/laporan?tab=keuangan', '#/opname']) {
       await page.goto(`/${hash}`);
       await expect(page.locator('h1')).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -152,7 +153,9 @@ test.describe('Lavishome smoke + accessibility', () => {
     await expect(page.locator('.prod-list-table > thead')).toContainText('Kategori');
     await expect(page.locator('.prod-list-table > thead')).toContainText('Jumlah Varian');
     await expect(page.locator('.prod-list-table > thead')).toContainText('Status');
-    await page.locator('[data-prod-group="buku-sample"]').click();
+    await expect(page.locator('[data-prod-group="buku-sample"]')).toHaveCount(0);
+    await expect(page.locator('.page-head')).not.toContainText('Buku Sample');
+    await page.locator('[data-prod-group="lainnya"]').click();
     await expect(page.locator('[data-product-count]')).toContainText('Menampilkan 0 dari');
     await page.locator('[data-prod-group="all"]').click();
     const cardsBefore = await page.locator('[data-product-card]').count();
@@ -186,6 +189,74 @@ test.describe('Lavishome smoke + accessibility', () => {
     await card.locator('[data-toggle-product-row]').click();
     await expect(card.locator('[data-product-detail]')).toBeVisible();
     await expect(card.locator('[data-product-detail]')).toContainText('ALPHA-A');
+  });
+
+  test('Buku Sample workspace consolidates stock, kit books and legacy redirects', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/buku-sample');
+    await expect(page.locator('h1')).toHaveText('Buku Sample');
+    await expect(page.locator('.page-actions')).toContainText('Buat Buku Sample');
+    await expect(page.locator('.page-actions')).toContainText('Tambah Stok');
+    await expect(page.locator('.page-actions')).not.toContainText('Tambah Produk');
+    await expect(page.locator('[data-sample-tab]')).toHaveCount(4);
+    await expect(page.locator('.sample-catalog-card')).toContainText('Luna');
+    await expect(page.locator('.sample-catalog-card')).toContainText('2 varian');
+    await expect(page.locator('.sample-catalog-card')).toContainText('Showroom Jakarta');
+    await page.locator('[data-sample-search]').fill('Nova');
+    await expect(page.locator('[data-sample-count]')).toContainText('Menampilkan 1 dari 2');
+    await page.locator('[data-sample-search]').fill('');
+    await expect(page.locator('[data-sample-count]')).toContainText('Menampilkan 2 dari 2');
+    await page.locator('[data-stock-filter="restock"]').click();
+    await expect(page.locator('[data-sample-count]')).toContainText('Menampilkan 1 dari 2');
+    await page.locator('[data-stock-filter="all"]').click();
+
+    // Legacy Buku Sample locations now point to the single workspace.
+    await page.goto('/#/penjualan?tab=sampel');
+    await expect(page).toHaveURL(/#\/buku-sample$/);
+    await expect(page.locator('h1')).toHaveText('Buku Sample');
+    await page.goto('/#/master?tab=sampel');
+    await expect(page).toHaveURL(/#\/buku-sample$/);
+    await page.goto('/#/stok?tab=sample');
+    await expect(page).toHaveURL(/#\/buku-sample$/);
+    await page.goto('/#/penjualan');
+    await expect(page.locator('[data-sales-tab="sample"]')).toHaveCount(0);
+
+    // Tambah Stok from the row prefills the collection and adds stock.
+    await page.goto('/#/buku-sample');
+    await page.locator('[data-add-stock="col-luna"]').first().click();
+    await expect(page.locator('.modal')).toContainText('Tambah Stok Buku Sample');
+    await expect(page.locator('.modal select[name="collection"]')).toHaveValue('col-luna');
+    await page.locator('.modal input[name="qty"]').fill('2');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('.toast', { hasText: 'Stok buku sample Luna ditambah 2 pcs' })).toBeVisible();
+
+    // Detail drawer shows variant/SKU, stock locations and history.
+    await page.locator('[data-sample-detail="col-luna"]').first().click();
+    await expect(page.locator('.drawer')).toContainText('Varian & produk');
+    await expect(page.locator('.drawer')).toContainText('Luna-01');
+    await expect(page.locator('.drawer')).toContainText('Showroom Jakarta');
+    await page.locator('.drawer-foot button[type="submit"]').click();
+
+    // Build a multi-collection customer sample book from available stock.
+    await page.locator('.page-actions [data-act="new-sample-book"]').click();
+    await expect(page.locator('.modal')).toContainText('Buat Buku Sample');
+    await expect(page.locator('.modal input[name="name"]')).not.toHaveValue('');
+    await page.locator('.modal input[name="name"]').fill('Buku Sample E2E');
+    await page.locator('.modal input[name="items"]').first().check();
+    await expect(page.locator('[data-book-summary]')).toContainText('1 koleksi dipilih');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('.toast', { hasText: 'Buku sample SB-' })).toBeVisible();
+    await expect(page.locator('h1')).toHaveText('Buku Sample');
+    await expect(page.locator('[data-sample-tab="pelanggan"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.sample-section-card').first()).toContainText('Buku Sample E2E');
+    await expect(page.locator('.sample-section-card').first()).toContainText('Siap diberikan');
+
+    // Mark the book as given and verify status changes.
+    await page.locator('[data-give-book]').first().click();
+    await expect(page.locator('.modal')).toContainText('Tandai Buku Sample E2E diberikan');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('.toast', { hasText: 'ditandai sudah diberikan' })).toBeVisible();
+    await expect(page.locator('.sample-section-card').first()).toContainText('Sudah diberikan');
   });
 
   test('maps loads on demand and stays off Google until requested', async ({ page }) => {
@@ -252,7 +323,7 @@ test.describe('Lavishome smoke + accessibility', () => {
     const routes = [
       '#/ringkasan', '#/tugas', '#/produksi', '#/stok', '#/pergerakan', '#/transfer',
       '#/pembelian', '#/pengiriman', '#/penjualan', '#/pembayaran', '#/pesanan', '#/proyek',
-      '#/pelanggan', '#/pemasok', '#/sampel', '#/katalog', '#/opname', '#/laporan?tab=keuangan',
+      '#/pelanggan', '#/pemasok', '#/buku-sample', '#/sampel', '#/katalog', '#/opname', '#/laporan?tab=keuangan',
       '#/master?tab=produk', '#/pengaturan', '#/panduan', '#/simulasi',
     ];
     for (const hash of routes) {

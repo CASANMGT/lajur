@@ -87,13 +87,12 @@ const steps = [
     title: 'Buku sample dan katalog',
     body: `
       <ol>
-        <li>Buku sample adalah stok koleksi dari pabrik, bukan potongan roll dan bukan buku yang dirakit sendiri. Tambah koleksi → isi harga buku sample, deposit refundable, dan jumlah awal; atau buka <a href="#/penjualan?tab=sampel">Penjualan → Buku Sample</a> lalu gunakan <strong>Buku sample pabrik</strong>.</li>
-        <li><strong>Beri buku sample</strong> mencatat pelanggan, tanggal, jenis (gratis/berbayar/deposit), nominal, dan hasil. Ringkasan pelanggan menunjukkan jumlah buku sample dan total pembelian.</li>
-        <li><strong>Riwayat</strong> pada baris buku sample membuka procurement pabrik: tanggal, qty, harga pokok, pemasok, dan catatan.</li>
-        <li>Stok buku sample berkurang satu per pemberian; roll jual tidak pernah dipotong untuk sample.</li>
-        <li>Buku dapat dicetak/PDF dan ditandai “Beri” kepada calon pelanggan.</li>
-        <li>Katalog sementara disembunyikan dari menu; data warna, lebar, harga jual, dan stok tetap bersumber dari Produk &amp; Varian dan Stok &amp; Roll.</li>
-        <li>Buku sample dapat dikaitkan ke faktur saat pelanggan membeli.</li>
+        <li>Semua buku sample dikelola di satu tempat: <a href="#/buku-sample">Operasional Gudang → Buku Sample</a>. Buku sample adalah stok koleksi dari pabrik, bukan potongan roll jual.</li>
+        <li><strong>Tambah Stok</strong> mencatat procurement buku sample pabrik per koleksi dan gudang/PT; tombol <strong>+ Stok</strong> pada baris mengisi koleksi dan lokasi lebih cepat.</li>
+        <li><strong>Beri</strong> memberi satu buku sample koleksi ke pelanggan (gratis/berbayar/deposit). <strong>Buat Buku Sample</strong> merakit kit berisi beberapa koleksi pilihan dari stok PT Anda, lalu <strong>Tandai diberikan</strong> saat diserahkan.</li>
+        <li>Tab <strong>Stok &amp; Katalog</strong> menampilkan varian, harga sample, deposit, stok vs minimum, lokasi/PT, dan status restock. Klik <strong>Detail</strong> untuk melihat varian/SKU, procurement, dan distribusi koleksi.</li>
+        <li>Tab <strong>Buku Pelanggan</strong> memuat kit siap/diberikan, riwayat distribusi, konversi ke faktur, dan ringkasan pelanggan. Tab <strong>Permintaan Antar-PT</strong> dan <strong>Deposit</strong> menangani transfer sample dan refund.</li>
+        <li>Stok buku sample berkurang satu per pemberian/kit; roll jual tidak pernah dipotong untuk sample. Katalog sementara disembunyikan dari menu; data warna, lebar, dan harga jual tetap bersumber dari Produk &amp; Varian dan Stok &amp; Roll.</li>
       </ol>`,
   },
   {

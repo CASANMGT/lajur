@@ -2,6 +2,34 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.83.0] – 2026-12-18
+
+**Release name: Buku Sample Workspace: Single Destination, Variant Catalog, Kit Builder & Legacy Cleanup.** Council UI/UX + functionality menetapkan satu halaman Buku Sample dan membersihkan semua tampilan ganda.
+
+### Information architecture cleanup
+- **Satu tujuan:** Buku Sample kini menu sendiri di **Operasional Gudang → Buku Sample** (`#/buku-sample`), dapat diakses manager, sales (membuat/memberi/mengaitkan/minta), dan operator (lihat, tambah stok, detail/riwayat).
+- **Produk & Varian fokus produk:** tab halaman **Buku Sample** dihapus, tab kategori **Buku Sample** dihapus, KPI Buku Sample diganti **Total Varian**; Produk & Varian kini hanya produk/varian/koleksi.
+- **Penjualan bersih:** tab **Buku Sample** dihapus; tab Penjualan kembali **Daftar Penjualan**, **Pengambilan Barang**, **Retur Penjualan**.
+- **Stok & Roll fokus roll:** tab **Stok Sample (Buku Sample)** dihapus; tersisa **Stok Barang (Rekap)** dan **Riwayat Aktivitas**.
+- **Semua link lama redirect:** `#/sampel`, `#/penjualan?tab=sampel|sample`, `#/master?tab=sampel|buku-sample|buku`, `#/stok?tab=sample|sampel` → `#/buku-sample`. Form koleksi hanya menyimpan default harga/deposit/minimum sample; intake stok awal dipindah ke halaman Buku Sample.
+
+### Buku Sample Workspace
+- **Header & KPI:** judul Buku Sample + aksi **Buat Buku Sample** dan **Tambah Stok** (tidak ada lagi tombol Kelola/Tambah Produk bocor). KPI: Stok tersedia, Perlu restock, Buku sample aktif, Konversi, Deposit terbuka.
+- **Tab internal:** **Stok & Katalog**, **Buku Pelanggan**, **Permintaan Antar-PT**, **Deposit**.
+- **Stok & Katalog:** satu tabel sumber kebenaran per baris stok (koleksi + foto/motif/kategori, **varian** dengan swatch + jumlah + nama warna dari SKU, harga sample, deposit, stok vs minimum, lokasi/PT, status, aksi **Beri**, **+ Stok**, **Detail**, menu Riwayat procurement / Minta sample / Edit / Hapus). Pencarian koleksi/motif/varian/lokasi, filter kategori, PT/gudang, chip status (Semua/Tersedia/Perlu restock/Habis), hitungan baris, alert restock yang dapat diklik. Mobile memakai kartu produk terpisah.
+- **Detail drawer:** varian/SKU koleksi, stok per lokasi/PT, riwayat procurement, dan distribusi terbaru.
+- **Tambah Stok:** tombol header dan **+ Stok** per baris (prefill koleksi + gudang/lokasi) dengan info stok saat ini. Domain `procureSampleStock` diperbaiki agar restock di gudang yang sama tidak menimpa lokasi showroom jika lokasi dikosongkan.
+- **Buat Buku Sample (kit):** multi-pilih koleksi berstok milik PT pengguna, ringkasan jumlah koleksi & stok berkurang, nama otomatis dari pelanggan, tersimpan sebagai `sampleBooks` (`SB-xxxx`) dengan item `samples` gratis; stok berkurang 1 pcs per koleksi dan tidak memotong roll.
+- **Buku Pelanggan:** daftar kit **Siap diberikan / Sudah diberikan** dengan aksi **Detail**, **Tandai diberikan** (`giveSampleBook`), dan **Kaitkan faktur** (menautkan semua item kit yang belum terkait); riwayat distribusi dengan filter konversi dan ringkasan pelanggan.
+- **Permintaan Antar-PT & Deposit:** tabel permintaan dengan setujui/tolak dan ledger deposit dengan refund, dipindah ke tab internal halaman ini.
+
+### Verification
+- Unit **148 passed** (+1 test workspace Buku Sample); lint OK (757 i18n unik, 99 file); CSP audit 0 inline style + strict `style-src 'self'`; 84 modul; semua view render (termasuk Buku Sample sebagai manager/operator/sales).
+- Budget raw entry 87 KB / CSS 90 KB / initial 176 KB / chunks 60 / max 80 KB; gzip 29/18/46/23; brotli 25/16/40/20.
+- E2E **13 passed** (baru: Buku Sample workspace — tab, pencarian/filter, redirect legacy, Tambah Stok prefill, detail drawer, Buat Buku Sample, Tandai diberikan; axe + mobile 360 termasuk rute baru).
+
+---
+
 ## [2.82.0] – 2026-12-18
 
 **Release name: Produk & Varian UI Prototype: Product Table, Tabs/KPIs, Locked Parent Variant Modal & Auto Codes.** Adaptasi UI Produk & Varian / Tambah Produk / Tambah Varian mengikuti tiga layar prototipe.

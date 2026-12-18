@@ -326,6 +326,7 @@ export function openDrawer({
   body,
   submitLabel = 'Simpan',
   cancelLabel = 'Batal',
+  hideCancel = false,
   onSubmit = null,
   onMount = null,
   onClose = null,
@@ -353,7 +354,7 @@ export function openDrawer({
           ${body}
         </div>
         <div class="drawer-foot">
-          <button type="button" class="btn btn-ghost" data-modal-close>${esc(cancelLabel)}</button>
+          ${hideCancel ? '' : `<button type="button" class="btn btn-ghost" data-modal-close>${esc(cancelLabel)}</button>`}
           <span class="spacer"></span>
           <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="submit">${esc(submitLabel)}</button>
         </div>
