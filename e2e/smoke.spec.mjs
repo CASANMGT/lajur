@@ -142,6 +142,52 @@ test.describe('Lavishome smoke + accessibility', () => {
     await popup.close();
   });
 
+  test('product creation creates collection and variant locks parent with auto code', async ({ page }) => {
+    await loginManager(page);
+    await page.goto('/#/master?tab=produk');
+    await expect(page.locator('h1')).toContainText('Produk & Varian');
+    await expect(page.locator('.prod-cat-tabs')).toBeVisible();
+    await expect(page.locator('.prod-list-table > thead')).toContainText('Produk');
+    await expect(page.locator('.prod-list-table > thead')).toContainText('Kode Produk');
+    await expect(page.locator('.prod-list-table > thead')).toContainText('Kategori');
+    await expect(page.locator('.prod-list-table > thead')).toContainText('Jumlah Varian');
+    await expect(page.locator('.prod-list-table > thead')).toContainText('Status');
+    await page.locator('[data-prod-group="buku-sample"]').click();
+    await expect(page.locator('[data-product-count]')).toContainText('Menampilkan 0 dari');
+    await page.locator('[data-prod-group="all"]').click();
+    const cardsBefore = await page.locator('[data-product-card]').count();
+
+    await page.locator('[data-act="new-product"]').click();
+    await expect(page.locator('.modal')).toContainText('Informasi Produk');
+    await expect(page.locator('.modal')).toContainText('Tambah Produk');
+    await expect(page.locator('.modal input[name="code"]')).toHaveAttribute('readonly', '');
+    await page.locator('.modal input[name="name"]').fill('Alpha');
+    await expect(page.locator('.modal input[name="code"]')).toHaveValue('ALPHA');
+    await page.locator('.modal select[name="categoryId"]').selectOption('cat-blackout');
+    await expect(page.locator('.modal input[name="clothType"]')).toHaveValue('Blackout');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('.toast', { hasText: 'dibuat' })).toBeVisible();
+    await expect(page.locator('[data-product-card]')).toHaveCount(cardsBefore + 1);
+
+    const card = page.locator('[data-product-card]', { hasText: 'Alpha' }).first();
+    await expect(card).toBeVisible();
+    await card.locator('[data-add-variant]').click();
+    await expect(page.locator('.modal')).toContainText('Tambah Varian');
+    await expect(page.locator('.modal')).toContainText('Produk Induk');
+    await expect(page.locator('.modal')).toContainText('Terkunci');
+    await expect(page.locator('.modal select[name="productId"]')).toHaveCount(0);
+    const codeInput = page.locator('.modal input[name="code"]');
+    await expect(codeInput).toHaveValue('ALPHA-A');
+    await expect(codeInput).toHaveAttribute('readonly', '');
+    await page.locator('.modal input[name="colourName"]').fill('Alpha 1');
+    await page.locator('.modal-foot button[type="submit"]').click();
+    await expect(page.locator('.toast', { hasText: 'Varian dibuat' })).toBeVisible();
+    await expect(card.locator('[data-product-detail]')).toBeHidden();
+    await card.locator('[data-toggle-product-row]').click();
+    await expect(card.locator('[data-product-detail]')).toBeVisible();
+    await expect(card.locator('[data-product-detail]')).toContainText('ALPHA-A');
+  });
+
   test('maps loads on demand and stays off Google until requested', async ({ page }) => {
     await loginManager(page);
     await page.goto('/#/pelanggan/CUS-0002');

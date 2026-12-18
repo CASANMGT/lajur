@@ -2,6 +2,32 @@
 
 All notable changes to Lajur. Dates use Asia/Jakarta.
 
+## [2.82.0] – 2026-12-18
+
+**Release name: Produk & Varian UI Prototype: Product Table, Tabs/KPIs, Locked Parent Variant Modal & Auto Codes.** Adaptasi UI Produk & Varian / Tambah Produk / Tambah Varian mengikuti tiga layar prototipe.
+
+### Produk & Varian
+- **KPI & tab kategori**: 4 kartu KPI (**Total Produk**, **Kain Utuh**, **Buku Sample**, **Lainnya**), tab kategori yang dapat diklik, toolbar pencarian + filter koleksi/status + **Import varian**, dan hitungan produk langsung (`Menampilkan X dari Y produk`).
+- **Tabel produk**: kolom **Produk**, **Kode Produk**, **Kategori**, **Jumlah Varian**, **Status**, aksi; baris produk dapat di-expand untuk melihat tabel varian (harga, umur harga, stok/roll, edit, aksi lainnya). Pencarian tetap mencocokkan nama/kode produk maupun varian dan otomatis membuka detail yang cocok.
+- **Mobile**: pada ≤700px tabel produk berubah menjadi kartu produk ringkas; detail varian yang terbuka ditumpuk menjadi kartu mobile (tanpa overflow halaman).
+- **Pemetaan kategori**: `cat-part`/`cat-motor` atau rel/aksesori/motor/otomasi → **Lainnya**; nama mengandung sample/sampel → **Buku Sample**; kain lainnya → **Kain Utuh**. Data seed dan ID lama tidak berubah.
+
+### Tambah Produk
+- Form baru: **Nama Produk / Koleksi**, **Kategori**, **Satuan**, **Kode Produk** otomatis readonly, radio **Status**, **Catatan (Opsional)**, dan bagian opsional **Detail produk** (Brand, Tipe kain) yang mengikuti kategori.
+- Menyimpan produk baru membuat koleksi + produk induk secara atomik (`createCollection` → `saveProduct`), kode produk unik otomatis dari nama, dan menawarkan **Simpan & Tambah Varian**. Saat edit, koleksi terkunci.
+
+### Tambah Varian
+- **Produk Induk terkunci**: tidak ada dropdown pindah produk; modal hanya bisa dibuka dari baris produk induk (**Tambah varian**) atau tombol **Simpan & Tambah Varian**. `productId`/`collectionId` diambil dari produk induk dan divalidasi ulang saat simpan.
+- **Nama Varian** wajib; **Kode Varian** otomatis disarankan `{KODE_PRODUK}-{A..Z}` yang unik dengan `colourCode` senada; opsi upload foto dengan pratinjau/hapus, radio **Status**, **Catatan (Opsional)**, dan **Detail harga & teknis** yang dapat dibuka-tutup (lebar, harga beli/jual, swatch).
+- Alur data terdokumentasi di `PRD.md` (v2.82.0): `Tambah Produk` → koleksi + produk induk → `saveProduct`; `Tambah Varian` → `saveSku` di bawah produk terkunci.
+
+### Verification
+- Unit **147 passed**; lint OK (739 i18n unik, 99 file); CSP audit 0 inline style + strict `style-src 'self'`; 84 modul; semua view render.
+- Budget raw entry 85 KB / CSS 85 KB / initial 170 KB / chunks 61 / max 81 KB; gzip 28/17/45/23; brotli 24/15/39/21.
+- E2E **12 passed** (baru: verifikasi kolom tabel, tab kategori + hitungan, Tambah Produk + kode otomatis, Tambah Varian terkunci + kode otomatis + buka detail varian) di bawah header CSP strict.
+
+---
+
 ## [2.81.0] – 2026-12-18
 
 **Release name: Batch G2/G3: On-Demand Maps, Unified Filters, Empty States, Inventory Split & Conflict Backup.** Eksekusi Batch G2 + G3 (skip P1 Batch G1).
